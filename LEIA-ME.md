@@ -1,3 +1,47 @@
+# Vivi — versão 94.0
+
+**Novidade da 94.0 — divisão celular x servidor na cabeça
+dela e imagem combinando tamanho no perfil, sem servidor:**
+print dele de 2026-12-25 às 14:09 — perfil com imagem
+errada/pequena, ele mandou foto para modificar e pediu "Eu
+quero que essa imagem cobine e o tamanho e tudo no seu
+perfil" e "faz isso sem precisar do servidor", sem resposta
+dela. Ele pediu fazer ela entender o que ele pede e dividir
+o que precisa ser no servidor e o que precisa fazer no
+celular, sem tentar só no servidor. Feito direto: divisão
+clara semeada na memória, nas instruções e na instrução do
+cérebro (`divisao_celular_servidor_v94`), sem apagar o dele —
+primeiro ela decide onde faz. No celular, na hora e sem
+servidor: perfil/foto de perfil com tamanho/enquadramento,
+apagar conversa, brilho, abrir aplicativo, aparência/cor/
+letra, foto comum (clara, contraste, cor, nitidez, fundo,
+girar, espelhar, cortar), vídeo (cortar, tirar som, foto do
+vídeo, juntar), voz (grave, aguda, rápida, devagar, robô),
+saudação, pergunta direta, só áudio e sem resumo. No
+servidor só conversa difícil, edição de foto com IA que o
+celular não faz e mudança de código/montagem. "Sem servidor /
+no celular mesmo" ela faz local pelo contexto (perfil, foto
+comum, vídeo, voz, apagar conversa, brilho, abrir aplicativo,
+aparência) ou diz curto o caminho local mais perto, sem
+mandar para servidor. Pedido do print funcionando local:
+foto ativa/anexada + "essa imagem combine/cobine o tamanho e
+tudo no seu perfil / coloca essa imagem no perfil / ajusta o
+tamanho no perfil" ela coloca no perfil na hora, enquadrada
+preenchendo a bolinha sem deformar, foco no rosto/personagem
+e fundo preto atrás (personagem recortada também preenche a
+bolinha no chat; na ligação continua cabendo inteira), sem
+servidor, sem menu, sem virar edição nem pedido de código,
+resposta curta só no áudio. Se ele perguntar o que ela faz
+no celular e o que precisa do servidor, ela explica curto e
+local. Preservado: 93 só áudio rápido, 92 sem
+resumo/servidor melhorado, 91 modificador, 90 carta, 89
+memória, 88 apagar conversa, 87 entender rápido, 86
+correção, 85 perfil/editor, 84 só quando mandar/sem tempo,
+83 editar sem menu, 82 montador, 81 sem Conectada, 80 sem
+botões, 79 permissões, 78 alerta em segundo plano. Não
+testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
 # Vivi — versão 93.0
 
 **Novidade da 93.0 — resposta só no áudio, sem resposta no

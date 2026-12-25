@@ -346,13 +346,22 @@ final class AvatarSkinVivi extends View {
                     && recorteUtil) {
                 // Personagem recortada, uma camada so: identidade
                 // fora de cabeca/boca/maos, fundo preto parado.
-                float e = Math.min(w * 1.06f / personagem.getWidth(),
-                        h * 1.06f / personagem.getHeight());
+                // 94.0: na bolinha do perfil ela PREENCHE o tamanho
+                // combinando, sem deformar e sem ficar pequena no
+                // meio (print dele), foco no rosto/personagem no
+                // alto. Na ligacao continua cabendo inteira.
+                float e = modoLigacao
+                        ? Math.min(w * 1.06f / personagem.getWidth(),
+                                h * 1.06f / personagem.getHeight())
+                        : Math.max(w / personagem.getWidth(),
+                                h / personagem.getHeight());
                 float pw = personagem.getWidth() * e;
                 float ph = personagem.getHeight() * e;
+                float py = modoLigacao
+                        ? (h - ph) / 2f - h * 0.02f
+                        : (ph > h ? -ph * 0.02f : (h - ph) / 2f);
                 desenharPersonagem(cv, personagem,
-                        (w - pw) / 2f, (h - ph) / 2f - h * 0.02f,
-                        pw, ph, true);
+                        (w - pw) / 2f, py, pw, ph, true);
             } else {
                 // Sem recorte limpo: a propria foto numa camada so,
                 // malha identidade fora de cabeca/boca/maos. Nada de
@@ -362,6 +371,8 @@ final class AvatarSkinVivi extends View {
                 float fotoW = foto.getWidth() * escalaFoto;
                 float fotoH = foto.getHeight() * escalaFoto;
                 float fotoX = (w - fotoW) / 2f;
+                // 94.0: preenche a bolinha sem deformar, foco no
+                // rosto no alto, fundo preto atras.
                 float fotoY = fotoH > h ? -fotoH * 0.02f : (h - fotoH) / 2f;
                 desenharPersonagem(cv, foto, fotoX, fotoY,
                         fotoW, fotoH, false);
