@@ -1,3 +1,21 @@
+# Vivi — versão 81.0
+
+**Novidade da 81.0 — sem "Conectada" embaixo do nome:**
+Eduardo pediu à Vivi para tirar o texto verde de status que
+ficava embaixo do nome dela no perfil do chat (print de
+2026-12-25 às 12:52). O pedido dela (issue #19 no
+Vivi-Updates) falhou na montagem com a mensagem genérica de
+segredos, então foi feito direto: perfil só com
+foto/personagem, nome Vivi e três pontinhos ⋮ no canto, chat
+limpo sem fileira de botões e barra de escrever com +,
+microfone e enviar. Status de conexão continua na tela
+Conectar e quando ele perguntar "você está conectada em quê".
+Memória/instruções semeadas uma vez (`perfil_sem_status_v81`),
+sem apagar o dele. Preservado: chat sem botões e montador
+reforçado (80.0), permissões iguais às da Android (79.0),
+autoatualização sem workflow nos assets e erro → tenta se
+corrigir uma vez → passa para a Android (78.0).
+
 # Vivi — versão 80.0
 
 **Novidade da 80.0 — chat sem fileira de botões + montador sem
