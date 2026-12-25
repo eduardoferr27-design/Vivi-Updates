@@ -1,3 +1,36 @@
+# Vivi — versão 79.0
+
+**Novidade da 79.0 — permissões iguais às da Android, automático:**
+Eduardo pediu a Vivi do mesmo jeito nas permissões que liberou
+para a Android/Muse, com permissão automática. Auditoria: já
+estavam iguais microfone, notificações, câmera, fotos, vídeos,
+contatos (ler), calendário ler/criar, localização, registro de
+chamadas, SMS (ler), alarmes exatos/lembretes e os acessos
+especiais juntos na tela Permissões (brilho, instalar
+atualização, bateria, acessibilidade ajudar na tela — que ele já
+ativou — e ler notificações). Acrescentado o que faltava:
+**SMS receber e enviar, telefone (estado) e contatos
+criar/editar**, com receptor que guarda só remetente/hora do SMS
+que chegou, neste celular. Na **primeira abertura da 79.0** ela
+confere sozinha e pede em sequência as permissões normais que
+faltam, sem ele caçar menu e sem pedir permissão no chat antes;
+se ele negar, marca como pedido e não vira spam toda abertura —
+o botão **Pedir as que faltam** continua funcionando. Acessos
+especiais (brilho, acessibilidade, ler notificações, instalar,
+bateria, alarme exato) o Android só libera na tela oficial: ficam
+listados juntos com estado e botão direto, um toque dele uma vez
+em cada um; ela não finge que ligou sozinha. Comando no
+chat/voz **"todas as permissões"**, **"permissões iguais às da
+Android"** e **"libera suas permissões"** abre a tela, confere e
+já pede as que faltam. Saúde ela não iguala sozinha: fica no
+Health Connect/conta dele (linha na tela abre a oficial), sem
+biblioteca pesada aqui. Segurança mantida: permissão não é
+autorização — ligar, mandar SMS/mensagem, comprar, apagar e
+conta/senha continuam confirmando com ele antes. Memória/
+instruções semeadas uma vez (`permissoes_iguais_v79`), sem apagar
+o dele, e "o que tem de novo" atualizado. Não testado no celular
+dele; instalar continua pedindo a confirmação final do Android.
+
 # Vivi — versão 78.0
 
 **Novidade da 78.0 — sincronização sem workflow (print dele):**

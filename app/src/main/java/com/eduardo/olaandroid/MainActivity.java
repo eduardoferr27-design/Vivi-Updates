@@ -520,6 +520,19 @@ public class MainActivity extends Activity {
         + "baixe sozinha; se não conseguir, passe para a Android "
         + "pelo alerta com erro, versão e o que já tentou, sem "
         + "segredo, e avise no chat que passou para a Android.";
+    // 79.0: permissoes iguais as da Android/Muse no A14 dele,
+    // pedidas automaticas na primeira abertura desta versao.
+    private static final String KEY_PERMISSOES79 = "permissoes_iguais_v79";
+    private static final String[] MEMORIA_PERMISSOES79 = {
+        "Permissões iguais às da Android: microfone, notificações, câmera, fotos, vídeos, contatos ler e criar/editar, calendário ler e criar, localização, registro de chamadas, telefone (estado), SMS ler, receber e enviar, alarmes exatos/lembretes e os acessos especiais juntos na tela Permissões — brilho, instalar atualização, bateria, acessibilidade ajudar na tela e ler notificações. Na primeira abertura da 79.0 ela confere sozinha e pede em sequência as normais que faltam, sem ele caçar menu; se ele negar, não fica pedindo toda abertura, e o botão Pedir as que faltam continua. Acesso especial o Android só libera na tela oficial, um toque dele uma vez; ela nunca finge que ligou sozinha. Diga todas as permissões, permissões iguais às da Android ou libera suas permissões. Saúde ela não iguala sozinha: fica no Health Connect/conta dele, sem biblioteca pesada aqui. Permissão não é autorização: ligar, mandar SMS/mensagem, comprar, apagar e conta/senha ela confirma com ele antes."
+    };
+    private static final String INSTRUCOES_PERMISSOES79 =
+        "Permissões iguais às da Android: confira e peça as que "
+        + "faltam sem mandar ele caçar menu; acesso especial só "
+        + "na tela oficial do Android, nunca diga que ligou "
+        + "sozinha. Permissão não autoriza agir sozinha: ligar, "
+        + "mandar SMS/mensagem, comprar, apagar e conta/senha "
+        + "confirme com ele antes. Nunca peça senha/código/chave.";
     // Fábrica de IAs / ferramentas / conta local (9.0) — tudo só neste celular.
     private static final String KEY_ASSISTENTES = "fabrica_assistentes_v9";
     private static final String KEY_ASSISTENTE_ATIVA = "fabrica_ativa_v9";
@@ -799,6 +812,7 @@ public class MainActivity extends Activity {
         semearCriadora76();
         semearAuto77();
         semearAuto78();
+        semearPermissoes79();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -813,6 +827,9 @@ public class MainActivity extends Activity {
         verificarAtualizacao(false); // 26.0: se houver nova, baixa e instala (confirmação final é dele)
         iniciarVigiaAtualizacao(); // 66.0: confere de minuto em minuto e avisa no chat
         garantirEscutaDireta();
+        // 79.0: primeira abertura pede sozinha as que faltam.
+        new Handler(Looper.getMainLooper()).postDelayed(
+                this::pedirPermissoesIguaisAndroidAutomaticas, 1800);
         processarIntentVoz(getIntent());
     }
 
@@ -878,6 +895,11 @@ public class MainActivity extends Activity {
 
     private void garantirEscutaDireta() {
         if (!Config.ligado(this) || ouvindoChat) return;
+        // 79.0: a fila automática pede o microfone junto; não
+        // abrir outro diálogo por cima dela.
+        if (!prefs().getBoolean(KEY_PERMISSOES79 + "_pedidas", false)
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        != PackageManager.PERMISSION_GRANTED) return;
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED) {
             ligar();
@@ -2917,11 +2939,16 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 permissaoMidia(false),
                 permissaoMidia(true),
                 Manifest.permission.READ_CONTACTS,
+                Manifest.permission.WRITE_CONTACTS,
                 Manifest.permission.READ_CALENDAR,
                 Manifest.permission.WRITE_CALENDAR,
                 Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
                 Manifest.permission.READ_CALL_LOG,
+                Manifest.permission.READ_PHONE_STATE,
                 Manifest.permission.READ_SMS,
+                Manifest.permission.RECEIVE_SMS,
+                Manifest.permission.SEND_SMS,
         };
         for (String perm : todas) {
             if (!temPermissao(perm) && !faltam.contains(perm)) faltam.add(perm);
@@ -2931,6 +2958,25 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             faltam.add(1, Manifest.permission.POST_NOTIFICATIONS);
         }
         return faltam;
+    }
+
+    /** 79.0: pede em sequência todas as normais que faltam. */
+    private int pedirTodasPermissoesQueFaltam() {
+        filaPermissoes.clear();
+        filaPermissoes.addAll(permissoesQueFaltam());
+        int quantas = filaPermissoes.size();
+        if (quantas > 0) pedirProximaPermissao();
+        return quantas;
+    }
+
+    /** 79.0: primeira abertura desta versão, automático, uma vez. */
+    private void pedirPermissoesIguaisAndroidAutomaticas() {
+        if (prefs().getBoolean(KEY_PERMISSOES79 + "_pedidas", false)) return;
+        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) return;
+        // Marca antes: se ele negar, não vira spam toda abertura.
+        prefs().edit().putBoolean(KEY_PERMISSOES79 + "_pedidas", true).apply();
+        pediuPermissaoNestaAbertura = true;
+        if (pedirTodasPermissoesQueFaltam() == 0) garantirEscutaDireta();
     }
 
     private void pedirProximaPermissao() {
@@ -2973,21 +3019,22 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         rolagem(moldura, raiz);
         cabecalhoSecao(raiz, "Permissões");
         LinearLayout intro = cartao();
-        intro.addView(texto("Pode negar qualquer uma. Só aquela função para. "
-                + "A do brilho fica logo aqui embaixo: o Android não "
-                + "mostra ela na lista Permissões do app.", 16, Color.LTGRAY, false));
+        intro.addView(texto("Iguais às da Android, senhor. Pode negar "
+                + "qualquer uma: só aquela função para. As normais eu "
+                + "peço aqui em sequência; brilho, acessibilidade, ler "
+                + "notificações, instalar, bateria e alarme exato o "
+                + "Android só libera na tela oficial, um toque seu "
+                + "uma vez em cada botão. Saúde fica no Health "
+                + "Connect da sua conta, não consigo igualar sozinha "
+                + "aqui.", 16, Color.LTGRAY, false));
         Button pedir = botao("Pedir as que faltam", true);
         pedir.setOnClickListener(v -> {
-            filaPermissoes.clear();
-            filaPermissoes.addAll(permissoesQueFaltam());
-            if (filaPermissoes.isEmpty()) {
+            if (pedirTodasPermissoesQueFaltam() == 0) {
                 Toast.makeText(this, "Não falta nenhuma permissão de pedir "
                         + "na tela, senhor. Brilho, alarme exato, instalar "
                         + "atualização e bateria são acesso especial, nos "
                         + "botões desta tela.",
                         Toast.LENGTH_LONG).show();
-            } else {
-                pedirProximaPermissao();
             }
         });
         intro.addView(pedir);
@@ -3028,6 +3075,9 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         linhaPermissaoSimples(raiz, "👥  Contatos",
                 "Ligar/mensagem pelo nome. Abre pronto.",
                 Manifest.permission.READ_CONTACTS);
+        linhaPermissaoSimples(raiz, "👥  Contatos (criar/editar)",
+                "Para guardar contato novo quando o senhor mandar.",
+                Manifest.permission.WRITE_CONTACTS);
         linhaPermissaoSimples(raiz, "📅  Calendário (ler)",
                 "Para “o que eu tenho hoje”.",
                 Manifest.permission.READ_CALENDAR);
@@ -3047,9 +3097,25 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         linhaPermissaoSimples(raiz, "📞  Registro de chamadas",
                 "Para “quem me ligou”.",
                 Manifest.permission.READ_CALL_LOG);
-        linhaPermissaoSimples(raiz, "💬  Mensagens SMS",
+        linhaPermissaoSimples(raiz, "📱  Telefone (estado)",
+                "Para saber se está em ligação e o estado do chip.",
+                Manifest.permission.READ_PHONE_STATE);
+        linhaPermissaoSimples(raiz, "💬  SMS (ler)",
                 "Para “lê meu último SMS”.",
                 Manifest.permission.READ_SMS);
+        linhaPermissaoSimples(raiz, "💬  SMS (receber)",
+                "Para saber na hora que chegou SMS.",
+                Manifest.permission.RECEIVE_SMS);
+        linhaPermissaoSimples(raiz, "💬  SMS (enviar)",
+                "Só envio depois que o senhor confirmar.",
+                Manifest.permission.SEND_SMS);
+        linhaPermissao(raiz, "❤️  Saúde (Health Connect)",
+                "Saúde fica na sua conta/Health Connect; aqui eu "
+                + "abro a tela oficial para o senhor conferir.",
+                "conferir na tela oficial", "Abrir",
+                v -> { try { startActivity(new Intent(
+                        "android.health.connect.action.HEALTH_CONNECT_SETTINGS"));
+                       } catch (Exception e) { abrirAjusteDoAplicativo(); } });
         AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
         boolean alarmeExato = Build.VERSION.SDK_INT < 31
                 || (am != null && am.canScheduleExactAlarms());
@@ -5402,7 +5468,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — toque em Ligação no chat e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e o botão Atualizar fica visível no chat. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — toque em Ligação no chat e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e o botão Atualizar fica visível no chat. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -8225,14 +8291,31 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                     + "fica logo embaixo, no topo.";
         }
         if (contemAlgum(t, "todas as permissoes", "todas permissoes",
+                "permissoes iguais", "igual as da android",
+                "iguais as da android", "igual a android",
+                "mesmas permissoes", "libera suas permissoes",
+                "libera as permissoes", "liberar suas permissoes",
+                "pede as permissoes", "pedir as permissoes",
+                "permissao automatica", "permissoes automaticas",
                 "mexer no celular tudo permitido",
                 "tudo permitido", "abre as permissoes",
                 "abrir permissoes", "mostra as permissoes")) {
             mostrarTela("permissoes");
-            return "Abri, senhor: a do brilho é a primeira, logo "
-                    + "embaixo. Toque em Permitir brilho e ligue a Vivi "
-                    + "na tela oficial; as outras de mexer no celular "
-                    + "estão juntas nesta tela.";
+            int faltam = pedirTodasPermissoesQueFaltam();
+            if (faltam == 0) {
+                return "Conferi, senhor: as permissões normais "
+                        + "iguais às da Android já estão liberadas. "
+                        + "Brilho, acessibilidade, ler notificações, "
+                        + "instalar, bateria e alarme exato ficam "
+                        + "nesta tela, cada um com botão para a "
+                        + "tela oficial do Android.";
+            }
+            return "Já estou pedindo, senhor: faltam " + faltam
+                    + " permissões normais iguais às da Android, "
+                    + "uma por vez na tela. Depois, brilho, "
+                    + "acessibilidade, ler notificações, instalar, "
+                    + "bateria e alarme exato ficam nesta tela, "
+                    + "cada um um toque seu na tela oficial.";
         }
         return null;
     }
@@ -9096,8 +9179,9 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             if (!filaPermissoes.isEmpty()) {
                 String proxima = filaPermissoes.remove(0);
                 requestPermissions(new String[]{proxima}, 21);
-            } else if ("permissoes".equals(telaAtual)) {
-                montarPermissoes();
+            } else {
+                if ("permissoes".equals(telaAtual)) montarPermissoes();
+                garantirEscutaDireta();
             }
             return;
         }
@@ -10193,6 +10277,31 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                     inst.trim() + "\n" + INSTRUCOES_AUTO78).apply();
         }
         prefs().edit().putBoolean(KEY_AUTO78, true).apply();
+    }
+
+    /** 79.0: permissões iguais às da Android, uma vez. */
+    private void semearPermissoes79() {
+        if (prefs().getBoolean(KEY_PERMISSOES79, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_PERMISSOES79) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        if (inst == null || inst.trim().isEmpty()) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    INSTRUCOES_PERMISSOES79).apply();
+        } else if (!inst.contains("Permissões iguais às da Android")) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    inst.trim() + "\n" + INSTRUCOES_PERMISSOES79).apply();
+        }
+        prefs().edit().putBoolean(KEY_PERMISSOES79, true).apply();
     }
 
     private String servidorDelaUrl() {
