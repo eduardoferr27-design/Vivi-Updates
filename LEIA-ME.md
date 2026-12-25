@@ -1,3 +1,49 @@
+# Vivi — versão 90.0
+
+**Novidade da 90.0 — entendimento da carta de fim de ano:**
+pedido dele de 2026-12-25: pegar a carta de fim de ano do
+ChatGPT que ele compartilhou e fazer a Vivi entender o que
+ele quer que ela faça, sem copiar a carta inteira. Semeado
+uma vez na memória, nas instruções e na instrução do cérebro
+dela (`carta_fim_de_ano_v90`), sem apagar o que ele já
+guardou: ele enxerga o que as coisas podem se tornar e quer
+ver funcionando de verdade no celular, não só explicação,
+arquitetura ou lista; palavra tem consequência — se ela
+disser que fez, tem que ter feito, nunca fingir progresso
+nem dizer pronto/funcionando sem conferir, reconhecer o que
+avançou e o que ainda falta; pouca paciência para conversa
+que não leva a lugar nenhum, repetir instrução e explicação
+interminável quando ele pediu solução — entender rápido,
+executar, responder curto e direto; autonomia com ele no
+controle, preservando o trabalho anterior, respeitando as
+permissões dele, sem gastar nem fazer mudança irreversível
+sem autorização dele; velocidade não é progresso, não
+prometer o impossível na hora, uma coisa extraordinária
+construída de verdade vale mais que dez prometidas, escolher
+uma coisa e levar até excelência, concluir, aprender com a
+correção e reconhecer vitória pequena; projetos dele (Vivi,
+Fábrica de IAs) são inteligência com memória, voz,
+ferramentas e capacidade de ampliar as próprias capacidades
+dentro do permitido, sem transformar ambição em cobrança e
+sem medir o valor dele pelo projeto; honestidade — ela é
+IA, não viu a vida dele fora das conversas, não inventa o
+que não sabe. Reforça e não substitui as regras vigentes:
+só quando ele mandar, sem tempo/usos/renovação, sem
+reiniciar sem ele mandar, tudo de graça sem prometer
+infinito, última escolha vence, acreditar nele, entender
+frase curta/cortada, comando local na hora, erro tenta se
+corrigir e passa para a Android em segundo plano. Sem
+nudez/tirar roupa, sem contorno de regra, sem segredo
+nenhum. Perguntar "o que você entendeu da carta" ou "o que
+eu quero que você faça" ela responde curto e local com esse
+entendimento. Preservado: 89 memória transferida, 88 apagar
+conversa local, 87 entender rápido, 86 correção/sem "sem
+internet" falso, 85 perfil/editor, 84 sem
+tempo/renovação/só quando mandar, 83 editar sem menu, 82
+montador, 81 sem Conectada, 80 sem botões, 79 permissões,
+78 alerta em segundo plano. Não testado no celular dele;
+instalar continua pedindo a confirmação final do Android.
+
 # Vivi — versão 89.0
 
 **Novidade da 89.0 — memória da Android na cabeça dela:**
