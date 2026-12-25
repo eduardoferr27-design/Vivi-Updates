@@ -1,3 +1,38 @@
+# Vivi — versão 85.0
+
+**Novidade da 85.0 — roteamento: comando local/código antes da
+foto ativa:** print dele de 2026-12-25 às 13:20. Ele pediu
+"pega a última foto que está no meu celular e coloca no seu
+perfil" e ela tratou como edição da foto ativa, tentou
+servidores e falhou "sem internet"; depois "você consegue criar
+um editor de foto melhor para você" repetiu a mesma falha.
+Causa: foto/vídeo ativo ou anexado era checado antes de
+`pensar()`, sequestrando todo comando. Correção: prioridade de
+roteamento em `responder()` (e perfil/editor no início de
+`pensar()`): primeiro comando local claro (perfil/foto de
+perfil, desativar mensagens, brilho do celular, abrir
+aplicativo, aparência local), depois pedido de mudança no
+aplicativo/editor/código, só depois edição da foto/vídeo ativo.
+"Última foto do celular no perfil" (e variações) pega a foto
+mais recente da galeria e coloca no perfil na hora, sem
+internet, sem servidor e sem menu, foto inteira (permissão de
+fotos que ele já deu; se faltar, pede uma vez na tela oficial).
+"Usa essa foto no perfil" usa a foto anexada/ativa. Criar ou
+melhorar editor nunca vira edição da foto ativa: vira pedido de
+mudança aprovado na hora pelo fluxo dela. Edição genuína não é
+roubada: "brilho da foto", "cor do cabelo" e "coloca texto na
+foto" continuam edição ativa. Falha de servidor de foto virou
+mensagem curta, sem repetir o mesmo textão duas vezes; sem
+internet ela diz só isso e oferece mudança local em uma frase.
+Memória/instruções semeadas uma vez (`roteamento_prioridade_v85`),
+sem apagar o dele. Preservado: 84 (sem tempo/usos/renovação,
+sem reiniciar sem ele mandar, só faz/manda quando ele mandar),
+83 editar no chat sem menu, 82 montador/mudança local, 81 sem
+Conectada, 80 sem botões, 79 permissões, 78 erro tenta se
+corrigir e passa para a Android em segundo plano. Não testado
+no celular dele; instalar continua pedindo a confirmação final
+do Android.
+
 # Vivi — versão 84.0
 
 **Novidade da 84.0 — desativado de verdade: sem aviso de tempo,
