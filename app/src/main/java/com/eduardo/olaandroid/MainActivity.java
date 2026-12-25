@@ -1903,6 +1903,32 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         pontinhosParams.rightMargin = dp(10);
         moldura.addView(tresPontinhos, pontinhosParams);
         tresPontinhos.bringToFront();
+        // 96.0: selo verde de versao no topo, igual ao Anime
+        // (pedido dele). Le a versao instalada de verdade do pacote.
+        String versaoInstalada = Config.VERSION_NAME;
+        try {
+            String vn = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName;
+            if (vn != null && !vn.isEmpty()) versaoInstalada = vn;
+        } catch (Exception ignored) {}
+        TextView seloVersao = texto("v" + versaoInstalada, 11,
+                Color.WHITE, true);
+        seloVersao.setGravity(Gravity.CENTER);
+        seloVersao.setPadding(dp(8), dp(2), dp(8), dp(2));
+        GradientDrawable fundoSelo = new GradientDrawable();
+        fundoSelo.setColor(Color.rgb(22, 163, 74));
+        fundoSelo.setCornerRadius(dp(10));
+        seloVersao.setBackground(fundoSelo);
+        seloVersao.setContentDescription(
+                "Versao instalada " + versaoInstalada);
+        FrameLayout.LayoutParams seloParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.START);
+        seloParams.topMargin = dp(14);
+        seloParams.leftMargin = dp(12);
+        moldura.addView(seloVersao, seloParams);
+        seloVersao.bringToFront();
         setContentView(moldura);
     }
 

@@ -1,3 +1,14 @@
+# Vivi — versão 96.0
+
+**Novidade da 96.0 — selo verde de versão no topo, igual ao
+Anime:** pedido dele de 2026-12-25, depois de gostar do selo
+v3.6 verde no topo do Anime. Agora a tela principal/chat da
+Vivi mostra no canto de cima um selo verde pequeno com a
+versão instalada de verdade (v96.0), lida do pacote instalado
+(PackageManager), para ele conferir na hora se atualizou.
+Preservado tudo da 95.0. Não testado no celular dele; instalar
+continua pedindo a confirmação final do Android.
+
 # Vivi — versão 95.0
 
 **Novidade da 95.0 — conectada no aplicativo Anime nosso:**
