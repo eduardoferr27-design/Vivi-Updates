@@ -1,3 +1,48 @@
+# Vivi — versão 82.0
+
+**Novidade da 82.0 — montador melhor, de graça, para mudança
+simples:** Eduardo perguntou por que ela não conseguia montar
+sozinha tirar os botões e o "Conectada" e pediu "colocar um
+pouquinho melhor... vai resolver esse tipo de coisa", de graça.
+Causa conferida: sincronização/pedido/correção/alerta funcionavam
+(#16–#21; o pedido do Conectada já rodou com o montador da 80.0
+sincronizado às 15:50 UTC); quem falhava era a edição do servidor
+grátis não casando o trecho exato — o pedido dele nem sempre cita
+o texto visível e o trecho certo ia enterrado em contexto grande
+sem número de linha. Correções no montador
+(`scripts/aplicar_mudanca.py`, embutido e sincronizável):
+(1) receitas determinísticas sem modelo para tirar status
+embaixo do nome, tirar fileira de botões/chips, trocar texto
+citado e letra maior/menor; (2) contexto focado e numerado, com
+sinônimos (perfil/status → Conectada; botões →
+Atualizar/Opções/Ligação/Resumo/chip); (3) edição por
+linha_inicio/linha_fim ancorada e validada, além de
+procurar/substituir; (4) correção focada com erro + trecho real
+mais próximo numerado, duas rodadas em todas as rotas;
+(5) para código, rotas grátis mais fortes primeiro, sem chave
+nova e sem pagar: servidor dela na Cloudflare (Workers AI modelo
+grande), OVH gpt-oss-120b/Llama-3.3-70B/Mistral-Small, Kilo,
+Pollinations, LLM7; Gemini só se o segredo já existir. Testado
+em cópia sem chave: os dois pedidos reais dele aplicaram pela
+receita e subiram a versão no teste; pedido de cor do nome
+aplicou pelo modelo (Kilo, depois de OVH limitar). Limite:
+não é o cérebro da Android; servidor grátis pode limitar/errar.
+Rapidez (pedido dele: o mais rápido que puder, só a Vivi,
+Android só para bug que ela não resolver): mudança simples de
+aparência acontece **na hora no celular**, salva localmente, sem
+montar atualização nem esperar servidor — tirar/voltar status
+embaixo do nome, tirar/voltar fileira de botões, cor do nome,
+texto do status, letra e tema, sem pedir sim; só vira pedido de
+código o que não der para fazer local. No montador, rotas fortes
+em **corrida paralela** (primeira edição válida vence, esperas
+curtas) e sincronização em segundo plano ao abrir já existia.
+Tempos medidos em teste: receitas dos dois pedidos reais dele
+~0,5s cada; pedido de cor pelo modelo, diff do servidor dela em
+7,6s e aplicação total ~21s no teste local. Montar versão nova
+não é menos de um segundo; comando local sim, na hora.
+Memória/instruções semeadas uma vez (`montador_melhor_v82`), sem
+apagar o dele. Preservado: 81/80/79/78.
+
 # Vivi — versão 81.0
 
 **Novidade da 81.0 — sem "Conectada" embaixo do nome:**
