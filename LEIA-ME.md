@@ -1,3 +1,37 @@
+# Vivi — versão 93.0
+
+**Novidade da 93.0 — resposta só no áudio, sem resposta no
+chat, e mais rápido:** pedido dele que a montagem dela não
+conseguiu fazer e passou para a Android (issue #35): "Tudo
+que eu vou falar eu quero que você me responda mais rápido
+só no áudio sem resposta no chat." Feito direto: modo só
+áudio ligado por padrão na 93.0 (semeado uma vez,
+`so_audio_semeado_v93`, sem apagar o dele) — resposta dela
+não vira mais balão escrito no chat, o balão "Pensando,
+senhor…" e o "Entendi, senhor: vou mudar…" da foto também
+saíram, e a transcrição do que ele falar não aparece no
+chat; ao reabrir, resposta antiga dela também não é
+redesenhada. Histórico interno continua salvo só para
+contexto dela. Exceção só do necessário: link, texto para
+copiar e colar e código continuam escritos no chat, e
+foto, vídeo e áudio modificados continuam aparecendo no
+chat; o que ele digitar continua visível. Mais rápido:
+fala automática forçada no modo só áudio, cérebro
+instruído a responder 1 frase curta (no máximo 2) sem
+lista nem textão, limite de resposta simples menor e a
+voz fala só o começo de texto longo (link não é lido em
+voz alta). Ele manda: "volta resposta no chat" traz o
+texto de volta; "só no áudio" / "sem resposta no chat"
+liga de novo — última escolha vence, tudo local na hora,
+sem virar pedido de código. Preservado: 92 sem
+resumo/aprovação grudada, 91 modificador, 90 carta, 89
+memória, 88 apagar conversa, 87 entender rápido, 86
+correção, 85 perfil/editor, 84 só quando mandar/sem
+tempo, 83 editar sem menu, 82 montador, 81 sem Conectada,
+80 sem botões, 79 permissões, 78 alerta em segundo plano.
+Não testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
 # Vivi — versão 92.0
 
 **Novidade da 92.0 — resumo do dia apagado da cabeça dela e
