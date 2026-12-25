@@ -1,3 +1,57 @@
+# Vivi — versão 98.0
+
+**Novidade da 98.0 — visual novo igual ao print dele:** pedido
+dele de 2026-12-25, com o print da tela que ele quer. Tela
+preta, menu circular no topo esquerdo abrindo as Opções (três
+pontinhos), selo verde pequeno de versão ao lado, foto dela no
+círculo do topo direito abrindo o perfil (toque longo abre as
+Opções), centro vazio com símbolo próprio e discreto dela (V,
+sem copiar logo nem marca de outro aplicativo) e botões pill
+empilhados à esquerda acima da caixa: Criar uma imagem, Criar
+um vídeo e Criar Aplicativo — sem Premium e sem nada pago.
+Caixa arredondada escura embaixo, "Fazer uma pergunta", com +,
+pill ⚡ Rápido, microfone e botão branco Falar. Os botões
+funcionam de verdade: imagem e vídeo deixam descrever na caixa
+ou escolher foto/vídeo para modificar no fluxo que já existia;
+Criar Aplicativo preenche o pedido na caixa para ele completar
+e enviar pelo fluxo de pedido que já existia; Rápido mostra o
+modo rápido que já estava ligado; Falar abre a ligação ao vivo
+que já existia e, ao escrever ou anexar, vira Enviar. Estado
+inicial vazio mostra centro e botões; ao conversar, centro e
+botões somem e o chat ocupa a tela. Preservado tudo da 97.0:
+chat e histórico, + anexar, enviar, microfone, voz e ligação,
+menu de opções, selo de versão, perfil e foto, comandos do
+Anime e do Editor e o resto. Não testado no celular dele;
+instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 97.0
+
+**Novidade da 97.0 — conectada no aplicativo Editor nosso:**
+pedido dele de 2026-12-25: "A Vivi vai poder usar esse
+aplicativo? Eu quero." Feito direto, comando local no
+celular, sem servidor e antes de foto ativa, cérebro e
+pedido de código: "abre o Editor" abre o Editor nosso
+(`com.eduardo.editor`, `eduardoeditor://abrir`); "edita
+foto no Editor" abre `eduardoeditor://foto` já escolhendo
+a foto; "edita vídeo no Editor" abre
+`eduardoeditor://video` já escolhendo o vídeo; "atualiza
+o Editor / atualiza o aplicativo Editor" abre
+`eduardoeditor://atualizar` — atualiza o Editor, nunca ela
+mesma, só confirmar instalar se aparecer; mudança no
+Editor ela registra e passa para a Android pelo alerta
+existente, sem virar atualização dela. "Você está
+conectada no Editor" ela confirma curto. Editor também
+entrou em Meus aplicativos e na lista de abrir aplicativo
+pelo nome. Memória/instruções semeadas uma vez
+(`conectada_editor_v97`), sem apagar o dele: Editor é
+nosso, grátis, sem anúncio, sem taxa e sem login, foto e
+vídeo tudo liberado no celular. Editor 1.1 ganhou chat +
+voz com inteligência local própria (jeito dele falar,
+comandos combinados, correção aprendida no celular, sem
+servidor e sem limite de uso, sem prometer tudo).
+Preservado tudo da 96.0. Não testado no celular dele;
+instalar continua pedindo a confirmação final do Android.
+
 # Vivi — versão 96.0
 
 **Novidade da 96.0 — selo verde de versão no topo, igual ao

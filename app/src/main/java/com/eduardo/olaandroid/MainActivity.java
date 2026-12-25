@@ -76,9 +76,12 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.inputmethod.InputMethodManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -836,6 +839,35 @@ public class MainActivity extends Activity {
         + "anime ou anime novo dublado responda curto e "
         + "ofereca abrir o Anime. Nao prometa episodio "
         + "pirata nem que tudo esta dublado.";
+    // 97.0: Vivi conectada no aplicativo Editor nosso
+    // (com.eduardo.editor), comando local sem servidor.
+    private static final String KEY_EDITOR97 = "conectada_editor_v97";
+    private static final String[] MEMORIA_EDITOR97 = {
+        "Conectada no aplicativo Editor nosso (pedido dele em 2026-12-25): abre o Editor ela abre o aplicativo Editor na hora, no celular e sem servidor. Edita foto no Editor ela abre o Editor ja escolhendo a foto; edita video no Editor ela abre o Editor ja escolhendo o video. Atualiza o Editor ela atualiza o aplicativo Editor, nunca ela mesma. Mudanca no Editor ela registra e passa para a Android pelo alerta, dizendo curto que passou. Editor e o aplicativo dele de foto e video, gratis, sem anuncio, sem taxa e sem login, tudo liberado e feito no celular."
+    };
+    private static final String INSTRUCOES_EDITOR97 =
+        "Conectada no Editor: o aplicativo Editor e nosso, "
+        + "gratis, sem anuncio, sem taxa e sem login, para "
+        + "editar foto e video no celular. Abre o Editor "
+        + "voce abre na hora, sem servidor. Edita foto ou "
+        + "video no Editor voce abre o Editor ja escolhendo "
+        + "a foto ou o video. Atualiza o Editor atualiza o "
+        + "Editor, nunca voce mesma.";
+    // 98.0: visual novo da tela inicial (print dele de 2026-12-25),
+    // simbolo proprio da Vivi, sem Premium e sem marca de outro.
+    private static final String KEY_VISUAL98 = "visual_v98";
+    private static final String[] MEMORIA_VISUAL98 = {
+        "Visual novo da tela inicial (98.0, print dele em 2026-12-25): tela preta, menu circular no topo esquerdo abrindo as Opcoes, foto dela no circulo do topo direito abrindo o perfil, simbolo V discreto no centro vazio, botoes Criar uma imagem, Criar um video e Criar Aplicativo empilhados a esquerda, e caixa escura embaixo Fazer uma pergunta com mais, Rapido, microfone e botao branco Falar. Sem Premium, sem pagar nada e sem marca de outro aplicativo. Ao conversar, centro e botoes somem e o chat ocupa a tela. Escrever na caixa troca Falar por Enviar. Tudo que ja existia continua: historico, anexo pelo mais, microfone, ligacao, Opcoes, selo de versao, perfil e foto, comandos Anime e Editor."
+    };
+    private static final String INSTRUCOES_VISUAL98 =
+        "Visual 98.0: tela inicial preta igual ao print dele, "
+        + "com simbolo V proprio da Vivi, botoes Criar uma "
+        + "imagem, Criar um video e Criar Aplicativo, caixa "
+        + "Fazer uma pergunta com mais, Rapido, microfone e "
+        + "Falar branco. Sem Premium e sem marca de outro. "
+        + "Menu do topo esquerdo abre as Opcoes; foto do topo "
+        + "direito abre o perfil. Ao conversar, o chat ocupa "
+        + "a tela.";
     private static final String INSTRUCOES_EDITAR_CHAT83 =
         "Editar foto/vídeo sem menu: quando ele mandar foto ou "
         + "vídeo e pedir uma mudança, faça direto e devolva no "
@@ -1056,6 +1088,10 @@ public class MainActivity extends Activity {
     private ScrollView scrollConversa;
     private EditText campoTexto;
     private Button botaoMicrofone;
+    // 98.0: centro vazio + botoes do inicio e Falar/Enviar.
+    private View centroInicio98;
+    private LinearLayout botoesInicio98;
+    private Button botaoFalarEnviar98;
     private LinearLayout areaMemoria;
     private EditText campoInstrucoes;
     private TextToSpeech tts;
@@ -1166,6 +1202,8 @@ public class MainActivity extends Activity {
         semearSoAudio93();
         semearDivisao94();
         semearAnime95();
+        semearEditor97();
+        semearVisual98();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -1691,220 +1729,179 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------- 98.0: visual novo igual ao print dele ----------
+    // Tela preta, menu circular no topo esquerdo (Opções), foto
+    // dela no círculo do topo direito (perfil), símbolo V próprio
+    // e discreto no centro vazio, botões pill empilhados à
+    // esquerda e caixa escura embaixo: +, ⚡ Rápido, microfone e
+    // botão branco Falar. Sem Premium e sem marca de outro
+    // aplicativo. Ao conversar, centro e botões somem e o chat
+    // ocupa a tela; escrever troca Falar por Enviar.
+    private Button botaoCircular98(String rotulo, int tamanhoDp) {
+        Button b = new Button(this);
+        b.setText(rotulo);
+        b.setTextSize(20);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(0, 0, 0, 0);
+        int cor = temCor(KEY_COR_BOTOES) ? corBotoesTema()
+                : (temaClaro() ? Color.rgb(235, 235, 235)
+                        : Color.rgb(18, 18, 22));
+        b.setTextColor(corTextoSobre(cor));
+        GradientDrawable fundo = new GradientDrawable();
+        fundo.setShape(GradientDrawable.OVAL);
+        fundo.setColor(cor);
+        fundo.setStroke(dp(1), temaClaro() ? Color.rgb(210, 210, 210)
+                : Color.rgb(52, 52, 58));
+        b.setBackground(fundo);
+        b.setLayoutParams(new LinearLayout.LayoutParams(
+                dp(tamanhoDp), dp(tamanhoDp)));
+        return b;
+    }
+
+    private Button pillInicio98(String rotulo) {
+        Button b = new Button(this);
+        b.setText(rotulo);
+        b.setTextSize(16);
+        b.setAllCaps(false);
+        b.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        b.setPadding(dp(20), 0, dp(24), 0);
+        int cor = temCor(KEY_COR_BOTOES) ? corBotoesTema()
+                : (temaClaro() ? Color.rgb(235, 235, 235)
+                        : Color.rgb(28, 28, 32));
+        b.setTextColor(corTextoSobre(cor));
+        GradientDrawable fundo = new GradientDrawable();
+        fundo.setColor(cor);
+        fundo.setCornerRadius(dp(26));
+        b.setBackground(fundo);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(52));
+        lp.gravity = Gravity.START;
+        lp.setMargins(0, 0, 0, dp(10));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    /** Ao conversar, centro e botões do início somem. */
+    private void esconderInicio98() {
+        if (centroInicio98 != null)
+            centroInicio98.setVisibility(View.GONE);
+        if (botoesInicio98 != null)
+            botoesInicio98.setVisibility(View.GONE);
+        if (scrollConversa != null)
+            scrollConversa.setVisibility(View.VISIBLE);
+    }
+
+    /** Caixa vazia: botão branco é Falar; com texto/anexo: Enviar. */
+    private void atualizarBotaoFalarEnviar98() {
+        if (botaoFalarEnviar98 == null) return;
+        boolean temTexto = campoTexto != null
+                && !campoTexto.getText().toString().trim().isEmpty();
+        boolean temAnexo = anexoFoto != null || anexoVideoUri != null;
+        if (temTexto || temAnexo) {
+            botaoFalarEnviar98.setText("➤  Enviar");
+            botaoFalarEnviar98.setContentDescription("Enviar mensagem");
+            botaoFalarEnviar98.setOnClickListener(v -> enviarTexto());
+        } else {
+            botaoFalarEnviar98.setText("🎤  Falar");
+            botaoFalarEnviar98.setContentDescription(
+                    "Falar por voz, ligação ao vivo");
+            botaoFalarEnviar98.setOnClickListener(
+                    v -> mostrarTela("ligacao"));
+        }
+    }
+
+    /** Preenche a caixa e já abre o teclado para ele completar. */
+    private void preencherPergunta98(String texto) {
+        if (campoTexto == null) return;
+        campoTexto.setText(texto);
+        campoTexto.setSelection(campoTexto.getText().length());
+        campoTexto.requestFocus();
+        try {
+            InputMethodManager imm = (InputMethodManager)
+                    getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) imm.showSoftInput(campoTexto,
+                    InputMethodManager.SHOW_IMPLICIT);
+        } catch (Exception ignored) {}
+        atualizarBotaoFalarEnviar98();
+    }
+
+    private void criarImagem98() {
+        new AlertDialog.Builder(this)
+                .setTitle("Criar uma imagem")
+                .setItems(new String[]{
+                        "✏️  Descrever a imagem",
+                        "🖼️  Escolher foto para modificar"},
+                        (d, qual) -> {
+                            if (qual == 0) {
+                                preencherPergunta98(
+                                        "Cria uma imagem de ");
+                            } else {
+                                escolherFotoParaModificar();
+                            }
+                        })
+                .show();
+    }
+
+    private void criarVideo98() {
+        new AlertDialog.Builder(this)
+                .setTitle("Criar um vídeo")
+                .setItems(new String[]{
+                        "✏️  Descrever o vídeo",
+                        "🎬  Escolher vídeo para modificar"},
+                        (d, qual) -> {
+                            if (qual == 0) {
+                                preencherPergunta98(
+                                        "Cria um vídeo de ");
+                            } else {
+                                try {
+                                    Intent i = new Intent(
+                                            Intent.ACTION_PICK,
+                                            MediaStore.Video.Media
+                                                    .EXTERNAL_CONTENT_URI);
+                                    i.setType("video/*");
+                                    startActivityForResult(i, 52);
+                                } catch (Exception e) {
+                                    Toast.makeText(this,
+                                            "Não consegui abrir os vídeos, senhor.",
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            }
+                        })
+                .show();
+    }
+
+    private void modoRapido98() {
+        new AlertDialog.Builder(this)
+                .setTitle("⚡  Rápido")
+                .setMessage("Modo rápido ligado, senhor. Respondo "
+                        + "curto e direto, comando no celular na hora "
+                        + "e conversa pela rota grátis mais rápida "
+                        + "primeiro. Sem Premium e sem pagar nada.")
+                .setPositiveButton("Entendi", null)
+                .show();
+    }
+
     private void montarChat() {
-        // 18.0: igual ao vídeo — só a Vivi quadrada no meio, lá em cima,
-        // nome embaixo dela, chat embaixo. Sem toque longo na foto nem carinhas.
-        // Opções antigas: toque longo na foto.
         FrameLayout moldura = new FrameLayout(this);
         moldura.setBackgroundColor(corFundoGeral());
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
-        raiz.setPadding(dp(12), dp(10), dp(12), dp(10));
+        raiz.setPadding(dp(14), dp(12), dp(14), dp(12));
         moldura.addView(raiz, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
-        LinearLayout areaAvatar = new LinearLayout(this);
-        areaAvatar.setOrientation(LinearLayout.VERTICAL);
-        areaAvatar.setGravity(Gravity.CENTER_HORIZONTAL);
-        // 36.0: só a bolinha (e o nome) ficam na frente; o fundo da
-        // área do avatar é transparente para o chat aparecer atrás e
-        // ao redor dela, sem faixa preta escondendo a conversa.
-        areaAvatar.setBackgroundColor(Color.TRANSPARENT);
-        // 35.0: avatar menor, uma bolinha redonda igual à da Android
-        // aqui (antes era um quadro grande de 260x320dp).
-        int lado = dp(72);
-        int alturaQuadro = lado;
-        FrameLayout quadro = new FrameLayout(this);
-        GradientDrawable fundoQuadro = new GradientDrawable();
-        fundoQuadro.setShape(GradientDrawable.OVAL);
-        fundoQuadro.setColor(Color.BLACK);
-        fundoQuadro.setStroke(dp(2), Color.rgb(124, 92, 255));
-        quadro.setBackground(fundoQuadro);
-        quadro.setClipToOutline(true);
-        // 56.0: no perfil fica só a foto exata; ela mexe enquanto a
-        // Vivi fala (pedido #7) e fica parada quando está quieta, sem
-        // nada desenhado por cima do rosto.
-        avatarFoto = null;
-        avatarPalpebraEsq = null;
-        avatarPalpebraDir = null;
-        avatarBoca = null;
-        boolean semFoto = prefs().getBoolean(KEY_SEM_FOTO, false);
-        Bitmap fotoSalvaAvatar = semFoto ? null : fotoAvatarSalva();
-        personagem = new AvatarSkinVivi(this);
-        if (!semFoto) {
-            personagem.setFoto(fotoSalvaAvatar != null ? fotoSalvaAvatar
-                    : BitmapFactory.decodeResource(getResources(),
-                            R.drawable.fundo_android));
-        }
-        quadro.addView(personagem, new FrameLayout.LayoutParams(lado, alturaQuadro));
-        final long[] toqueInicio = {0L};
-        final boolean[] toqueLongoFeito = {false};
-        final Runnable abrirOpcoes = () -> {
-            toqueLongoFeito[0] = true;
-            vibrarLeve();
-            mostrarTela("menu");
-        };
-        quadro.setOnTouchListener((v, evento) -> {
-            if (evento.getAction() == MotionEvent.ACTION_DOWN) {
-                toqueInicio[0] = System.currentTimeMillis();
-                toqueLongoFeito[0] = false;
-                avatarHandler.postDelayed(abrirOpcoes, 650);
-                return true;
-            }
-            if (evento.getAction() == MotionEvent.ACTION_UP) {
-                avatarHandler.removeCallbacks(abrirOpcoes);
-                if (!toqueLongoFeito[0] && v.getWidth() > 0 && v.getHeight() > 0) {
-                    reagirAoToque(evento.getX() / v.getWidth(),
-                            evento.getY() / v.getHeight());
-                    v.performClick();
-                }
-                return true;
-            }
-            if (evento.getAction() == MotionEvent.ACTION_CANCEL) {
-                avatarHandler.removeCallbacks(abrirOpcoes);
-                return true;
-            }
-            return true;
-        });
-        areaAvatar.addView(quadro, new LinearLayout.LayoutParams(lado, alturaQuadro));
-        TextView nome = texto(nomeAtiva(), 16,
-                prefs().getInt(KEY_COR_NOME82, Color.WHITE), true);
-        nome.setGravity(Gravity.CENTER);
-        nome.setPadding(0, dp(6), 0, dp(2));
-        nome.setBackgroundColor(Color.TRANSPARENT);
-        // Sombra para o nome continuar legível sobre os balões do chat.
-        nome.setShadowLayer(dp(3), 0, dp(1), Color.BLACK);
-        areaAvatar.addView(nome);
-        if (prefs().getBoolean(KEY_MOSTRAR_STATUS82, false)) {
-            TextView statusPerfil = texto(
-                    prefs().getString(KEY_TEXTO_STATUS82, "● Conectada"),
-                    12, Color.rgb(46, 204, 113), false);
-            statusPerfil.setGravity(Gravity.CENTER);
-            statusPerfil.setShadowLayer(dp(3), 0, dp(1), Color.BLACK);
-            areaAvatar.addView(statusPerfil);
-        }
-        // 81.0: sem texto de status embaixo do nome no perfil
-        // (pedido dele no print de 2026-12-25: tirar o
-        // "● Conectada"). Status continua na tela Conectar e
-        // quando ele perguntar "você está conectada em quê".
-        avatarExpressao = null;
-        avatarFala = null;
-        // 36.0: a área do avatar NÃO entra na coluna do chat. Ela é
-        // sobreposta no fim (ver abaixo), então a conversa ocupa a tela
-        // inteira e aparece atrás e ao redor da bolinha.
-
-        scrollConversa = new ScrollView(this);
-        scrollConversa.setBackgroundColor(Color.TRANSPARENT);
-        areaConversa = new LinearLayout(this);
-        areaConversa.setOrientation(LinearLayout.VERTICAL);
-        areaConversa.setPadding(dp(6), dp(112), dp(6), dp(12));
-        scrollConversa.addView(areaConversa);
-        raiz.addView(scrollConversa, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        areaAnexo = new LinearLayout(this);
-        areaAnexo.setOrientation(LinearLayout.VERTICAL);
-        raiz.addView(areaAnexo);
-        // 80.0: sem fileira de botões no chat, a pedido dele
-        // (print de 2026-12-25). Chat limpo: só conversa e a
-        // barra de escrever (+, microfone, enviar). Atualizar
-        // continua automático ao abrir/voltar e pelo ⋮;
-        // ligação pelo ⋮ e por voz.
-        chipAtualizarChat = null;
-        if (prefs().getBoolean(KEY_MOSTRAR_FILEIRA82, false)) {
-            HorizontalScrollView rolagemChips = new HorizontalScrollView(this);
-            rolagemChips.setHorizontalScrollBarEnabled(false);
-            LinearLayout fileiraBotoes = new LinearLayout(this);
-            fileiraBotoes.setOrientation(LinearLayout.HORIZONTAL);
-            fileiraBotoes.setPadding(dp(6), dp(4), dp(6), dp(4));
-            chipAtualizarChat = chipAnexo(rotuloChipAtualizar(), false);
-            chipAtualizarChat.setOnClickListener(v -> verificarAtualizacao(true));
-            fileiraBotoes.addView(chipAtualizarChat);
-            Button chipOpcoes = chipAnexo("⋮ Opções", false);
-            chipOpcoes.setOnClickListener(v -> mostrarTela("menu"));
-            fileiraBotoes.addView(chipOpcoes);
-            Button chipLigacao = chipAnexo("📞 Ligação", false);
-            chipLigacao.setOnClickListener(v -> mostrarTela("ligacao"));
-            fileiraBotoes.addView(chipLigacao);
-            rolagemChips.addView(fileiraBotoes);
-            raiz.addView(rolagemChips);
-        }
-        desenharAnexoPendente();
-        LinearLayout linhaEntrada = new LinearLayout(this);
-        linhaEntrada.setOrientation(LinearLayout.HORIZONTAL);
-        linhaEntrada.setGravity(Gravity.CENTER_VERTICAL);
-        // 37.0: a barra de escrever inteira na cor que ele escolheu.
-        GradientDrawable fundoBarra = new GradientDrawable();
-        fundoBarra.setColor(corBarraTema());
-        fundoBarra.setCornerRadius(dp(30));
-        fundoBarra.setStroke(dp(1), Color.rgb(42, 42, 51));
-        linhaEntrada.setBackground(fundoBarra);
-        linhaEntrada.setPadding(dp(6), dp(4), dp(6), dp(4));
-        Button botaoMais = botaoPequeno("+");
-        botaoMais.setTextSize(22);
-        botaoMais.setContentDescription("Enviar foto, vídeo ou áudio");
-        botaoMais.setOnClickListener(v -> menuAnexo());
-        linhaEntrada.addView(botaoMais, new LinearLayout.LayoutParams(tamanhoBotaoPequeno(), tamanhoBotaoPequeno()));
-        botaoMicrofone = botaoPequeno("🎤");
-        botaoMicrofone.setContentDescription("Falar por áudio");
-        botaoMicrofone.setOnClickListener(v -> ouvirChat());
-        linhaEntrada.addView(botaoMicrofone, new LinearLayout.LayoutParams(tamanhoBotaoPequeno(), tamanhoBotaoPequeno()));
-        campoTexto = new EditText(this);
-        campoTexto.setHint("Escreva para " + nomeAtiva() + "…");
-        campoTexto.setHintTextColor(variarCor(corTextoSobre(corBarraTema()), 0.75f));
-        campoTexto.setTextColor(corTextoSobre(corBarraTema()));
-        campoTexto.setTextSize(tamanhoLetraConversa());
-        campoTexto.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        campoTexto.setMinLines(1);
-        campoTexto.setMaxLines(3);
-campoTexto.setBackgroundColor(Color.TRANSPARENT);
-        campoTexto.setPadding(dp(10), dp(12), dp(10), dp(12));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        cp.setMargins(dp(8), dp(8), dp(8), dp(8));
-        linhaEntrada.addView(campoTexto, cp);
-        Button enviar = botaoPequeno("➤");
-        GradientDrawable fundoEnviar = new GradientDrawable();
-        fundoEnviar.setColors(new int[]{Color.rgb(124, 92, 255),
-                Color.rgb(167, 139, 250)});
-        fundoEnviar.setOrientation(GradientDrawable.Orientation.LEFT_RIGHT);
-        fundoEnviar.setCornerRadius(dp(28));
-        enviar.setBackground(fundoEnviar);
-        enviar.setTextColor(Color.WHITE);
-        enviar.setContentDescription("Enviar mensagem");
-        enviar.setOnClickListener(v -> enviarTexto());
-        linhaEntrada.addView(enviar, new LinearLayout.LayoutParams(tamanhoBotaoPequeno(), tamanhoBotaoPequeno()));
-        raiz.addView(linhaEntrada);
-        // 36.0: bolinha na frente, no mesmo lugar de sempre (topo,
-        // no meio), sobreposta ao chat. Como a área dela é só o tamanho
-        // da bolinha + nome e o fundo é transparente, os balões da
-        // conversa aparecem atrás e ao redor, e o toque fora da
-        // bolinha continua chegando no chat.
-        FrameLayout.LayoutParams avatarParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        avatarParams.topMargin = dp(10);
-        moldura.addView(areaAvatar, avatarParams);
-        areaAvatar.bringToFront();
-        // 65.0: três pontinhos visíveis no canto do chat — ela está
-        // conectada nas Opções e mexe lá em tudo quando ele mandar.
-        Button tresPontinhos = botaoPequeno("⋮");
-        tresPontinhos.setTextSize(24);
-        tresPontinhos.setContentDescription("Opções, três pontinhos");
-        tresPontinhos.setOnClickListener(v -> mostrarTela("menu"));
-        FrameLayout.LayoutParams pontinhosParams = new FrameLayout.LayoutParams(
-                tamanhoBotaoPequeno(), tamanhoBotaoPequeno(),
-                Gravity.TOP | Gravity.END);
-        pontinhosParams.topMargin = dp(10);
-        pontinhosParams.rightMargin = dp(10);
-        moldura.addView(tresPontinhos, pontinhosParams);
-        tresPontinhos.bringToFront();
-        // 96.0: selo verde de versao no topo, igual ao Anime
-        // (pedido dele). Le a versao instalada de verdade do pacote.
+        // Topo: menu circular à esquerda, selo pequeno de versão
+        // ao lado e foto dela no círculo à direita (perfil).
+        LinearLayout topo = new LinearLayout(this);
+        topo.setOrientation(LinearLayout.HORIZONTAL);
+        topo.setGravity(Gravity.CENTER_VERTICAL);
+        Button botaoMenu = botaoCircular98("☰", 54);
+        botaoMenu.setContentDescription(
+                "Menu, Opções, três pontinhos");
+        botaoMenu.setOnClickListener(v -> mostrarTela("menu"));
+        topo.addView(botaoMenu);
         String versaoInstalada = Config.VERSION_NAME;
         try {
             String vn = getPackageManager()
@@ -1921,14 +1918,250 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         seloVersao.setBackground(fundoSelo);
         seloVersao.setContentDescription(
                 "Versao instalada " + versaoInstalada);
-        FrameLayout.LayoutParams seloParams = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START);
-        seloParams.topMargin = dp(14);
-        seloParams.leftMargin = dp(12);
-        moldura.addView(seloVersao, seloParams);
-        seloVersao.bringToFront();
+        LinearLayout.LayoutParams seloParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        seloParams.setMargins(dp(10), 0, 0, 0);
+        topo.addView(seloVersao, seloParams);
+        if (prefs().getBoolean(KEY_MOSTRAR_STATUS82, false)) {
+            TextView statusPerfil = texto(
+                    prefs().getString(KEY_TEXTO_STATUS82,
+                            "● Conectada"),
+                    12, Color.rgb(46, 204, 113), false);
+            LinearLayout.LayoutParams statusParams =
+                    new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT);
+            statusParams.setMargins(dp(8), 0, 0, 0);
+            topo.addView(statusPerfil, statusParams);
+        }
+        View espacoTopo = new View(this);
+        topo.addView(espacoTopo, new LinearLayout.LayoutParams(
+                0, dp(54), 1f));
+        // Perfil/foto no círculo do topo direito: toque abre a
+        // tela do avatar; toque longo abre as Opções (⋮).
+        FrameLayout quadroPerfil = new FrameLayout(this);
+        GradientDrawable fundoPerfil = new GradientDrawable();
+        fundoPerfil.setShape(GradientDrawable.OVAL);
+        fundoPerfil.setColor(temaClaro()
+                ? Color.rgb(235, 235, 235) : Color.rgb(18, 18, 22));
+        fundoPerfil.setStroke(dp(1), temaClaro()
+                ? Color.rgb(210, 210, 210) : Color.rgb(52, 52, 58));
+        quadroPerfil.setBackground(fundoPerfil);
+        quadroPerfil.setClipToOutline(true);
+        TextView letraPerfil = new TextView(this);
+        letraPerfil.setText("V");
+        letraPerfil.setTextSize(22);
+        letraPerfil.setTypeface(fonteModerna(true));
+        letraPerfil.setGravity(Gravity.CENTER);
+        letraPerfil.setTextColor(temaClaro()
+                ? Color.rgb(120, 120, 120) : Color.rgb(150, 150, 160));
+        quadroPerfil.addView(letraPerfil, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        avatarFoto = null;
+        avatarPalpebraEsq = null;
+        avatarPalpebraDir = null;
+        avatarBoca = null;
+        avatarExpressao = null;
+        avatarFala = null;
+        boolean semFoto = prefs().getBoolean(KEY_SEM_FOTO, false);
+        Bitmap fotoSalvaAvatar = semFoto ? null : fotoAvatarSalva();
+        personagem = new AvatarSkinVivi(this);
+        if (!semFoto) {
+            personagem.setFoto(fotoSalvaAvatar != null
+                    ? fotoSalvaAvatar
+                    : BitmapFactory.decodeResource(getResources(),
+                            R.drawable.fundo_android));
+        }
+        personagem.setClickable(false);
+        quadroPerfil.addView(personagem, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        quadroPerfil.setContentDescription(
+                "Perfil e foto da " + nomeAtiva());
+        quadroPerfil.setOnClickListener(v -> mostrarTela("avatar"));
+        quadroPerfil.setOnLongClickListener(v -> {
+            vibrarLeve();
+            mostrarTela("menu");
+            return true;
+        });
+        topo.addView(quadroPerfil, new LinearLayout.LayoutParams(
+                dp(54), dp(54)));
+        raiz.addView(topo);
+
+        // Centro vazio com o símbolo próprio e discreto dela.
+        LinearLayout centro = new LinearLayout(this);
+        centro.setOrientation(LinearLayout.VERTICAL);
+        centro.setGravity(Gravity.CENTER);
+        TextView simbolo = new TextView(this);
+        simbolo.setText("V");
+        simbolo.setTextSize(88);
+        simbolo.setTypeface(fonteModerna(true));
+        simbolo.setGravity(Gravity.CENTER);
+        simbolo.setIncludeFontPadding(false);
+        simbolo.setTextColor(temaClaro() ? Color.rgb(190, 190, 190)
+                : Color.rgb(62, 62, 70));
+        simbolo.setContentDescription(nomeAtiva());
+        centro.addView(simbolo);
+        centroInicio98 = centro;
+        raiz.addView(centro, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Conversa (histórico igual ao de sempre), escondida
+        // enquanto o início vazio está na tela.
+        scrollConversa = new ScrollView(this);
+        scrollConversa.setBackgroundColor(Color.TRANSPARENT);
+        scrollConversa.setVisibility(View.GONE);
+        areaConversa = new LinearLayout(this);
+        areaConversa.setOrientation(LinearLayout.VERTICAL);
+        areaConversa.setPadding(dp(4), dp(10), dp(4), dp(12));
+        scrollConversa.addView(areaConversa);
+        raiz.addView(scrollConversa, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Botões pill empilhados à esquerda, acima da caixa.
+        botoesInicio98 = new LinearLayout(this);
+        botoesInicio98.setOrientation(LinearLayout.VERTICAL);
+        botoesInicio98.setGravity(Gravity.START);
+        Button criarImagem = pillInicio98("🖼️  Criar uma imagem");
+        criarImagem.setOnClickListener(v -> criarImagem98());
+        botoesInicio98.addView(criarImagem);
+        Button criarVideo = pillInicio98("🎬  Criar um vídeo");
+        criarVideo.setOnClickListener(v -> criarVideo98());
+        botoesInicio98.addView(criarVideo);
+        Button criarAplicativo = pillInicio98("🛠️  Criar Aplicativo");
+        criarAplicativo.setOnClickListener(v -> preencherPergunta98(
+                "Cria um aplicativo novo para mim: "));
+        botoesInicio98.addView(criarAplicativo);
+        raiz.addView(botoesInicio98);
+
+        areaAnexo = new LinearLayout(this);
+        areaAnexo.setOrientation(LinearLayout.VERTICAL);
+        raiz.addView(areaAnexo);
+        chipAtualizarChat = null;
+        if (prefs().getBoolean(KEY_MOSTRAR_FILEIRA82, false)) {
+            HorizontalScrollView rolagemChips =
+                    new HorizontalScrollView(this);
+            rolagemChips.setHorizontalScrollBarEnabled(false);
+            LinearLayout fileiraBotoes = new LinearLayout(this);
+            fileiraBotoes.setOrientation(LinearLayout.HORIZONTAL);
+            fileiraBotoes.setPadding(dp(6), dp(4), dp(6), dp(4));
+            chipAtualizarChat = chipAnexo(rotuloChipAtualizar(), false);
+            chipAtualizarChat.setOnClickListener(
+                    v -> verificarAtualizacao(true));
+            fileiraBotoes.addView(chipAtualizarChat);
+            Button chipOpcoes = chipAnexo("⋮ Opções", false);
+            chipOpcoes.setOnClickListener(v -> mostrarTela("menu"));
+            fileiraBotoes.addView(chipOpcoes);
+            Button chipLigacao = chipAnexo("📞 Ligação", false);
+            chipLigacao.setOnClickListener(
+                    v -> mostrarTela("ligacao"));
+            fileiraBotoes.addView(chipLigacao);
+            rolagemChips.addView(fileiraBotoes);
+            raiz.addView(rolagemChips);
+        }
+
+        // Caixa arredondada escura embaixo, igual ao print.
+        LinearLayout caixa = new LinearLayout(this);
+        caixa.setOrientation(LinearLayout.VERTICAL);
+        int corCaixa = temCor(KEY_COR_BARRA) ? corBarraTema()
+                : (temaClaro() ? Color.rgb(245, 245, 245)
+                        : Color.rgb(36, 36, 40));
+        GradientDrawable fundoCaixa = new GradientDrawable();
+        fundoCaixa.setColor(corCaixa);
+        fundoCaixa.setCornerRadius(dp(28));
+        fundoCaixa.setStroke(dp(1), temaClaro()
+                ? Color.rgb(220, 220, 220) : Color.rgb(52, 52, 58));
+        caixa.setBackground(fundoCaixa);
+        caixa.setPadding(dp(12), dp(8), dp(12), dp(10));
+        campoTexto = new EditText(this);
+        campoTexto.setHint("Fazer uma pergunta");
+        campoTexto.setHintTextColor(temaClaro()
+                ? Color.rgb(130, 130, 130) : Color.rgb(160, 160, 168));
+        campoTexto.setTextColor(corTextoSobre(corCaixa));
+        campoTexto.setTextSize(Math.max(16,
+                tamanhoLetraConversa() + 1));
+        campoTexto.setInputType(InputType.TYPE_CLASS_TEXT
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        campoTexto.setMinLines(1);
+        campoTexto.setMaxLines(3);
+        campoTexto.setBackgroundColor(Color.TRANSPARENT);
+        campoTexto.setPadding(dp(6), dp(8), dp(6), dp(8));
+        campoTexto.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s,
+                    int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s,
+                    int start, int before, int count) {
+                atualizarBotaoFalarEnviar98();
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
+        caixa.addView(campoTexto, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout linhaCaixa = new LinearLayout(this);
+        linhaCaixa.setOrientation(LinearLayout.HORIZONTAL);
+        linhaCaixa.setGravity(Gravity.CENTER_VERTICAL);
+        Button botaoMais = botaoCircular98("+", 40);
+        botaoMais.setTextSize(24);
+        botaoMais.setContentDescription(
+                "Enviar foto, vídeo ou áudio");
+        botaoMais.setOnClickListener(v -> menuAnexo());
+        linhaCaixa.addView(botaoMais);
+        Button botaoRapido = new Button(this);
+        botaoRapido.setText("⚡  Rápido  ⌄");
+        botaoRapido.setTextSize(15);
+        botaoRapido.setAllCaps(false);
+        botaoRapido.setGravity(Gravity.CENTER);
+        botaoRapido.setPadding(dp(12), 0, dp(12), 0);
+        int corRapido = temCor(KEY_COR_BOTOES)
+                ? variarCor(corBotoesTema(), 1.3f)
+                : (temaClaro() ? Color.rgb(228, 228, 228)
+                        : Color.rgb(48, 48, 54));
+        botaoRapido.setTextColor(corTextoSobre(corRapido));
+        GradientDrawable fundoRapido = new GradientDrawable();
+        fundoRapido.setColor(corRapido);
+        fundoRapido.setCornerRadius(dp(22));
+        botaoRapido.setBackground(fundoRapido);
+        botaoRapido.setContentDescription(
+                "Modo rápido ligado");
+        botaoRapido.setOnClickListener(v -> modoRapido98());
+        LinearLayout.LayoutParams rapidoParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+        rapidoParams.setMargins(dp(6), 0, 0, 0);
+        linhaCaixa.addView(botaoRapido, rapidoParams);
+        View espacoCaixa = new View(this);
+        linhaCaixa.addView(espacoCaixa, new LinearLayout.LayoutParams(
+                0, dp(44), 1f));
+        botaoMicrofone = botaoCircular98("🎤", 40);
+        botaoMicrofone.setTextSize(18);
+        botaoMicrofone.setContentDescription("Falar por áudio");
+        botaoMicrofone.setOnClickListener(v -> ouvirChat());
+        linhaCaixa.addView(botaoMicrofone);
+        botaoFalarEnviar98 = new Button(this);
+        botaoFalarEnviar98.setTextSize(16);
+        botaoFalarEnviar98.setAllCaps(false);
+        botaoFalarEnviar98.setGravity(Gravity.CENTER);
+        botaoFalarEnviar98.setPadding(dp(14), 0, dp(14), 0);
+        botaoFalarEnviar98.setTypeface(fonteModerna(true));
+        botaoFalarEnviar98.setTextColor(Color.rgb(15, 15, 15));
+        GradientDrawable fundoFalar = new GradientDrawable();
+        fundoFalar.setColor(Color.WHITE);
+        fundoFalar.setCornerRadius(dp(22));
+        botaoFalarEnviar98.setBackground(fundoFalar);
+        LinearLayout.LayoutParams falarParams =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
+        falarParams.setMargins(dp(6), 0, 0, 0);
+        linhaCaixa.addView(botaoFalarEnviar98, falarParams);
+        caixa.addView(linhaCaixa);
+        raiz.addView(caixa);
+        atualizarBotaoFalarEnviar98();
+        desenharAnexoPendente();
         setContentView(moldura);
     }
 
@@ -2555,9 +2788,16 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
     }
 
     private void desenharAnexoPendente() {
-        if (areaAnexo == null) return;
+        if (areaAnexo == null) {
+            atualizarBotaoFalarEnviar98();
+            return;
+        }
         areaAnexo.removeAllViews();
-        if (anexoFoto == null && anexoVideoUri == null) return;
+        if (anexoFoto == null && anexoVideoUri == null) {
+            atualizarBotaoFalarEnviar98();
+            return;
+        }
+        esconderInicio98();
         LinearLayout faixa = new LinearLayout(this);
         faixa.setOrientation(LinearLayout.VERTICAL);
         faixa.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -2606,6 +2846,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 83.0: sem fileira de botoes/menu; ele so manda o pedido.
         aplicarVisualModerno(faixa);
         areaAnexo.addView(faixa);
+        atualizarBotaoFalarEnviar98();
     }
 
     private void pedidosProntosFoto() {
@@ -4729,6 +4970,9 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         raiz.addView(itemMenu("🎌  Anime", v -> abrirMeuAplicativo(
                 "Anime", "com.eduardo.anime",
                 "https://drive.google.com/file/d/1X9MVIhyUeN-kTEsEcxnASn3L8LhWBmuc/view?usp=drivesdk")));
+        raiz.addView(itemMenu("🎬  Editor", v -> abrirMeuAplicativo(
+                "Editor", "com.eduardo.editor",
+                "https://drive.google.com/file/d/1cNkK5Ek6PfcUv2DPQF01kUJiSiX4R8bz/view?usp=drivesdk")));
         raiz.addView(itemMenu("🌐  IP", v -> abrirMeuAplicativo(
                 "IP", "com.eduardo.trocarip",
                 "https://drive.google.com/file/d/1Jv4mkw8QZ-AJyiC28Gf83-seZxkHBmq1/view")));
@@ -5147,6 +5391,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // continua salvo para contexto; balao dela nao aparece, e a
         // transcricao do que ele falou tambem nao. Texto necessario
         // (link/copiar/codigo) e o que ele digitar continuam visiveis.
+        esconderInicio98();
         boolean esconder93 = soAudio93() && !ehTextoNecessario93(txt)
                 && (!meu || ultimaPorVoz);
         if (!esconder93) desenharBalao(meu, txt);
@@ -5220,9 +5465,12 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         });
         aplicarVisualModerno(balao);
         areaConversa.addView(balao);
+        esconderInicio98();
     }
 
     private void rolarConversa() {
+        if (areaConversa != null && areaConversa.getChildCount() > 0)
+            esconderInicio98();
         if (scrollConversa != null)
             scrollConversa.post(() -> scrollConversa.fullScroll(View.FOCUS_DOWN));
     }
@@ -5322,6 +5570,14 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             adicionarMensagem(true, txt);
             adicionarMensagem(false, anime95);
             falarResposta(anime95);
+            return;
+        }
+        // 97.0: conectada no Editor, local e sem servidor.
+        String editor97 = executarEditor97(txt);
+        if (editor97 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, editor97);
+            falarResposta(editor97);
             return;
         }
         // 86.0: correcao/reclamacao nunca vira edicao da foto ativa.
@@ -9498,6 +9754,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 {"wifi", "com.eduardo.androidapp", "Wi-Fi"},
                 {" ip", "com.eduardo.trocarip", "IP"},
                 {"anime", "com.eduardo.anime", "Anime"},
+                {"editor", "com.eduardo.editor", "Editor"},
                 {"chrome", "com.android.chrome", "Chrome"},
                 {"facebook", "com.facebook.katana", "Facebook"},
                 {"instagram", "com.instagram.android", "Instagram"},
@@ -12425,6 +12682,136 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 + "senhor.";
     }
 
+    // ---------- 97.0: conectada no aplicativo Editor ----------
+    private void semearVisual98() {
+        if (prefs().getBoolean(KEY_VISUAL98, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_VISUAL98) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        String base = inst == null ? "" : inst.trim();
+        String novasInst = base.contains("Visual 98.0")
+                ? base
+                : (base.isEmpty() ? INSTRUCOES_VISUAL98
+                        : base + "\n" + INSTRUCOES_VISUAL98);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                .putString(KEY_INSTRUCOES, novasInst)
+                .putBoolean(KEY_VISUAL98, true).apply();
+    }
+
+    private void semearEditor97() {
+        if (prefs().getBoolean(KEY_EDITOR97, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_EDITOR97) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        String base = inst == null ? "" : inst.trim();
+        String novasInst = base.contains("Conectada no Editor")
+                ? base
+                : (base.isEmpty() ? INSTRUCOES_EDITOR97
+                        : base + "\n" + INSTRUCOES_EDITOR97);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                .putString(KEY_INSTRUCOES, novasInst)
+                .putBoolean(KEY_EDITOR97, true).apply();
+    }
+
+    /** 97.0: comando do Editor, local e sem servidor. */
+    private String executarEditor97(String txt) {
+        if (txt == null) return null;
+        String t = normalizar(txt).replaceAll("[.!?]+$", "").trim();
+        if (!t.contains("editor")) return null;
+        if (contemAlgum(t, "conectada no editor",
+                "conectada com o editor", "usa o editor",
+                "usar o editor", "pode usar esse aplicativo")) {
+            return "Estou conectada no Editor, senhor. Diga "
+                    + "abre o Editor, edita foto no Editor ou "
+                    + "atualiza o Editor, que eu faco na hora.";
+        }
+        if (contemAlgum(t, "atualiza o editor",
+                "atualizar o editor", "atualiza o aplicativo editor",
+                "atualizar o aplicativo editor",
+                "atualizacao do editor", "atualiza editor",
+                "atualizar editor", "baixa a atualizacao do editor")) {
+            return abrirEditor97("atualizar",
+                    "Pronto, senhor, abri a atualizacao do "
+                    + "Editor. So confirmar instalar se aparecer.");
+        }
+        boolean foto = contemAlgum(t, "foto", "imagem");
+        boolean video = contemAlgum(t, "video");
+        if (video && contemAlgum(t, "edita", "editar", "abre",
+                "abrir", "abra", "usa", "usar", "quero")) {
+            return abrirEditor97("video",
+                    "Pronto, senhor, abri o Editor para editar "
+                    + "o video. Escolha o video.");
+        }
+        if (foto && contemAlgum(t, "edita", "editar", "abre",
+                "abrir", "abra", "usa", "usar", "quero")) {
+            return abrirEditor97("foto",
+                    "Pronto, senhor, abri o Editor para editar "
+                    + "a foto. Escolha a foto.");
+        }
+        if (contemAlgum(t, "muda", "mudar", "melhora",
+                "melhorar", "coloca", "colocar", "tira", "tirar",
+                "troca", "trocar", "arruma", "arrumar",
+                "conserta", "consertar", "ajeita",
+                "quero que o editor", "faz o editor",
+                "deixa o editor", "mexe no editor")) {
+            passarErroParaAndroid("mudanca no Editor",
+                    txt.trim(), txt.trim(),
+                    "registrou o pedido do Editor e passou "
+                            + "para a Android pelo alerta");
+            return "Registrei, senhor, e passei para a "
+                    + "Android. Ela faz a mudanca no Editor.";
+        }
+        if (contemAlgum(t, "abre o editor", "abrir o editor",
+                "abra o editor", "abre editor", "abrir editor",
+                "abre o aplicativo editor",
+                "abrir o aplicativo editor", "vai pro editor",
+                "vai para o editor", "entra no editor")) {
+            return abrirEditor97("abrir",
+                    "Pronto, senhor, abri o Editor.");
+        }
+        return null;
+    }
+
+    /** 97.0: abre o Editor no link pedido; sem link, abre direto. */
+    private String abrirEditor97(String host, String resposta) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("eduardoeditor://" + host));
+            i.setPackage("com.eduardo.editor");
+            startActivity(i);
+            return resposta;
+        } catch (Exception semLink) {
+            // Cai para abrir o Editor direto abaixo.
+        }
+        try {
+            Intent i = getPackageManager()
+                    .getLaunchIntentForPackage("com.eduardo.editor");
+            if (i != null) {
+                startActivity(i);
+                return "Pronto, senhor, abri o Editor.";
+            }
+        } catch (Exception ignored) {
+        }
+        return "Nao achei o Editor instalado neste celular, "
+                + "senhor.";
+    }
+
     // ---------- 94.0: divisao celular x servidor ----------
     private void semearDivisao94() {
         if (prefs().getBoolean(KEY_DIVISAO94, false)) return;
@@ -12680,6 +13067,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         if (divisao94 != null) return divisao94;
         String anime95 = executarAnime95(ant);
         if (anime95 != null) return anime95;
+        String editor97 = executarEditor97(ant);
+        if (editor97 != null) return editor97;
         // 94.0: foto comum, video e voz sao do celular. Se o
         // pedido anterior era um desses, faz local aqui mesmo
         // em vez de dizer que precisa do servidor.

@@ -252,6 +252,66 @@ export default {
       }
       return json({ erro: "servidores gratis nao responderam agora", detalhe: ultimoErro }, 502);
     }
-    return json({ erro: "rota nao encontrada", rotas: ["/", "/v1/chat/completions"] }, 404);
+    if (request.method === "POST" && url.pathname === "/editar-foto") {
+      // Editor 1.6: edicao de foto com Workers AI (conta dele, cota
+      // gratis). Modelos img2img em corrida; primeira foto vence.
+      let corpo;
+      try { corpo = await request.json(); } catch { return json({ erro: "pedido invalido" }, 400); }
+      const pedido = String((corpo && corpo.prompt) || "").slice(0, 500);
+      const b64 = String((corpo && corpo.image_b64) || "");
+      if (!pedido || !b64 || b64.length > 4000000)
+        return json({ erro: "faltou prompt ou foto" }, 400);
+      const baixo = pedido.toLowerCase();
+      if (/pelad|sem roupa|tirar a roupa|tira a roupa|nudez|roupa curta|mais curta|encurt|decote|sensual|sexy|biquini/.test(baixo))
+        return json({ erro: "pedido recusado" }, 400);
+      if (!env || !env.AI) return json({ erro: "sem Workers AI" }, 502);
+      let bytes;
+      try {
+        const bin = atob(b64);
+        bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      } catch { return json({ erro: "foto invalida" }, 400); }
+      const promptFinal = "Edit this photo as requested, keep the same person, face, pose "
+        + "and clothing length and coverage, realistic, clear and sharp, no nudity. Request: " + pedido;
+      const forca = Math.min(0.85, Math.max(0.25, Number(corpo.strength) || 0.55));
+      const modelos = [
+        "@cf/black-forest-labs/flux-2-klein-4b",
+        "@cf/black-forest-labs/flux-2-klein-9b",
+        "@cf/black-forest-labs/flux-2-dev",
+      ];
+      const tentativas = modelos.map((modelo) => (async () => {
+        const form = new FormData();
+        form.append("prompt", promptFinal);
+        form.append("width", "768");
+        form.append("height", "768");
+        form.append("input_image_0",
+          new Blob([bytes], { type: "image/jpeg" }), "foto.jpg");
+        const formResp = new Response(form);
+        const r = await comTimeout(env.AI.run(modelo, {
+          multipart: {
+            body: formResp.body,
+            contentType: formResp.headers.get("content-type"),
+          },
+        }), 60000);
+        const buf = r instanceof ReadableStream
+          ? await new Response(r).arrayBuffer()
+          : (r && r.image ? Uint8Array.from(atob(r.image), (c) => c.charCodeAt(0)).buffer : null);
+        if (!buf || buf.byteLength < 5000) throw new Error(modelo + " sem foto");
+        return { modelo, buf };
+      })());
+      try {
+        const { modelo, buf } = await Promise.any(tentativas);
+        return new Response(buf, { headers: {
+          "Content-Type": "image/png",
+          "Access-Control-Allow-Origin": "*",
+          "X-Modelo": modelo,
+        } });
+      } catch (e) {
+        const detalhe = String((e && e.errors && e.errors.map((x) => String(x && x.message || x)).join(" | "))
+          || (e && e.message) || e).slice(0, 600);
+        return json({ erro: "IA de foto nao respondeu agora", detalhe }, 502);
+      }
+    }
+    return json({ erro: "rota nao encontrada", rotas: ["/", "/v1/chat/completions", "/editar-foto"] }, 404);
   },
 };
