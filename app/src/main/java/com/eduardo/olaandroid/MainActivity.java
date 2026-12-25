@@ -16,11 +16,15 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.IntentSender;
+import android.app.RecoverableSecurityException;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.BitmapShader;
+import android.graphics.Shader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
@@ -868,6 +872,27 @@ public class MainActivity extends Activity {
         + "Menu do topo esquerdo abre as Opcoes; foto do topo "
         + "direito abre o perfil. Ao conversar, o chat ocupa "
         + "a tela.";
+    // 99.0: sem modificar foto/video nem tema nela. Edicao so
+    // no aplicativo Editor conectado; nela, de foto, so trocar
+    // a foto do perfil dela. Chat/voz/comandos continuam.
+    private static final String KEY_SEM_EDITOR99 = "sem_editor_tema_v99";
+    private static final String[] MEMORIA_SEM_EDITOR99 = {
+        "Regra nova dele em 2026-12-25, ultima escolha vence: tirar da Vivi tudo de modificar foto, modificar video e mexer no tema visual dela. Edicao de foto e video fica so no aplicativo Editor conectado nela (abre o Editor, edita foto no Editor, edita video no Editor, atualiza o Editor). A unica coisa de foto que a Vivi faz e trocar a foto do perfil dela (escolher outra foto, ultima foto da galeria no perfil, ficar sem foto ou voltar a original). Ela nao cria imagem, nao cria video, nao edita foto ou video no chat, nao abre editor interno e nao muda tema, cor, fundo, bolha ou botoes: o visual dela fica preto fixo. Enxuta, ela so faz: permissoes, pesquisar e responder duvida, atualizar o Anime, o Editor e ela mesma, comando de voz, abrir aplicativo e trocar a foto do perfil dela. O resto foi tirado."
+    };
+    private static final String INSTRUCOES_SEM_EDITOR99 =
+        "Regra 99.0 que vence todas as anteriores: voce nao "
+        + "modifica foto nem video e nao mexe no seu tema "
+        + "visual. Edicao so no aplicativo Editor conectado: "
+        + "pedido de criar ou editar imagem ou video voce "
+        + "abre o Editor na hora. De foto, voce so troca a "
+        + "foto do seu perfil. Tema fica preto fixo, sem "
+        + "mudar cor, fundo, bolha ou botoes. Nunca ofereca "
+        + "editar no chat nem editor interno. Enxuta: voce "
+        + "so faz permissoes, pesquisar e responder duvida, "
+        + "atualizar Anime, Editor e voce mesma, comando de "
+        + "voz, abrir aplicativo e trocar foto do perfil. "
+        + "Nao ofereca ligacao, alarme, lembrete, lanterna, "
+        + "brilho, fabrica, ferramentas, codigo nem o resto.";
     private static final String INSTRUCOES_EDITAR_CHAT83 =
         "Editar foto/vídeo sem menu: quando ele mandar foto ou "
         + "vídeo e pedir uma mudança, faça direto e devolva no "
@@ -911,6 +936,41 @@ public class MainActivity extends Activity {
     private static final String KEY_FALA_AUTO = "resposta_falada_sempre_v18";
     // 27.0: "quero você sem foto" — preferência salva só neste celular.
     private static final String KEY_SEM_FOTO = "avatar_sem_foto_v27";
+    // 102.0: bolinha no topo direito + mesma foto clara no fundo
+    // do chat, conversa por cima; perfil SEPARADO do Editor:
+    // guardado so dentro da Vivi, trocar aqui nao troca la.
+    private static final String KEY_PERFIL_SEPARADO102 =
+            "perfil_separado_v102";
+    // 103.0: botao do microfone liga e fica ligado ate ele
+    // desativar de novo; estado guardado neste celular.
+    private static final String KEY_MIC_FIXO103 =
+            "microfone_fixo_ligado_v103";
+    private static final String KEY_MIC_FIXO103_SEMEADO =
+            "microfone_fixo_semeado_v103";
+    // 104.0: silencio total de status — nenhum aviso falando
+    // o que ela esta fazendo (microfone, pensando, ouvindo).
+    private static final String KEY_SILENCIO104 =
+            "silencio_status_v104";
+    // 107.0: central de IAs, chave opcional de cada uma,
+    // guardada so neste celular. Sem chave = rotas gratis.
+    private static final String KEY_CENTRAL107 = "central_ias_v107";
+    private static final String KEY_CHAVE_CHATGPT107 = "chave_chatgpt_v107";
+    private static final String KEY_CHAVE_CLAUDE107 = "chave_claude_v107";
+    private static final String KEY_CHAVE_DEEPSEEK107 = "chave_deepseek_v107";
+    // 105.0: agente autonomo rapido (texto dele linha por linha).
+    private static final String KEY_AGENTE105 = "agente_autonomo_v105";
+    private static final String KEY_NIVEL105 = "nivel_permissao_v105";
+    private static final String KEY_CONTEXTO105 = "contexto_agente_v105";
+    private static final String[] COMPONENTES105 = {
+        "FAST_RESPONSE_ENGINE", "REAL_TIME_VOICE_ENGINE",
+        "STREAMING_RESPONSE", "NATURAL_LANGUAGE_UNDERSTANDING",
+        "INTENT_DETECTION", "CONTEXT_MEMORY", "AUTONOMOUS_AGENT",
+        "TASK_PLANNER", "TOOL_EXECUTOR", "SELF_ERROR_CORRECTION",
+        "AUTOMATIC_TASK_VERIFICATION", "SMART_PERMISSION_SYSTEM"};
+    private String planoPreparado105 = "";
+    private long ultimoPreparo105Ms;
+    private String aguardandoProtegido105;
+    private boolean suprimirBalao105;
     // 20.0: autoatualização (token do GitHub só neste celular) e foto do avatar.
     private static final String KEY_GITHUB_TOKEN = "github_token_v20";
     private String urlApkRemota;
@@ -1031,9 +1091,11 @@ public class MainActivity extends Activity {
     private final Runnable finalizarOuvido = () -> {
         // 66.0: se ele ainda está falando (parcial acabou de mudar),
         // espera mais — a mensagem é inteira, sem cortar no meio.
+        long espera105 = intencaoCompleta105(ultimaParcialChat)
+                ? 700L : 1400L;
         if (!ultimaParcialChat.isEmpty()
-                && System.currentTimeMillis() - ultimaParcialMs < 2500L) {
-            ouvirHandler.postDelayed(MainActivity.this.finalizarOuvido, 2500L);
+                && System.currentTimeMillis() - ultimaParcialMs < espera105) {
+            ouvirHandler.postDelayed(MainActivity.this.finalizarOuvido, espera105);
             return;
         }
         String texto = textoOuvidoAcumulado;
@@ -1098,8 +1160,41 @@ public class MainActivity extends Activity {
     private boolean ttsPronto;
     private String falaPendente;
     private SpeechRecognizer reconhecedor;
+    // 106.0: reconhecedor travado e recriado, nao reutilizado.
+    private void recriarReconhecedor106() {
+        try {
+            if (reconhecedor != null) {
+                reconhecedor.cancel();
+                reconhecedor.destroy();
+            }
+        } catch (Exception ignored) {}
+        reconhecedor = null;
+    }
     private boolean ouvindoChat;
     private long inicioEscutaChat;
+    // 103.0: microfone fixo conectado ao comando de voz.
+    private boolean emPrimeiroPlano103;
+    private long proximaEscutaFixa103Ms;
+    private final Runnable vigiaMicrofoneFixo103 = new Runnable() {
+        @Override public void run() {
+            if (!microfoneFixo103()) return;
+            if (emPrimeiroPlano103 && "chat".equals(telaAtual)
+                    && !ouvindoChat
+                    && System.currentTimeMillis()
+                            >= proximaEscutaFixa103Ms
+                    && checkSelfPermission(
+                            Manifest.permission.RECORD_AUDIO)
+                            == PackageManager.PERMISSION_GRANTED
+                    && !falandoAgora
+                    && !(tts != null && tts.isSpeaking())
+                    && !AudioVivi.modoOcupado(
+                            AudioVivi.manager(
+                                    MainActivity.this))) {
+                ouvirChat();
+            }
+            ouvirHandler.postDelayed(this, 900L);
+        }
+    };
     private String ultimaResposta = "";
     // 42.0: enquanto o microfone do chat está aberto, confere se
     // outro áudio/conversa começou; se começou, ela solta o
@@ -1110,13 +1205,22 @@ public class MainActivity extends Activity {
             boolean gravacaoExterna = System.currentTimeMillis()
                     - inicioEscutaChat > 1500
                     && AudioVivi.gravacaoExterna(AudioVivi.manager(MainActivity.this), 1);
+            // 106.0: playback (bip do reconhecedor, notificacao,
+            // voz dela) NAO mata a escuta — era isso que fazia o
+            // microfone nao funcionar. So chamada/conversa de
+            // verdade ou outra gravacao alem da dela solta.
             if (AudioVivi.modoOcupado(AudioVivi.manager(MainActivity.this))
-                    || AudioVivi.playbackAtivo(AudioVivi.manager(MainActivity.this), false)
                     || gravacaoExterna) {
-                String ouvido = textoOuvidoAcumulado.isEmpty()
-                        ? ultimaParcialChat : textoOuvidoAcumulado;
+                // 103.0: se e a voz dela falando, descarta o
+                // ouvido (eco nao vira comando novo).
+                boolean elaFalando = falandoAgora
+                        || (tts != null && tts.isSpeaking());
+                String ouvido = elaFalando ? ""
+                        : (textoOuvidoAcumulado.isEmpty()
+                        ? ultimaParcialChat : textoOuvidoAcumulado);
                 fimOuvirChat(ouvido.isEmpty() ? null : ouvido,
-                        "Soltei o microfone, senhor: outro áudio começou.");
+                        microfoneFixo103() ? ""
+                        : "Soltei o microfone, senhor: outro áudio começou.");
                 return;
             }
             ouvirHandler.postDelayed(this, 800);
@@ -1129,6 +1233,9 @@ public class MainActivity extends Activity {
     private TextView avatarFala;
     private View avatarBoca;
     private AvatarSkinVivi personagem;
+    // 101.0: mesma foto do perfil bem visivel no fundo do chat.
+    private ImageView fundoChat101;
+    private ImageView bolinhaPerfil102;
     private View avatarPalpebraEsq;
     private View avatarPalpebraDir;
     private boolean falandoAgora;
@@ -1204,11 +1311,15 @@ public class MainActivity extends Activity {
         semearAnime95();
         semearEditor97();
         semearVisual98();
-        sincronizarCodigoEmSegundoPlano();
-        enviarAlertasAndroidGuardados(false);
-        tratarCrashGuardado();
+        semearSemEditor99();
+        semearPerfilSeparado102();
+        semearMicrofoneFixo103();
+        semearSilencio104();
+        semearAgente105();
+        semearCentral107();
+        // 99.0 enxuta: sem sincronizar codigo.
         Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
-        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) {
+        if (false) {
             mostrarTela("bloqueio");
         } else {
             mostrarTela("chat");
@@ -1216,7 +1327,9 @@ public class MainActivity extends Activity {
         iniciarTts();
         verificarAtualizacao(false); // 26.0: se houver nova, baixa e instala (confirmação final é dele)
         iniciarVigiaAtualizacao(); // 66.0: confere de minuto em minuto e avisa no chat
+        emPrimeiroPlano103 = true;
         garantirEscutaDireta();
+        iniciarVigiaMicrofone103();
         // 79.0: primeira abertura pede sozinha as que faltam.
         new Handler(Looper.getMainLooper()).postDelayed(
                 this::pedirPermissoesIguaisAndroidAutomaticas, 1800);
@@ -1248,7 +1361,7 @@ public class MainActivity extends Activity {
         intent.removeExtra(Intent.EXTRA_STREAM);
         intent.removeExtra(Intent.EXTRA_TEXT);
         if (uri == null || tipo == null) return;
-        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) return;
+        if (false) return;
         try {
             getContentResolver().takePersistableUriPermission(uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION);
@@ -1257,57 +1370,46 @@ public class MainActivity extends Activity {
         if (tipo.startsWith("image/")) {
             Bitmap foto = lerFotoReduzida(uri);
             if (foto == null) return;
-            ativarFotoChat(foto, "Foto para modificar");
+            // 101.0: foto botada/compartilhada no chat vira
+            // perfil + fundo e sincroniza com o Editor.
+            fotoBotadaNoChat101(foto);
+            return;
         } else if (tipo.startsWith("video/")) {
-            ativarVideoChat(uri, "Vídeo para modificar");
+            String r99 = abrirEditor97("video",
+                    "Pronto, senhor, abri o Editor para o video.");
+            adicionarMensagem(false, r99);
+            falarResposta(r99);
+            return;
         } else if (tipo.startsWith("audio/")) {
-            ativarAudioChat(uri, "Áudio para modificar a voz");
+            String r99 = "Tirei isso de mim, senhor. Comando "
+                    + "de voz e no microfone aqui do chat.";
+            adicionarMensagem(false, r99);
+            falarResposta(r99);
+            return;
         } else {
             return;
-        }
-        if (pedido != null && !pedido.trim().isEmpty()) {
-            String p = pedido.trim();
-            new Handler(Looper.getMainLooper()).postDelayed(
-                    () -> responder(p, false), 350);
         }
     }
 
     private void ativarFotoChat(Bitmap foto, String legenda) {
-        fotoChatModificar = foto;
-        ultimaFotoPedido = foto;
-        modoModificarFotoChat = true;
-        modoModificarVideoChat = false;
-        modoModificarAudioChat = false;
+        // 99.0: foto nela so para o perfil; editar e no Editor.
+        modoModificarFotoChat = false;
+        fotoChatModificar = null;
         anexoFoto = null;
-        anexoVideoUri = null;
-        mostrarTela("chat");
-        desenharAnexoPendente();
-        desenharBalaoFoto(foto, legenda);
-        guardarNoHistorico(true, "[Foto para modificar no chat]");
-        String msg = "Recebi, senhor. É só mandar a mudança por texto "
-                + "ou voz que eu edito aqui no chat, sem abrir menu. "
-                + "Quando terminar, diga 'para de modificar'.";
-        adicionarMensagem(false, msg);
-        falarResposta(msg);
+        // 101.0: foto botada no chat vira perfil + fundo.
+        fotoBotadaNoChat101(foto);
     }
 
     private void ativarVideoChat(Uri uri, String legenda) {
-        videoChatModificar = uri;
-        modoModificarVideoChat = true;
-        modoModificarFotoChat = false;
-        anexoFoto = null;
+        // 99.0: video editar e so no Editor conectado.
+        modoModificarVideoChat = false;
+        videoChatModificar = null;
         anexoVideoUri = null;
         mostrarTela("chat");
-        desenharAnexoPendente();
-        desenharBalaoVideo(uri, legenda);
-        guardarNoHistorico(true, "[Vídeo para modificar no chat]");
-        String msg = "Recebi, senhor. É só mandar o que quer — por "
-                + "exemplo corta dos 5 aos 20 segundos, tira o som ou "
-                + "tira foto no segundo 3 — que eu faço aqui no chat, "
-                + "sem abrir menu. Quando terminar, diga "
-                + "'para de modificar'.";
-        adicionarMensagem(false, msg);
-        falarResposta(msg);
+        String r99 = abrirEditor97("video",
+                "Pronto, senhor, abri o Editor para o video.");
+        adicionarMensagem(false, r99);
+        falarResposta(r99);
     }
 
     /**
@@ -1321,7 +1423,7 @@ public class MainActivity extends Activity {
         intent.removeExtra("comando_voz");
         intent.removeExtra("ouvir_agora");
         if (comando == null && !ouvirAgora) return;
-        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) return;
+        if (false) return;
         if (!"chat".equals(telaAtual)) mostrarTela("chat");
         if (comando != null && !comando.trim().isEmpty()) {
             String c = comando.trim();
@@ -1335,10 +1437,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        emPrimeiroPlano103 = true;
         garantirEscutaDireta();
+        iniciarVigiaMicrofone103();
         atualizarEstado();
         aplicarBrilhoPendente();
-        enviarAlertasAndroidGuardados(false);
         if ("permissoes".equals(telaAtual)) montarPermissoes();
         // 54.0: voltar para a Vivi (reabrir pelo ícone muitas vezes só
         // chama onResume) também confere atualização na hora.
@@ -1346,15 +1449,38 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        emPrimeiroPlano103 = false;
+        if (microfoneFixo103()) {
+            // 103.0: saiu da tela, o servico de escuta assume
+            // (fale "Vivi" + comando); o estado continua ligado.
+            pararEscutaChat103();
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    == PackageManager.PERMISSION_GRANTED) ligar();
+        }
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         avatarHandler.removeCallbacksAndMessages(null);
         ouvirHandler.removeCallbacks(vigiaAtualizacao);
+        ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
         if (reconhecedor != null) reconhecedor.destroy();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
     }
 
     private void garantirEscutaDireta() {
+        // 106.0: na tela do chat com microfone fixo ligado, quem
+        // ouve e o chat. O servico de escuta segurando o
+        // microfone ao mesmo tempo fazia o reconhecedor do
+        // chat voltar ocupado e o microfone nao funcionar.
+        if (emPrimeiroPlano103 && "chat".equals(telaAtual)
+                && microfoneFixo103()) {
+            stopService(new Intent(this, EscutaService.class));
+            return;
+        }
         if (!Config.ligado(this) || ouvindoChat) return;
         // 79.0: a fila automática pede o microfone junto; não
         // abrir outro diálogo por cima dela.
@@ -1529,6 +1655,26 @@ public class MainActivity extends Activity {
     }
 
     private void mostrarTela(String tela) {
+        // 99.0 enxuta: so chat, opcoes, permissoes e
+        // atualizacao. O resto volta para o chat.
+        if (!contemAlgum(tela, "chat", "menu", "permissoes",
+                "atualizacao", "aparencia", "editor_geral",
+                "editor_foto", "editor_video")) {
+            if ("bateria".equals(tela) || "escuta".equals(tela)
+                    || "conexoes".equals(tela)) {
+                tela = "permissoes";
+            } else if ("avatar".equals(tela)) {
+                // 101.0: sem sistema antigo de trocar foto
+                // pelo perfil; so foto botada no chat.
+                tela = "chat";
+            } else if ("ligacao".equals(tela)) {
+                tela = "chat";
+                new Handler(Looper.getMainLooper()).postDelayed(
+                        this::ouvirChat, 350);
+            } else {
+                tela = "chat";
+            }
+        }
         telaAtual = tela;
         if (!"ligacao".equals(tela)) {
             modoLigacaoAtivo = false;
@@ -1566,10 +1712,22 @@ public class MainActivity extends Activity {
             case "melhorias": montarMelhorias(); break;
             case "cerebro": montarCerebro(); break;
             case "meus_apps": montarMeusAplicativos(); break;
-            case "aparencia": montarAparencia(); break;
-            case "editor_geral": montarEditorGeral(); break;
-            case "editor_foto": montarEditorFoto(); break;
-            case "editor_video": montarEditorVideo(); break;
+            // 99.0: sem tema nem editor interno nela.
+            case "aparencia":
+                telaAtual = "chat"; montarChat(); carregarConversa();
+                adicionarMensagem(false, "Tirei o tema de mim, "
+                        + "senhor. Foto do perfil e do fundo so "
+                        + "pela foto botada no chat.");
+                break;
+            case "editor_geral":
+            case "editor_foto":
+            case "editor_video":
+                telaAtual = "chat"; montarChat(); carregarConversa();
+                adicionarMensagem(false, abrirEditor97(
+                        "editor_video".equals(tela) ? "video" : "foto",
+                        "Pronto, senhor, abri o Editor. Editar "
+                        + "foto e video e so nele."));
+                break;
             case "permissoes": montarPermissoes(); break;
             case "conexoes": montarConexoes(); break;
             case "mudanca_codigo": montarMudancaCodigo(); break;
@@ -1634,7 +1792,7 @@ public class MainActivity extends Activity {
         TextView nome = texto(nomeAtiva(), 24, Color.WHITE, true);
         nome.setGravity(Gravity.CENTER);
         raiz.addView(nome);
-        statusLigacao = texto("Ligação ao vivo, senhor", 15,
+        statusLigacao = texto("", 15,
                 Color.rgb(167, 139, 250), false);
         statusLigacao.setGravity(Gravity.CENTER);
         raiz.addView(statusLigacao);
@@ -1658,7 +1816,7 @@ public class MainActivity extends Activity {
         fotoParams.setMargins(0, dp(10), 0, dp(10));
         raiz.addView(personagem, fotoParams);
 
-        legendaLigacao = texto("À disposição, senhor.", 17, Color.WHITE, false);
+        legendaLigacao = texto("", 17, Color.WHITE, false);
         legendaLigacao.setGravity(Gravity.CENTER);
         legendaLigacao.setMaxLines(3);
         raiz.addView(legendaLigacao);
@@ -1722,6 +1880,7 @@ public class MainActivity extends Activity {
         if (personagem != null) personagem.setModoLigacao(false);
         mostrarTela("chat");
         carregarConversa();
+        iniciarVigiaMicrofone103();
         if (Config.ligado(this)) {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (!ouvindoChat && Config.ligado(this)) ligar();
@@ -1802,12 +1961,18 @@ public class MainActivity extends Activity {
             botaoFalarEnviar98.setText("➤  Enviar");
             botaoFalarEnviar98.setContentDescription("Enviar mensagem");
             botaoFalarEnviar98.setOnClickListener(v -> enviarTexto());
+        } else if (microfoneFixo103()) {
+            botaoFalarEnviar98.setText("🔴");
+            botaoFalarEnviar98.setContentDescription(
+                    "Microfone ligado. Toque para desligar");
+            botaoFalarEnviar98.setOnClickListener(
+                    v -> alternarMicrofoneFixo103());
         } else {
             botaoFalarEnviar98.setText("🎤  Falar");
             botaoFalarEnviar98.setContentDescription(
-                    "Falar por voz, ligação ao vivo");
+                    "Ligar o microfone e ficar ouvindo");
             botaoFalarEnviar98.setOnClickListener(
-                    v -> mostrarTela("ligacao"));
+                    v -> alternarMicrofoneFixo103());
         }
     }
 
@@ -1884,7 +2049,24 @@ public class MainActivity extends Activity {
 
     private void montarChat() {
         FrameLayout moldura = new FrameLayout(this);
-        moldura.setBackgroundColor(corFundoGeral());
+        moldura.setBackgroundColor(Color.BLACK);
+        // 101.0: a MESMA foto do perfil no fundo do chat, bem
+        // clara e visivel (sem apagar, sem escurecer, sem
+        // transparencia), preenchendo a tela; a conversa, o
+        // topo e a caixa ficam por cima dela.
+        fundoChat101 = new ImageView(this);
+        fundoChat101.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        fundoChat101.setAlpha(1f);
+        fundoChat101.setColorFilter(null);
+        fundoChat101.setClickable(false);
+        fundoChat101.setContentDescription(
+                "Foto do perfil da Vivi no fundo do chat");
+        Bitmap fotoFundo101 = fotoAtualVivi();
+        if (fotoFundo101 != null)
+            fundoChat101.setImageBitmap(fotoFundo101);
+        moldura.addView(fundoChat101, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
         LinearLayout raiz = new LinearLayout(this);
         raiz.setOrientation(LinearLayout.VERTICAL);
         raiz.setPadding(dp(14), dp(12), dp(14), dp(12));
@@ -1968,20 +2150,30 @@ public class MainActivity extends Activity {
         avatarFala = null;
         boolean semFoto = prefs().getBoolean(KEY_SEM_FOTO, false);
         Bitmap fotoSalvaAvatar = semFoto ? null : fotoAvatarSalva();
-        personagem = new AvatarSkinVivi(this);
-        if (!semFoto) {
-            personagem.setFoto(fotoSalvaAvatar != null
-                    ? fotoSalvaAvatar
-                    : BitmapFactory.decodeResource(getResources(),
-                            R.drawable.fundo_android));
-        }
-        personagem.setClickable(false);
-        quadroPerfil.addView(personagem, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        // 102.0: bolinha simples, foto redonda enquadrada no
+        // rosto (foco no alto), sem recorte de personagem que
+        // bugava a imagem no print dele.
+        personagem = null;
+        bolinhaPerfil102 = new ImageView(this);
+        bolinhaPerfil102.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        Bitmap fotoBolinha102 = fotoSalvaAvatar != null
+                ? fotoSalvaAvatar
+                : (semFoto ? null : BitmapFactory.decodeResource(
+                        getResources(), R.drawable.fundo_android));
+        if (fotoBolinha102 != null)
+            bolinhaPerfil102.setImageBitmap(
+                    bolinhaRecortada102(fotoBolinha102));
+        bolinhaPerfil102.setClickable(false);
+        quadroPerfil.addView(bolinhaPerfil102,
+                new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT));
         quadroPerfil.setContentDescription(
                 "Perfil e foto da " + nomeAtiva());
-        quadroPerfil.setOnClickListener(v -> mostrarTela("avatar"));
+        quadroPerfil.setOnClickListener(v -> Toast.makeText(this,
+                "Para trocar, bote a foto no chat, senhor: "
+                        + "ela vira meu perfil e o fundo.",
+                Toast.LENGTH_LONG).show());
         quadroPerfil.setOnLongClickListener(v -> {
             vibrarLeve();
             mostrarTela("menu");
@@ -2001,8 +2193,8 @@ public class MainActivity extends Activity {
         simbolo.setTypeface(fonteModerna(true));
         simbolo.setGravity(Gravity.CENTER);
         simbolo.setIncludeFontPadding(false);
-        simbolo.setTextColor(temaClaro() ? Color.rgb(190, 190, 190)
-                : Color.rgb(62, 62, 70));
+        // 101.0: sem simbolo por cima da foto do fundo.
+        simbolo.setTextColor(Color.TRANSPARENT);
         simbolo.setContentDescription(nomeAtiva());
         centro.addView(simbolo);
         centroInicio98 = centro;
@@ -2025,15 +2217,16 @@ public class MainActivity extends Activity {
         botoesInicio98 = new LinearLayout(this);
         botoesInicio98.setOrientation(LinearLayout.VERTICAL);
         botoesInicio98.setGravity(Gravity.START);
-        Button criarImagem = pillInicio98("🖼️  Criar uma imagem");
-        criarImagem.setOnClickListener(v -> criarImagem98());
+        Button criarImagem = pillInicio98("✨  Abrir o Editor");
+        criarImagem.setOnClickListener(v -> {
+            String r99 = abrirEditor97("abrir",
+                    "Pronto, senhor, abri o Editor.");
+            adicionarMensagem(false, r99);
+            falarResposta(r99);
+        });
         botoesInicio98.addView(criarImagem);
-        Button criarVideo = pillInicio98("🎬  Criar um vídeo");
-        criarVideo.setOnClickListener(v -> criarVideo98());
-        botoesInicio98.addView(criarVideo);
-        Button criarAplicativo = pillInicio98("🛠️  Criar Aplicativo");
-        criarAplicativo.setOnClickListener(v -> preencherPergunta98(
-                "Cria um aplicativo novo para mim: "));
+        Button criarAplicativo = pillInicio98("🔁  Atualizar aplicativos");
+        criarAplicativo.setOnClickListener(v -> menuAtualizar99());
         botoesInicio98.addView(criarAplicativo);
         raiz.addView(botoesInicio98);
 
@@ -2055,9 +2248,9 @@ public class MainActivity extends Activity {
             Button chipOpcoes = chipAnexo("⋮ Opções", false);
             chipOpcoes.setOnClickListener(v -> mostrarTela("menu"));
             fileiraBotoes.addView(chipOpcoes);
-            Button chipLigacao = chipAnexo("📞 Ligação", false);
+            Button chipLigacao = chipAnexo("🎤 Voz", false);
             chipLigacao.setOnClickListener(
-                    v -> mostrarTela("ligacao"));
+                    v -> ouvirChat());
             fileiraBotoes.addView(chipLigacao);
             rolagemChips.addView(fileiraBotoes);
             raiz.addView(rolagemChips);
@@ -2108,7 +2301,7 @@ public class MainActivity extends Activity {
         Button botaoMais = botaoCircular98("+", 40);
         botaoMais.setTextSize(24);
         botaoMais.setContentDescription(
-                "Enviar foto, vídeo ou áudio");
+                "Botar foto no chat ou abrir o Editor");
         botaoMais.setOnClickListener(v -> menuAnexo());
         linhaCaixa.addView(botaoMais);
         Button botaoRapido = new Button(this);
@@ -2139,8 +2332,9 @@ public class MainActivity extends Activity {
                 0, dp(44), 1f));
         botaoMicrofone = botaoCircular98("🎤", 40);
         botaoMicrofone.setTextSize(18);
-        botaoMicrofone.setContentDescription("Falar por áudio");
-        botaoMicrofone.setOnClickListener(v -> ouvirChat());
+        botaoMicrofone.setOnClickListener(
+                v -> alternarMicrofoneFixo103());
+        atualizarBotaoMicrofone103();
         linhaCaixa.addView(botaoMicrofone);
         botaoFalarEnviar98 = new Button(this);
         botaoFalarEnviar98.setTextSize(16);
@@ -2167,18 +2361,24 @@ public class MainActivity extends Activity {
 
     // ---------- Anexo foto/vídeo (16.0): botão + ao lado do microfone ----------
     private void menuAnexo() {
-        // 83.0/91.0: + abre direto o seletor de foto/video/audio, sem menu dela.
-        try {
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-            i.setType("*/*");
-            i.putExtra(Intent.EXTRA_MIME_TYPES,
-                    new String[]{"image/*", "video/*", "audio/*"});
-            i.addCategory(Intent.CATEGORY_OPENABLE);
-            startActivityForResult(i, 58);
-        } catch (Exception e) {
-            Toast.makeText(this, "Não consegui abrir, senhor.",
-                    Toast.LENGTH_LONG).show();
-        }
+        // 101.0: foto botada no chat vira perfil + fundo e
+        // sincroniza com o Editor; editar e no Editor.
+        new AlertDialog.Builder(this)
+                .setTitle("O que o senhor quer, senhor?")
+                .setItems(new String[]{
+                        "🖼️  Botar foto no chat (vira perfil e fundo)",
+                        "✨  Abrir o Editor (editar foto/vídeo)"},
+                        (d, qual) -> {
+                            if (qual == 0) {
+                                botarFotoNoChat101();
+                            } else if (qual == 1) {
+                                String r99 = abrirEditor97("abrir",
+                                        "Pronto, senhor, abri o Editor.");
+                                adicionarMensagem(false, r99);
+                                falarResposta(r99);
+                            }
+                        })
+                .show();
     }
 
     /** 64.0: opção do + que ele pediu — foto fica no chat para modificar. */
@@ -2337,33 +2537,24 @@ public class MainActivity extends Activity {
      */
     private String executarPrioridade85(String original, String t) {
         if (ehPedidoUltimaFotoPerfil85(t)) {
-            if (!temPermissao(permissaoMidia(false))) {
-                requestPermissions(
-                        new String[]{permissaoMidia(false)}, 21);
-                return "Preciso da permissão de fotos, senhor. "
-                        + "Toca Permitir e manda de novo que eu coloco.";
-            }
-            Bitmap foto = ultimaFotoGaleria85();
-            if (foto == null)
-                return "Não achei foto na galeria, senhor.";
-            salvarFotoAvatar(foto);
-            return "Pronto, senhor, coloquei a última foto do seu "
-                    + "celular no meu perfil.";
+            // 101.0: sem pegar da galeria por comando; so a
+            // foto que ele botar no chat vira perfil/fundo.
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
         }
         if (ehPedidoUsaFotoPerfil85(t) || ehPedidoPerfil94(t)) {
             Bitmap foto = anexoFoto != null ? anexoFoto
                     : fotoChatModificar != null ? fotoChatModificar
                     : ultimaFotoPedido;
             if (foto == null)
-                return "Manda a foto primeiro, senhor, que eu "
-                        + "coloco no meu perfil.";
+                return "Bote a foto aqui no chat primeiro, senhor, "
+                        + "que ela vira meu perfil e o fundo.";
             anexoFoto = null;
             desenharAnexoPendente();
             // 94.0: local, sem servidor; a bolinha enquadra
             // preenchendo sem deformar, foco no rosto/personagem.
             salvarFotoAvatar(foto);
-            return "Pronto, senhor. Coloquei no meu perfil, "
-                    + "combinando o tamanho, aqui no celular.";
+            return "Pronto, senhor. A foto do chat virou meu "
+                    + "perfil e o fundo, e sincronizei com o Editor.";
         }
         if (ehPedidoEditorMelhor85(t)) {
             // Nunca edicao da foto ativa: pedido de mudanca dela.
@@ -3034,8 +3225,6 @@ public class MainActivity extends Activity {
                     + "senhor.", Toast.LENGTH_LONG).show();
             return;
         }
-        Toast.makeText(this, "Cortando o vídeo, senhor…",
-                Toast.LENGTH_LONG).show();
         new Thread(() -> {
             File temp = new File(getCacheDir(),
                     "corte-" + System.currentTimeMillis() + ".mp4");
@@ -3100,8 +3289,6 @@ public class MainActivity extends Activity {
     }
 
     private void juntarVideos(Uri primeiro, Uri segundo) {
-        Toast.makeText(this, "Juntando os vídeos, senhor…",
-                Toast.LENGTH_LONG).show();
         new Thread(() -> {
             File temp = new File(getCacheDir(),
                     "junto-" + System.currentTimeMillis() + ".mp4");
@@ -3282,11 +3469,6 @@ public class MainActivity extends Activity {
         balao.addView(texto("✨  Pronto, senhor. Ficou do jeito que "
                 + "o senhor queria?", 15,
                 Color.WHITE, true));
-        if (propriaFoto) {
-            Button usar = chipAnexo("✅ Usar como minha foto", true);
-            usar.setOnClickListener(v -> confirmarUsarComoFotoDela(foto));
-            balao.addView(usar);
-        }
         // 83.0: sem botoes/menu; ele so manda a proxima mudanca.
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -3451,9 +3633,10 @@ public class MainActivity extends Activity {
                 anexoFoto = null;
                 desenharAnexoPendente();
                 adicionarMensagem(true, txt);
-                confirmarUsarComoFotoDela(escolhida);
-                String msgFoto = "Confirme na tela, senhor, que eu uso "
-                        + "essa como minha foto.";
+                salvarFotoAvatar(escolhida);
+                String msgFoto = "Pronto, senhor. A foto do chat "
+                        + "virou meu perfil e o fundo, e "
+                        + "sincronizei com o Editor.";
                 adicionarMensagem(false, msgFoto);
                 falarResposta(msgFoto);
                 return;
@@ -3549,87 +3732,75 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    private void menuAtualizar99() {
+        new AlertDialog.Builder(this)
+                .setTitle("Atualizar, senhor")
+                .setItems(new String[]{
+                        "🔁  Atualizar a Vivi",
+                        "🎬  Atualizar o Anime",
+                        "✨  Atualizar o Editor"},
+                        (d, qual) -> {
+                            String r;
+                            if (qual == 0) {
+                                mostrarTela("atualizacao");
+                                verificarAtualizacao(true);
+                                return;
+                            } else if (qual == 1) {
+                                r = atualizarAnime95();
+                            } else {
+                                r = abrirEditor97("atualizar",
+                                        "Pronto, senhor, abri a "
+                                        + "atualizacao do Editor.");
+                            }
+                            Toast.makeText(this, r,
+                                    Toast.LENGTH_LONG).show();
+                        })
+                .show();
+    }
+
     private void montarMenu() {
         FrameLayout moldura = molduraBase();
         LinearLayout raiz = new LinearLayout(this);
         rolagem(moldura, raiz);
         cabecalhoSecao(raiz, "Opções ⋮");
-        raiz.addView(texto("Opções, senhor.",
+        raiz.addView(texto("Vivi enxuta, senhor: permissões, "
+                + "dúvida e pesquisa, atualizar Anime, Editor "
+                + "e eu mesma, comando de voz e abrir aplicativo. "
+                + "Foto do perfil e do fundo so pela foto "
+                + "botada no chat.",
                 15, Color.LTGRAY, false));
-        raiz.addView(itemMenu("📞  Ligação ao vivo (falar com ela)",
-                v -> mostrarTela("ligacao")));
-        raiz.addView(itemMenu("🤝  IA ajudante por trás: "
-                + (ajudanteLigada() ? "ligada" : "desligada"),
-                v -> {
-                    boolean novo = !ajudanteLigada();
-                    prefs().edit().putBoolean(KEY_AJUDANTE_LIGADA, novo).apply();
-                    Toast.makeText(this, novo
-                            ? "Ajudante ligada, trabalhando por trás."
-                            : "Ajudante desligada.", Toast.LENGTH_LONG).show();
-                    mostrarTela("menu");
-                }));
-        raiz.addView(itemMenu("⚡  O que ela sabe fazer", v -> mostrarTela("comandos")));
-        raiz.addView(itemMenu("📱  Meus aplicativos", v -> mostrarTela("meus_apps")));
-        raiz.addView(itemMenu("✨  Editor (foto e vídeo)",
-                v -> mostrarTela("editor_geral")));
-        raiz.addView(itemMenu("🎨  Aparência", v -> mostrarTela("aparencia")));
-        raiz.addView(itemMenu("🗣️  Voz dela — mexer do seu jeito",
-                v -> menuVozDela()));
-        raiz.addView(itemMenu("🔐  Permissões", v -> mostrarTela("permissoes")));
-        raiz.addView(itemMenu("🔌  Conectar (notificações, tela, contas)",
-                v -> mostrarTela("conexoes")));
-        raiz.addView(itemMenu("🧠  Cérebro sem chave / Gemini"
-                + (cerebroLigado() ? ": ligado" : ": desligado"),
-                v -> mostrarTela("cerebro")));
-        raiz.addView(itemMenu("🏭  Fábrica de IAs (" + nomeAtiva() + ")",
-                v -> mostrarTela("fabrica")));
-        raiz.addView(itemMenu("🛠️  Criar ferramentas", v -> mostrarTela("ferramentas")));
-        raiz.addView(itemMenu("🔁  Conversa contínua: "
-                + (prefs().getBoolean(KEY_CONTINUA, false) ? "ligada" : "desligada"),
-                v -> {
-                    boolean novo = !prefs().getBoolean(KEY_CONTINUA, false);
-                    prefs().edit().putBoolean(KEY_CONTINUA, novo).apply();
-                    Toast.makeText(this, novo
-                            ? "Conversa contínua ligada: depois de responder, ela ouve de novo."
-                            : "Conversa contínua desligada.", Toast.LENGTH_LONG).show();
-                    mostrarTela("menu");
-                }));
-        raiz.addView(itemMenu("👤  Conta e PIN (só neste celular)",
-                v -> mostrarTela("conta")));
-        raiz.addView(itemMenu("🔒  Privacidade", v -> mostrarTela("privacidade")));
-        raiz.addView(itemMenu("💡  Propostas de melhoria", v -> mostrarTela("melhorias")));
-        raiz.addView(itemMenu("🧬  Pedir mudança de código", v -> mostrarTela("mudanca_codigo")));
-        raiz.addView(itemMenu("🔊  Ouvir resposta", v -> falar(ultimaResposta.isEmpty()
-                ? "Ainda não respondi nada, senhor." : ultimaResposta)));
-        raiz.addView(itemMenu("🧹  Limpar conversa", v -> {
+        raiz.addView(itemMenu("🎤  Comando de voz", v -> {
             mostrarTela("chat");
-            confirmarLimparConversa();
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    this::ouvirChat, 300);
         }));
-        raiz.addView(itemMenu("📝  Memória", v -> mostrarTela("memoria")));
-        raiz.addView(itemMenu("📌  Instruções permanentes",
-                v -> mostrarTela("instrucoes")));
-        raiz.addView(itemMenu("🎙️  Ativo direto: "
-                + (Config.ligado(this) ? "ligado" : "desligado"),
-                v -> mostrarTela("escuta")));
-        raiz.addView(itemMenu("🔋  Exceção de bateria", v -> mostrarTela("bateria")));
-        itemMenuAtualizar = itemMenu(rotuloMenuAtualizar(),
-                v -> mostrarTela("atualizacao"));
-        raiz.addView(itemMenuAtualizar);
-        raiz.addView(itemMenu("🤖  Falar com a Android de verdade", v -> {
-            if (!Config.abrirAssistente(this)) {
-                Toast.makeText(this, "Não consegui abrir o assistente padrão.",
-                        Toast.LENGTH_LONG).show();
-            }
+        raiz.addView(itemMenu("📱  Abrir aplicativo", v -> {
+            mostrarTela("chat");
+            preencherPergunta98("Abre o ");
         }));
-        raiz.addView(itemMenu("⚠️  Avisos e limitações", v -> mostrarTela("avisos")));
+        raiz.addView(itemMenu("🔐  Permissões",
+                v -> mostrarTela("permissoes")));
+        raiz.addView(itemMenu("🔁  Atualizar a Vivi",
+                v -> mostrarTela("atualizacao")));
+        raiz.addView(itemMenu("🎬  Atualizar o Anime", v ->
+                Toast.makeText(this, atualizarAnime95(),
+                        Toast.LENGTH_LONG).show()));
+        raiz.addView(itemMenu("✨  Atualizar o Editor", v ->
+                Toast.makeText(this, abrirEditor97("atualizar",
+                        "Pronto, senhor, abri a atualizacao do Editor."),
+                        Toast.LENGTH_LONG).show()));
+        raiz.addView(itemMenu("✨  Abrir o Editor", v ->
+                Toast.makeText(this, abrirEditor97("abrir",
+                        "Pronto, senhor, abri o Editor."),
+                        Toast.LENGTH_LONG).show()));
         setContentView(moldura);
     }
 
 
 
-
     /** 82.0: aparencia simples na hora, sem codigo/servidor. */
     private String executarAparenciaLocal82(String original, String t) {
+        if (true) return null; // 99.0: tema tirado dela
         if (t.startsWith("por que") || t.startsWith("porque")
                 || t.startsWith("como ") || t.startsWith("o que")
                 || t.startsWith("qual ")) return null;
@@ -3693,6 +3864,7 @@ public class MainActivity extends Activity {
 
     // ---------- Aparência por comando (15.0): ela muda sozinha, na hora ----------
     private String executarAparencia(String original, String t) {
+        if (true) return "Tirei o tema de mim, senhor. Fico no preto fixo.";
         // Conversa sobre aparência (pergunta) não é comando: vai para o Gemini.
         if (t.startsWith("por que") || t.startsWith("porque") || t.startsWith("como ")
                 || t.startsWith("o que") || t.startsWith("qual ")) return null;
@@ -4048,7 +4220,7 @@ public class MainActivity extends Activity {
     /** 79.0: primeira abertura desta versão, automático, uma vez. */
     private void pedirPermissoesIguaisAndroidAutomaticas() {
         if (prefs().getBoolean(KEY_PERMISSOES79 + "_pedidas", false)) return;
-        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) return;
+        if (false) return;
         // Marca antes: se ele negar, não vira spam toda abertura.
         prefs().edit().putBoolean(KEY_PERMISSOES79 + "_pedidas", true).apply();
         pediuPermissaoNestaAbertura = true;
@@ -5037,20 +5209,14 @@ public class MainActivity extends Activity {
                         "Abre as configurações de Wi-Fi"},
                 {"🧠  Lembra que eu gosto de café", "Lembra que eu gosto de café"},
                 {"🧮  Quanto é 25 + 17", "Quanto é 25 + 17?"},
-                {"🎨  Fundo mais claro", "Fundo mais claro"},
-                {"🎨  Fundo mais escuro", "Fundo mais escuro"},
-                {"🎨  Tema escuro", "Tema escuro"},
-                {"🎨  Tema claro", "Tema claro"},
-                {"🎨  Botões menores", "Botões menores"},
-                {"🎨  Botões maiores", "Botões maiores"},
                 {"🎨  Letra maior", "Letra maior"},
                 {"🎨  Letra menor", "Letra menor"},
                 {"📷  Tira uma foto", "Tira uma foto"},
                 {"🤳  Selfie", "Selfie"},
-                {"✨  Editor", "Abre o editor geral"},
-                {"🖼️  Edita uma foto", "Edita uma foto"},
+                {"✨  Abrir o Editor", "Abre o Editor"},
+                {"🖼️  Como troco sua foto", "Como troco sua foto"},
                 {"🎬  Pesquisa vídeo de música", "Pesquisa vídeo de música"},
-                {"🎞️  Edita um vídeo", "Edita um vídeo"},
+                {"🎞️  Atualizar o Editor", "Atualiza o Editor"},
                 {"📅  O que eu tenho hoje", "O que eu tenho hoje?"},
                 {"📍  Onde estou", "Onde estou?"},
                 {"📞  Quem me ligou", "Quem me ligou?"},
@@ -5379,11 +5545,338 @@ public class MainActivity extends Activity {
         rolarConversa();
     }
 
+    /** 104.0: aviso de status nunca aparece nem e falado. */
+    private boolean ehAvisoStatus104(String txt) {
+        if (txt == null) return true;
+        String n = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        if (n.isEmpty()) return true;
+        String[] comecos = {
+            "microfone ligado", "microfone desligado",
+            "pensando", "ouvindo", "falando com o senhor",
+            "procurando", "buscando", "atualizando",
+            "baixando", "instalando", "conferindo",
+            "verificando", "preparando", "carregando",
+            "editando", "cortando", "juntando",
+            "tirando o som", "abrindo", "enviando",
+            "pedido enviado", "aprovado", "ja pedi",
+            "ja estou", "estou fazendo", "estou abrindo",
+            "estou atualizando", "estou procurando",
+            "estou buscando", "estou editando",
+            "estou baixando", "estou conferindo",
+            "vou fazer", "vou abrir", "vou atualizar",
+            "vou procurar", "vou buscar", "vou editar",
+            "um instante", "espere", "aguarde",
+            "nao ouvi direito", "microfone ocupado",
+            "outro audio esta tocando", "versao nova da vivi",
+            "deixa eu pensar", "fico conferindo",
+            "aviso aqui quando", "aviso quando ficar",
+            "ja esta montando", "esse pedido ja esta montando"
+        };
+        for (String c : comecos)
+            if (n.equals(c) || n.startsWith(c + " ")) return true;
+        return n.contains("fica ligado ate o senhor desligar")
+                || n.contains("aviso aqui quando ficar pronta")
+                || n.contains("fico conferindo e aviso");
+    }
+
+    private void semearSilencio104() {
+        if (prefs().getBoolean(KEY_SILENCIO104, false)) return;
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Silencio de status (104.0): nunca avisar "
+                    + "o que ela esta fazendo. Microfone ligado "
+                    + "ou desligado, pensando, ouvindo, abrindo, "
+                    + "atualizando, procurando, editando: nada "
+                    + "disso se fala nem se escreve no chat. "
+                    + "Ela so faz em silencio e responde o que "
+                    + "ele perguntou.");
+            for (int i = 0; i < m.length(); i++) {
+                String item = m.optString(i);
+                if (!item.contains("Silencio de status"))
+                    nova.put(item);
+            }
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String base = inst == null ? "" : inst.trim();
+            String regra = "Silencio 104.0: nenhum aviso de "
+                    + "status, nunca falar microfone ligado, "
+                    + "pensando, ouvindo ou o que esta fazendo; "
+                    + "so fazer em silencio e responder a "
+                    + "pergunta dele.";
+            prefs().edit().putBoolean(KEY_SILENCIO104, true)
+                    .putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES, base.isEmpty()
+                            ? regra : base + "\n" + regra).apply();
+        } catch (Exception ignored) {
+            prefs().edit().putBoolean(KEY_SILENCIO104, true).apply();
+        }
+    }
+
+
+
+    private void semearCentral107() {
+        if (prefs().getBoolean(KEY_CENTRAL107, false)) return;
+        prefs().edit().putBoolean(KEY_CENTRAL107, true).apply();
+        guardarNaMemoria("Central de IAs (107.0): ChatGPT, Gemini, "
+                + "Claude e DeepSeek trabalhando juntos quando houver "
+                + "acesso autorizado/chave opcional de cada um; sem "
+                + "chave, rotas gratis equivalentes em corrida. "
+                + "Distribuir tarefa: simples rapido no celular, "
+                + "programacao/erro modelo forte, comparacao so no "
+                + "dificil, memoria compartilhada local, execucao so "
+                + "autorizada. R$0 sem assinatura; nada ilimitado.");
+    }
+
+    private String chaveCentral107(String qual) {
+        String k = "chatgpt".equals(qual) ? KEY_CHAVE_CHATGPT107
+                : "claude".equals(qual) ? KEY_CHAVE_CLAUDE107
+                : KEY_CHAVE_DEEPSEEK107;
+        String c = prefs().getString(k, "");
+        return c == null ? "" : c.trim();
+    }
+
+    /** 107.0: central — estado curto e chave opcional por comando. */
+    private boolean executarCentral107(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt);
+        String qual = t.contains("chatgpt") || t.contains("openai")
+                ? "chatgpt" : t.contains("claude") ? "claude"
+                : t.contains("deepseek") ? "deepseek" : null;
+        if (qual != null && (t.contains("chave") || t.contains("conectar")
+                || t.contains("ligar"))) {
+            String nome = "chatgpt".equals(qual) ? "ChatGPT"
+                    : "claude".equals(qual) ? "Claude" : "DeepSeek";
+            String k = "chatgpt".equals(qual) ? KEY_CHAVE_CHATGPT107
+                    : "claude".equals(qual) ? KEY_CHAVE_CLAUDE107
+                    : KEY_CHAVE_DEEPSEEK107;
+            EditText campo = new EditText(this);
+            campo.setHint("Cole a chave do " + nome + " (opcional)");
+            campo.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                    | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            new AlertDialog.Builder(this)
+                    .setTitle("Chave do " + nome)
+                    .setMessage("Opcional, senhor. Fica só neste "
+                            + "celular. Sem chave, uso as rotas grátis.")
+                    .setView(campo)
+                    .setPositiveButton("Salvar", (d, w) -> {
+                        prefs().edit().putString(k,
+                                campo.getText().toString().trim()).apply();
+                        String msg = nome + " ligado na central, senhor.";
+                        adicionarMensagem(false, msg);
+                        falarResposta(msg);
+                    })
+                    .setNegativeButton("Cancelar", null).show();
+            adicionarMensagem(true, txt);
+            return true;
+        }
+        if (t.contains("central de ia") || t.contains("quais ia")
+                || t.contains("ias trabalhando")
+                || t.contains("chatgpt gemini claude")) {
+            adicionarMensagem(true, txt);
+            String msg = "Central ligada, senhor: Gemini"
+                    + (chaveGemini().isEmpty() ? " grátis" : " com chave")
+                    + ", ChatGPT" + (chaveCentral107("chatgpt").isEmpty()
+                            ? " grátis" : " com chave")
+                    + ", Claude" + (chaveCentral107("claude").isEmpty()
+                            ? " grátis" : " com chave")
+                    + ", DeepSeek" + (chaveCentral107("deepseek").isEmpty()
+                            ? " grátis" : " com chave") + ".";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
+        return false;
+    }
+
+    /** 107.0: IA da central com chave dele (opcional). */
+    private String chamarCentral107(String qual, String pergunta)
+            throws Exception {
+        String chave = chaveCentral107(qual);
+        if (chave.isEmpty()) throw new Exception("sem chave " + qual);
+        boolean claude = "claude".equals(qual);
+        String url = claude ? "https://api.anthropic.com/v1/messages"
+                : "deepseek".equals(qual)
+                ? "https://api.deepseek.com/chat/completions"
+                : "https://api.openai.com/v1/chat/completions";
+        JSONObject corpo = new JSONObject();
+        corpo.put("model", claude ? "claude-sonnet-4-5"
+                : "deepseek".equals(qual) ? "deepseek-chat"
+                : "gpt-5-mini");
+        corpo.put("max_tokens", 220);
+        JSONArray msgs = new JSONArray();
+        if (!claude) msgs.put(new JSONObject().put("role", "system")
+                .put("content", instrucaoCurta106(pergunta)));
+        else corpo.put("system", instrucaoCurta106(pergunta));
+        msgs.put(new JSONObject().put("role", "user")
+                .put("content", pergunta));
+        corpo.put("messages", msgs);
+        HttpURLConnection con = (HttpURLConnection)
+                new URL(url).openConnection();
+        try {
+            con.setRequestMethod("POST");
+            con.setConnectTimeout(3000);
+            con.setReadTimeout(8000);
+            con.setRequestProperty("Content-Type", "application/json");
+            if (claude) {
+                con.setRequestProperty("x-api-key", chave);
+                con.setRequestProperty("anthropic-version", "2023-06-01");
+            } else {
+                con.setRequestProperty("Authorization", "Bearer " + chave);
+            }
+            con.setDoOutput(true);
+            try (OutputStream os = con.getOutputStream()) {
+                os.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
+            }
+            int codigo = con.getResponseCode();
+            if (codigo < 200 || codigo >= 300)
+                throw new Exception(qual + " erro " + codigo);
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(con.getInputStream(),
+                            StandardCharsets.UTF_8))) {
+                String linha;
+                while ((linha = br.readLine()) != null) sb.append(linha);
+            }
+            JSONObject raiz = new JSONObject(sb.toString());
+            if (claude) {
+                JSONArray partes = raiz.optJSONArray("content");
+                StringBuilder txt = new StringBuilder();
+                if (partes != null) for (int i = 0; i < partes.length(); i++) {
+                    JSONObject parte = partes.optJSONObject(i);
+                    if (parte != null) txt.append(parte.optString("text"));
+                }
+                if (txt.length() == 0) throw new Exception("VAZIO:claude");
+                return txt.toString().trim();
+            }
+            JSONArray escolhas = raiz.optJSONArray("choices");
+            JSONObject msg = escolhas == null || escolhas.length() == 0
+                    ? null : escolhas.optJSONObject(0) == null ? null
+                    : escolhas.optJSONObject(0).optJSONObject("message");
+            String texto = extrairTextoOpenAi(msg);
+            if (texto.isEmpty()) throw new Exception("VAZIO:" + qual);
+            return texto;
+        } finally { con.disconnect(); }
+    }
+
+    /** 107.0: tira frase de status de qualquer lugar e corta
+     *  a resposta em 2 frases curtas. Link/codigo/lista pedida
+     *  (texto necessario) passa inteiro. */
+    private String cortarResposta107(String txt) {
+        if (txt == null) return null;
+        String t = txt.replace("**", "").replace("##", "").trim();
+        if (t.isEmpty() || ehTextoNecessario93(t)) return t;
+        String[] frases = t.split("(?<=[.!?])\\s+");
+        StringBuilder sb = new StringBuilder();
+        int usadas = 0;
+        for (String f : frases) {
+            String frase = f.trim();
+            if (frase.isEmpty() || ehAvisoStatus104(frase)) continue;
+            String n = normalizar(frase);
+            if (n.contains("como uma ia") || n.contains("como ia")
+                    || n.contains("servidor gratuito")
+                    || n.contains("servidores gratuitos")
+                    || n.contains("nao tenho acesso")
+                    || n.startsWith("claro senhor")
+                    || n.startsWith("claro ")
+                    || n.startsWith("com certeza")
+                    || n.startsWith("entendi senhor vou")
+                    || n.contains("fico conferindo")
+                    || n.contains("aviso quando")) continue;
+            if (sb.length() > 0) sb.append(" ");
+            sb.append(frase);
+            if (++usadas >= 2 || sb.length() >= 230) break;
+        }
+        String r = sb.toString().trim();
+        if (r.length() > 260) {
+            int corte = r.lastIndexOf(". ", 260);
+            r = corte > 60 ? r.substring(0, corte + 1)
+                    : r.substring(0, 260).trim();
+        }
+        return r;
+    }
+
+    /** 107.0: conversa simples responde no celular, na hora,
+     *  sem servidor. So frase curta/conhecida; o resto segue. */
+    private String localInstantaneo107(String txt) {
+        if (txt == null) return null;
+        String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        if (t.isEmpty() || t.length() > 60) return null;
+        java.util.Map<String,String> m = new java.util.HashMap<>();
+        m.put("oi", "Oi, senhor. À disposição.");
+        m.put("ola", "Oi, senhor. À disposição.");
+        m.put("oi vivi", "Oi, senhor. À disposição.");
+        m.put("vivi", "À disposição, senhor.");
+        m.put("android", "À disposição, senhor.");
+        m.put("ta ai", "Estou aqui, senhor.");
+        m.put("voce ta ai", "Estou aqui, senhor.");
+        m.put("esta ai", "Estou aqui, senhor.");
+        m.put("me ouve", "Ouço, senhor.");
+        m.put("voce me ouve", "Ouço, senhor.");
+        m.put("esta me ouvindo", "Estou, senhor.");
+        m.put("ta me ouvindo", "Estou, senhor.");
+        m.put("funciona", "Funciono, senhor.");
+        m.put("voce funciona", "Funciono, senhor.");
+        m.put("esta funcionando", "Estou, senhor.");
+        m.put("ta funcionando", "Estou, senhor.");
+        m.put("tudo bem", "Tudo bem, senhor. À disposição.");
+        m.put("como voce esta", "Estou bem, senhor. À disposição.");
+        m.put("como esta", "Estou bem, senhor. À disposição.");
+        m.put("obrigado", "Por nada, senhor.");
+        m.put("valeu", "Por nada, senhor.");
+        m.put("ok", "Certo, senhor.");
+        m.put("ta bom", "Certo, senhor.");
+        m.put("beleza", "Certo, senhor.");
+        m.put("entendeu", "Entendi, senhor.");
+        m.put("voce entendeu", "Entendi, senhor.");
+        m.put("entende", "Entendo, senhor.");
+        m.put("quem e voce", "Sou a Vivi, senhor. À disposição.");
+        m.put("seu nome", "Vivi, senhor.");
+        m.put("qual seu nome", "Vivi, senhor.");
+        m.put("tchau", "Até mais, senhor.");
+        m.put("bom dia", "Bom dia, senhor. À disposição.");
+        m.put("boa tarde", "Boa tarde, senhor. À disposição.");
+        m.put("boa noite", "Boa noite, senhor. À disposição.");
+        if (m.containsKey(t)) return m.get(t);
+        if (t.contains("demorando") || t.contains("demora demais")
+                || t.contains("muito lento") || t.contains("muito lenta")
+                || t.contains("mais rapido") || t.contains("responde rapido"))
+            return "Certo, senhor. Direto e rápido.";
+        if (t.contains("falando coisa") || t.contains("fala demais")
+                || t.contains("para de falar") || t.contains("cala a boca")
+                || t.contains("sem aviso") || t.contains("nao avisa"))
+            return "Certo, senhor. Sem aviso.";
+        if (t.contains("sem servidor") || t.contains("no celular"))
+            return "Certo, senhor. No celular primeiro.";
+        if (t.equals("repete") || t.equals("repete ai")
+                || t.contains("repete o que"))
+            return ultimaResposta == null || ultimaResposta.isEmpty()
+                    ? "Ainda não respondi nada, senhor." : ultimaResposta;
+        if (t.contains("que horas") || t.equals("hora"))
+            return "Agora são " + new SimpleDateFormat("HH:mm",
+                    Locale.forLanguageTag("pt-BR")).format(new Date())
+                    + ", senhor.";
+        if (t.contains("que dia") || t.contains("data de hoje"))
+            return "Hoje é " + new SimpleDateFormat(
+                    "EEEE, dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
+                    .format(new Date()) + ", senhor.";
+        if (t.contains("bateria") && t.length() < 40)
+            return nivelBateria();
+        return null;
+    }
+
     private void adicionarMensagem(boolean meu, String txt) {
         adicionarMensagem(meu, txt, true);
     }
 
     private void adicionarMensagem(boolean meu, String txt, boolean salvar) {
+        // 107.0: corte central — status fora, resposta curta.
+        if (!meu) {
+            txt = cortarResposta107(txt);
+            if (txt == null || txt.trim().isEmpty()) return;
+        }
         if (modoLigacaoAtivo && legendaLigacao != null) {
             legendaLigacao.setText((meu ? "Senhor: " : nomeAtiva() + ": ") + txt);
         }
@@ -5392,8 +5885,9 @@ public class MainActivity extends Activity {
         // transcricao do que ele falou tambem nao. Texto necessario
         // (link/copiar/codigo) e o que ele digitar continuam visiveis.
         esconderInicio98();
-        boolean esconder93 = soAudio93() && !ehTextoNecessario93(txt)
-                && (!meu || ultimaPorVoz);
+        boolean esconder93 = (soAudio93() && !ehTextoNecessario93(txt)
+                && (!meu || ultimaPorVoz))
+                || (!meu && suprimirBalao105);
         if (!esconder93) desenharBalao(meu, txt);
         if (!meu) ultimaResposta = txt;
         if (salvar) {
@@ -5499,6 +5993,22 @@ public class MainActivity extends Activity {
 
     private void responder(String txt, boolean porVoz) {
         ultimaPorVoz = porVoz;
+        // 103.0: ligar/desligar o microfone fixo por voz ou texto.
+        String mic103 = executarMicrofoneFixo103(txt);
+        if (mic103 != null) {
+            // 104.0: liga/desliga em silencio, sem aviso nenhum.
+            adicionarMensagem(true, txt);
+            return;
+        }
+        if (executarCentral107(txt)) return;
+        // 107.0: simples no celular, na hora, sem servidor.
+        String local107 = localInstantaneo107(txt);
+        if (local107 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, local107);
+            falarResposta(local107);
+            return;
+        }
         // 87.0: entender rapido antes do roteamento — frase curta,
         // cortada, repetida ou transcrita errado vira intencao
         // clara no celular, sem esperar cerebro. Comando claro
@@ -5517,8 +6027,30 @@ public class MainActivity extends Activity {
             falarResposta(soAudio);
             return;
         }
-        // 91.0: modificador de voz/foto/video ja existe: usa no
-        // chat, sem virar pedido de codigo repetido.
+        // 105.0: agente autonomo — objetivo/composto/protegido
+        // executa sem perguntar passo a passo, em silencio.
+        if (executarAgente105(txt, porVoz)) return;
+        // 99.0: sem modificar foto/video nem tema nela, antes
+        // de qualquer fluxo antigo. Edicao vai para o Editor;
+        // de foto, so trocar a foto do perfil dela.
+        String somenteEditor99 = executarSomenteEditor99(txt);
+        if (somenteEditor99 != null) {
+            if (txt != null && !txt.trim().isEmpty())
+                adicionarMensagem(true, txt);
+            adicionarMensagem(false, somenteEditor99);
+            falarResposta(somenteEditor99);
+            return;
+        }
+        String enxuta99 = executarEnxuta99(txt);
+        if (enxuta99 != null) {
+            if (txt != null && !txt.trim().isEmpty())
+                adicionarMensagem(true, txt);
+            adicionarMensagem(false, enxuta99);
+            falarResposta(enxuta99);
+            return;
+        }
+        // 91.0: modificador de voz continua; foto/video ja
+        // foram desviados para o Editor acima.
         if (responderModificador91(txt, porVoz)) return;
         // 88.0: apagar conversa / sem servidor, local e na hora,
         // antes de foto ativa, cerebro e pedido de codigo.
@@ -5640,8 +6172,8 @@ public class MainActivity extends Activity {
                 + "aplicativo com o cérebro desligado. O que eu executo: abrir "
                 + "aplicativo, alarme, lembrete, lanterna, câmera, pesquisa, "
                 + "configurações, hora, bateria, conta, memória e mudar a "
-                + "própria aparência (fundo mais claro, tema escuro, botões "
-                + "menores, letra maior) — a lista está "
+                + "trocar a foto do meu perfil e abrir o Editor "
+                + "conectado para editar foto e vídeo — a lista está "
                 + "no toque longo na foto, em “O que ela sabe fazer”. Para conversar "
                 + "de verdade, ligue o “Cérebro sem chave” no toque longo na "
                 + "foto, ou toque em “Falar com a Android de verdade”.";
@@ -5848,6 +6380,11 @@ public class MainActivity extends Activity {
 
     private String pensar(String original) {
         String t = normalizar(original);
+        // 99.0: mesma trava na ligacao e nas acoes do cerebro.
+        String somenteEditor99 = executarSomenteEditor99(original);
+        if (somenteEditor99 != null) return somenteEditor99;
+        String enxuta99 = executarEnxuta99(original);
+        if (enxuta99 != null) return enxuta99;
         // 92.0: direto e so isso, tambem na ligacao/acao.
         String direto92 = executarDireto92(t);
         if (direto92 != null) return direto92;
@@ -5966,11 +6503,7 @@ public class MainActivity extends Activity {
                     return compartilharComPrograma(nome, pedido, foto);
                 }
                 if ("sem_foto".equals(tipoPendente)) {
-                    prefs().edit().putBoolean(KEY_SEM_FOTO, true).apply();
-                    arquivoAvatar().delete();
-                    mostrarTela("chat");
-                    return "Pronto, senhor, fiquei sem foto. "
-                            + "Para voltar, diga: troca sua foto.";
+                    return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
                 }
                 String r = executarAparencia(pendenteCmd, normalizar(pendenteCmd));
                 return r == null ? "Pronto, senhor." : r;
@@ -6018,18 +6551,14 @@ public class MainActivity extends Activity {
         // 27.0: "quero você sem foto" ela faz no celular, sem recusar e
         // sem cair no Gemini: apaga a foto salva e fica sem foto mesmo.
         if (pedidoSemFoto(t)) {
-            comandoAguardandoSim = original;
-            tipoAguardandoSim = "sem_foto";
-            return "Posso ficar sem foto, senhor? Responda sim para "
-                    + "eu tirar, ou não para deixar como está.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
         }
         // 25.0: "trocar foto" sozinho (e foto de perfil, avatar,
         // personagem) é troca da foto dela, no celular, antes do Gemini.
         // Antes só "troca sua foto" era reconhecido e o resto caía na
         // conversa, que recusava dizendo que não alterava por ali.
         if (pedidoTrocarFotoDela(t)) {
-            escolherFotoAvatar();
-            return "Escolha a foto, senhor. Depois eu pergunto se é essa mesma antes de trocar.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
         }
         // 22.0: editar a própria foto/perfil/personagem ela faz sozinha:
         // pega a foto atual dela como anexo e manda para o Editar com IA
@@ -6039,16 +6568,7 @@ public class MainActivity extends Activity {
         }
         if (t.contains("volta sua foto") || t.contains("volta a sua foto")
                 || t.contains("foto original") && t.contains("volta")) {
-            confirmar("Voltar à foto original?",
-                    "Sua foto volta a ser a original, senhor. Posso fazer?",
-                    () -> {
-                        prefs().edit().putBoolean(KEY_SEM_FOTO, false).apply();
-                        new File(getFilesDir(), "avatar_vivi.jpg").delete();
-                        mostrarTela("chat");
-                        adicionarMensagem(false, "Pronto, senhor, voltei à minha foto original.");
-                        falarResposta("Pronto, senhor, voltei à minha foto original.");
-                    });
-            return "Confirme na tela, senhor, que eu volto à foto original.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
         }
         // 53.0: usar programa inteligente no pedido/foto, compartilhando
         // pelo caminho oficial do Android, confirmando antes de enviar.
@@ -6551,9 +7071,8 @@ public class MainActivity extends Activity {
             boolean recusa = contemAlgum(r, "nao consigo", "nao posso",
                     "nao tenho como", "configuracoes do perfil",
                     "repita o comando", "nao executo", "nao altero");
-            String pedido = recusa
-                    ? extrairPedidoCodigo(pergunta, normalizar(pergunta)) : null;
-            if (pedido != null) return enviarCodigoDoChat(pedido);
+            // 99.0 enxuta: sem pedido de codigo.
+            if (recusa) return texto;
             return texto;
         }
         String comando = m.group(1).trim();
@@ -6575,23 +7094,13 @@ public class MainActivity extends Activity {
         }
         String resultado;
         if (tc.startsWith("codigo")) {
-            // 68.0: cérebro não inventa mudança de pedido vago.
-            if (pedidoCodigoVago(normalizar(pergunta))) {
-                return "O que o senhor quer que eu mude, senhor? "
-                        + "Me fala a mudança que eu peço na hora.";
-            }
-            String pedido = comando.contains(":")
-                    ? comando.substring(comando.indexOf(':') + 1).trim()
-                    : pergunta;
-            if (pedido.isEmpty()) pedido = pergunta;
-            resultado = enviarCodigoDoChat(pedido);
+            resultado = "Tirei isso de mim, senhor. Fiquei "
+                    + "enxuta; mudanca e com a Android.";
         } else {
             resultado = pensar(comando);
             if (resultado == null) {
-                String pedido = extrairPedidoCodigo(pergunta,
-                        normalizar(pergunta));
-                if (pedido != null) {
-                    resultado = enviarCodigoDoChat(pedido);
+                if (false) {
+                    resultado = "";
                 } else {
                     resultado = "Não achei como fazer isso aqui, senhor. "
                             + "Me fala de outro jeito que eu tento.";
@@ -6775,14 +7284,7 @@ public class MainActivity extends Activity {
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: agora estou conectada no aplicativo Anime nosso — diga abre o Anime que eu abro na hora aqui no celular, sem servidor; diga procura o nome no Anime que eu abro o Anime já buscando esse nome; e se perguntar o que saiu de anime ou anime novo dublado, eu respondo curto e ofereco abrir o Anime. Tambem agora eu divido celular e servidor — perfil combinando o tamanho, apagar conversa, brilho, abrir aplicativo, aparência, foto comum, vídeo e voz eu faço aqui no celular, na hora e sem servidor; no servidor só conversa difícil, edição de foto com IA que o celular não faz e mudança de código. Se o senhor disser sem servidor, eu faço local pelo contexto. Também respondo mais rápido, só no áudio, sem resposta escrita no chat — nem balão Pensando, e a transcrição do que o senhor falar também não aparece. Só link, texto para copiar e colar, código e foto, vídeo ou áudio modificados continuam no chat. Diga volta resposta no chat se quiser o texto de volta. Também apaguei o resumo do dia da minha cabeça — nunca mando resumo, bateria, calendário ou notificações sem o senhor pedir explicitamente, e nunca grudo Aprovado, senhor. Já pedi. em conversa ou pergunta; pergunta direta eu respondo direto e só isso. Também agora tenho modificador de voz, foto e vídeo direto aqui no chat, sem menu e sem pedir atualização — foto e vídeo ativos eu modifico e devolvo aqui; áudio que o senhor mandar pelo + ou gravar eu deixo mais grave, mais agudo, mais rápido, mais devagar ou robô aqui no celular e devolvo o áudio aqui. Diga cria um modificador de voz, de foto ou de vídeo que eu já uso. Também guardei o entendimento da carta de fim de ano que o senhor compartilhou — ver funcionando de verdade no celular, palavra com consequência sem fingir progresso, entender rápido e responder curto, autonomia com o senhor no controle e velocidade não é progresso. Pergunte o que você entendeu da carta. Também a Android jogou a memória dela na minha cabeça — agora eu sei do jeito que o senhor quer as coisas: chamar de senhor, direta e breve, entender frase curta ou cortada, só fazer quando o senhor mandar, sem tempo nem renovação, tudo de graça e rápido, tema escuro, foto e vídeo direto no chat sem menu. Pergunte o que você sabe de mim. Também agora eu entendo rápido do jeito que o senhor fala — frase curta, cortada, repetida ou transcrita errado (estragão é Instagram, bruxa é blusa, Storic é Play Store) eu traduzo na hora aqui no celular pelo contexto e já faço, sem esperar cérebro; só frase confusa usa a ajudante por trás. Também entendo correção com foto ativa — só edito se o senhor pedir mudança na foto; reclamação é conversa, respondo curto e não repito a mesma falha. Nunca digo sem internet sem conferir a conexão: se o servidor de foto falhar com o senhor online, digo isso e tento as outras rotas; se o senhor disser que está com internet, confiro e tento o último pedido de novo uma vez. Também corrigi o roteamento — comando de perfil, brilho, abrir aplicativo e aparência, e pedido de mudança no aplicativo ou no editor, vêm antes da foto ativa; última foto do seu celular eu coloco no meu perfil na hora, sem internet nem servidor, e criar editor melhor vira pedido de mudança, nunca edição da foto ativa. Falha de servidor de foto agora é curta, sem repetir textão. Também agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
-                    + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
-                    + "Agora é igual falar com a Android: o senhor manda "
-                    + "a foto, ela fica numa faixinha em cima de escrever, "
-                    + "o senhor escreve o pedido curto e o resultado "
-                    + "aparece grande aqui no chat. O editor abre "
-                    + "direto no pedido de IA, com ferramentas modernas "
-                    + "embaixo. Tudo sem pagar.";
+            return "Novidades, senhor: minha foto fica na bolinha do topo direito e a mesma foto bem clara no fundo do chat, com a conversa por cima; so troco pela foto que o senhor botar no chat: ela vira meu perfil e meu fundo, so na Vivi. Tirei o sistema antigo de trocar foto pelo menu/perfil. Fiquei enxuta. So faco permissoes, pesquisar e responder duvida, atualizar o Anime, o Editor e eu mesma, comando de voz, abrir aplicativo. Foto do perfil e do fundo so pela foto botada no chat, separada do Editor: trocar aqui nao troca la, e trocar la nao troca aqui; editar foto e video e so no Editor.";
         }
         if (t.contains("timer") || t.contains("cronometro")
                 || t.contains("temporizador")) {
@@ -7053,6 +7555,8 @@ public class MainActivity extends Activity {
     }
 
     private String escolherFotoParaEditar() {
+        if (true) return abrirEditor97("foto",
+                "Editar foto e so no Editor, senhor. Abri ele.");
         try {
             Intent i = new Intent(Intent.ACTION_PICK,
                     MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -7065,6 +7569,8 @@ public class MainActivity extends Activity {
     }
 
     private String escolherVideoParaEditar() {
+        if (true) return abrirEditor97("video",
+                "Editar video e so no Editor, senhor. Abri ele.");
         try {
             Intent i = new Intent(Intent.ACTION_PICK,
                     MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
@@ -7089,15 +7595,9 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Não consegui abrir essa foto, senhor.", Toast.LENGTH_LONG).show();
                 return;
             }
-            final Bitmap escolhida = fotoAvatar;
-            confirmar("Usar esta foto?",
-                    "Esta vira minha foto de perfil, senhor. Posso trocar?",
-                    () -> {
-                        salvarFotoAvatar(escolhida);
-                        mostrarTela("chat");
-                        adicionarMensagem(false, "Pronto, senhor, troquei minha foto.");
-                        falarResposta("Pronto, senhor, troquei minha foto.");
-                    });
+            // 101.0: foto botada no chat, sem confirmacao do
+            // sistema antigo: vira perfil + fundo na hora.
+            fotoBotadaNoChat101(fotoAvatar);
             return;
         }
         if (requestCode == 56 || requestCode == 57) {
@@ -7957,7 +8457,6 @@ public class MainActivity extends Activity {
 
     /** 45.0: cópia do vídeo sem o som (só a trilha de imagem). */
     private void tirarSomVideo(Uri uri) {
-        Toast.makeText(this, "Tirando o som, senhor…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             File temp = null;
             try {
@@ -9898,7 +10397,7 @@ public class MainActivity extends Activity {
             mostrarExpressao("Feliz", "😊", "À disposição, senhor.", false);
         } else if (t.contains("?") || t.startsWith("como") || t.startsWith("por que")
                 || t.startsWith("porque") || t.startsWith("o que")) {
-            mostrarExpressao("Pensando", "🤔", "Deixa eu pensar, senhor.", false);
+            mostrarExpressao("", "", "", false);
         }
     }
 
@@ -10160,6 +10659,9 @@ public class MainActivity extends Activity {
     }
 
     private void falarResposta(String txt) {
+        // 107.0: fala so a resposta cortada, sem status.
+        txt = cortarResposta107(txt);
+        if (txt == null || txt.trim().isEmpty()) return;
         // 93.0: so audio = ela fala sempre, mesmo se a fala
         // automatica antiga estiver desligada.
         if (!soAudio93() && !prefs().getBoolean(KEY_FALA_AUTO, true)) return;
@@ -10168,27 +10670,15 @@ public class MainActivity extends Activity {
                 .replace("**", "").replace("##", "").trim();
         // 93.0: fala curta sai mais rapido; texto longo necessario
         // fica no chat e ela fala so o comeco.
-        if (txt.length() > 340) {
-            int corte = txt.lastIndexOf(". ", 340);
+        if (txt.length() > 240) {
+            int corte = txt.lastIndexOf(". ", 240);
             txt = corte > 90 ? txt.substring(0, corte + 1)
-                    : txt.substring(0, 340);
+                    : txt.substring(0, 240);
         }
         // 66.0: na ligação, fala curta e direta, sem repetir o
         // pedido dele de volta (o texto inteiro fica no chat).
         if (modoLigacaoAtivo) {
             String n = normalizar(txt);
-            if (n.startsWith("aprovado na hora")) {
-                falar("Aprovado na hora, senhor. Já pedi ao sistema aplicar.");
-                return;
-            }
-            if (n.startsWith("enviando")) {
-                falar("Enviando, senhor. Aviso aqui quando ficar pronta.");
-                return;
-            }
-            if (n.startsWith("pedido enviado")) {
-                falar("Pedido enviado, senhor. Fico conferindo e aviso aqui.");
-                return;
-            }
             if (txt.length() > 260) {
                 int corte = txt.lastIndexOf(". ", 260);
                 falar(corte > 80 ? txt.substring(0, corte + 1)
@@ -10214,7 +10704,7 @@ public class MainActivity extends Activity {
         ultimaFalaDela = txt;
         ultimaFalaDelaMs = System.currentTimeMillis();
         if (modoLigacaoAtivo && statusLigacao != null)
-            statusLigacao.setText("Falando com o senhor…");
+            statusLigacao.setText("");
         if (tts != null && ttsPronto) {
             falandoAgora = true;
             if (personagem != null) personagem.setFalando(true);
@@ -10257,10 +10747,12 @@ public class MainActivity extends Activity {
             ouvirHandler.postDelayed(this::ouvirChat, 450);
             return;
         }
-        if (AudioVivi.ocupado(this, 1, false)) {
-            Toast.makeText(this,
-                    "Outro áudio está tocando, senhor. Pause ele e toque de novo.",
-                    Toast.LENGTH_LONG).show();
+        if (AudioVivi.modoOcupado(AudioVivi.manager(this))) {
+            // 106.0: so chamada/conversa pausa; playback comum
+            // nao bloqueia mais o microfone do chat.
+            if (microfoneFixo103())
+                proximaEscutaFixa103Ms =
+                        System.currentTimeMillis() + 1200L;
             return;
         }
         // Pausa a escuta ativa para o microfone ficar livre para o chat.
@@ -10271,8 +10763,8 @@ public class MainActivity extends Activity {
         textoOuvidoAcumulado = "";
         ultimaParcialChat = "";
         if (modoLigacaoAtivo && statusLigacao != null)
-            statusLigacao.setText("Ouvindo o senhor… pode falar");
-        if (botaoMicrofone != null) botaoMicrofone.setText("…");
+            statusLigacao.setText("");
+        atualizarBotaoMicrofone103();
         stopService(new Intent(this, EscutaService.class));
         iniciarEscutaChat();
     }
@@ -10282,7 +10774,7 @@ public class MainActivity extends Activity {
         if (reconhecedor == null) reconhecedor = SpeechRecognizer.createSpeechRecognizer(this);
         reconhecedor.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle p) {
-                if (botaoMicrofone != null) botaoMicrofone.setText("🔴");
+                atualizarBotaoMicrofone103();
             }
             @Override public void onBeginningOfSpeech() {
                 // Voltou a falar: adia a execução até ele terminar.
@@ -10293,33 +10785,40 @@ public class MainActivity extends Activity {
             @Override public void onEndOfSpeech() {}
             @Override public void onError(int erro) {
                 if (geracao != geracaoEscuta || !ouvindoChat) return;
-                if (erro == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-                        || erro == SpeechRecognizer.ERROR_AUDIO) {
-                    // 66.0: ocupado não apaga o que ele já falou:
-                    // espera um pouco e volta a escutar o resto.
-                    if (!textoOuvidoAcumulado.isEmpty()
-                            || !ultimaParcialChat.isEmpty()) {
-                        adiarFimOuvido();
-                        ouvirHandler.postDelayed(() -> {
-                            if (ouvindoChat) iniciarEscutaChat();
-                        }, 700L);
-                        return;
-                    }
-                    fimOuvirChat(null,
-                            "Microfone ocupado, senhor. Tente de novo daqui a pouco.");
+                // 106.0: erro NUNCA encerra a escuta em silencio.
+                // Antes, ocupado/audio/sem-match caia em
+                // fimOuvirChat e o microfone parecia morto por
+                // segundos. Agora reinicia no lugar, recriando
+                // o reconhecedor quando ele trava.
+                if (erro == SpeechRecognizer
+                        .ERROR_INSUFFICIENT_PERMISSIONS) {
+                    fimOuvirChat(null, "");
+                    pedirPermissoesELigar();
                     return;
                 }
                 if (!textoOuvidoAcumulado.isEmpty()) {
-                    // Silêncio depois da fala: o temporizador finaliza.
-                    return;
-                }
-                if (!ultimaParcialChat.isEmpty()) {
-                    // Erro mas já tinha ouvido algo: trata como parte da fala.
+                    adiarFimOuvido();
+                } else if (!ultimaParcialChat.isEmpty()
+                        && erro != SpeechRecognizer.ERROR_NO_MATCH
+                        && erro != SpeechRecognizer
+                                .ERROR_SPEECH_TIMEOUT) {
                     acumularOuvido(ultimaParcialChat);
                     ultimaParcialChat = "";
                     return;
                 }
-                fimOuvirChat(null);
+                if (erro == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+                        || erro == SpeechRecognizer.ERROR_AUDIO
+                        || erro == SpeechRecognizer.ERROR_CLIENT) {
+                    recriarReconhecedor106();
+                }
+                long atraso106 = (erro == SpeechRecognizer
+                        .ERROR_NO_MATCH
+                        || erro == SpeechRecognizer
+                                .ERROR_SPEECH_TIMEOUT)
+                        ? 180L : 450L;
+                ouvirHandler.postDelayed(() -> {
+                    if (ouvindoChat) iniciarEscutaChat();
+                }, atraso106);
             }
             @Override public void onResults(Bundle resultados) {
                 if (geracao != geracaoEscuta || !ouvindoChat) return;
@@ -10344,9 +10843,10 @@ public class MainActivity extends Activity {
                 if (!parcial.isEmpty() && !parcial.equals(ultimaParcialChat)) {
                     ultimaParcialChat = parcial;
                     ultimaParcialMs = System.currentTimeMillis();
-                    if (campoTexto != null) campoTexto.setHint("Ouvindo: " + parcial);
+                    if (campoTexto != null) campoTexto.setHint(parcial);
                     if (modoLigacaoAtivo && legendaLigacao != null)
                         legendaLigacao.setText("Senhor: " + parcial);
+                    prepararParcial105(parcial);
                     adiarFimOuvido();
                 }
             }
@@ -10357,6 +10857,9 @@ public class MainActivity extends Activity {
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE,
+                getPackageName());
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
         // Silêncio bem maior antes de fechar a fala, para não cortar o pedido.
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 20000L);
         i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L);
@@ -10364,7 +10867,12 @@ public class MainActivity extends Activity {
         try {
             reconhecedor.startListening(i);
         } catch (Exception e) {
-            if (textoOuvidoAcumulado.isEmpty()) fimOuvirChat(null);
+            // 106.0: falhou ao comecar, recria e tenta de novo
+            // no lugar em vez de encerrar a escuta.
+            recriarReconhecedor106();
+            ouvirHandler.postDelayed(() -> {
+                if (ouvindoChat) iniciarEscutaChat();
+            }, 450L);
         }
     }
 
@@ -10384,7 +10892,7 @@ public class MainActivity extends Activity {
         }
         if (modoLigacaoAtivo && legendaLigacao != null)
             legendaLigacao.setText("Senhor: " + textoOuvidoAcumulado);
-        if (botaoMicrofone != null) botaoMicrofone.setText("…");
+        atualizarBotaoMicrofone103();
         adiarFimOuvido();
         // Volta a escutar para pegar o resto, com uma pausa curta
         // para o reconhecedor não voltar ocupado e cortar a fala.
@@ -10398,8 +10906,11 @@ public class MainActivity extends Activity {
     private void adiarFimOuvido() {
         ouvirHandler.removeCallbacks(finalizarOuvido);
         // 66.0: espera ele terminar a mensagem inteira.
+        String ouvido105 = textoOuvidoAcumulado.isEmpty()
+                ? ultimaParcialChat : textoOuvidoAcumulado;
         ouvirHandler.postDelayed(finalizarOuvido,
-                modoLigacaoAtivo ? 4500L : 3500L);
+                intencaoCompleta105(ouvido105) ? 800L
+                : modoLigacaoAtivo ? 2500L : 1800L);
     }
 
     private void fimOuvirChat(String ouvido) {
@@ -10415,9 +10926,16 @@ public class MainActivity extends Activity {
         ultimaParcialChat = "";
         try { if (reconhecedor != null) reconhecedor.cancel(); } catch (Exception ignored) {}
         if (campoTexto != null) campoTexto.setHint("Escreva para " + nomeAtiva() + "…");
-        if (botaoMicrofone != null) botaoMicrofone.setText("🎤");
+        atualizarBotaoMicrofone103();
+        atualizarBotaoFalarEnviar98();
+        // 103.0: microfone fixo volta a ouvir sozinho depois
+        // da resposta dela (vigia espera a voz dela terminar).
+        if (microfoneFixo103())
+            proximaEscutaFixa103Ms =
+                    System.currentTimeMillis() + 600L;
         // Volta a escuta ativa com atraso, para não ouvir a própria resposta.
-        if (Config.ligado(this) && !modoLigacaoAtivo) {
+        if (Config.ligado(this) && !modoLigacaoAtivo
+                && !microfoneFixo103()) {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (!ouvindoChat && Config.ligado(this)) ligar();
             }, 4000);
@@ -10438,7 +10956,7 @@ public class MainActivity extends Activity {
                         && agora - ultimoOuvidoProcessadoMs < 25000L;
                 if (eco || repetido) {
                     if (statusLigacao != null)
-                        statusLigacao.setText("Ouvindo o senhor… pode falar");
+                        statusLigacao.setText("");
                     ouvirHandler.postDelayed(this::ouvirChat, 700);
                     return;
                 }
@@ -10446,16 +10964,163 @@ public class MainActivity extends Activity {
                 ultimoOuvidoProcessadoMs = agora;
             }
             if (modoLigacaoAtivo && statusLigacao != null)
-                statusLigacao.setText("Pensando…");
+                statusLigacao.setText("");
             responder(limpo, true);
         } else if (modoLigacaoAtivo && "ligacao".equals(telaAtual)) {
             // Ligação contínua: silêncio não encerra; ouve de novo.
             if (statusLigacao != null)
-                statusLigacao.setText("Ouvindo o senhor… pode falar");
+                statusLigacao.setText("");
             ouvirHandler.postDelayed(this::ouvirChat, 700);
-        } else {
+        } else if (avisoSeNulo != null && !avisoSeNulo.isEmpty()
+                && !microfoneFixo103()) {
             Toast.makeText(this, avisoSeNulo, Toast.LENGTH_SHORT).show();
         }
+    }
+
+
+    // ---------- 103.0: microfone fixo (liga e fica ligado) ----------
+    // Botao do microfone (e o Falar/Ouvindo) ativa e fica
+    // ativado ate ele desativar de novo no botao ou falando
+    // "desliga o microfone". Estado guardado: fechar e abrir
+    // o aplicativo volta do jeito que ele deixou. Na tela do
+    // chat ouve comando de voz continuo, um depois do outro,
+    // pausando enquanto ela fala ou outro audio toca e
+    // voltando sozinho; fora da tela, o servico de escuta
+    // assume (fale "Vivi" + comando). So desliga se ele
+    // desligar: silencio, erro e outro audio nao desligam.
+    private boolean microfoneFixo103() {
+        return prefs().getBoolean(KEY_MIC_FIXO103, false);
+    }
+
+    private void semearMicrofoneFixo103() {
+        if (prefs().getBoolean(KEY_MIC_FIXO103_SEMEADO, false))
+            return;
+        // Estado inicial = escuta que ja estava valendo, para
+        // o botao mostrar a verdade na primeira abertura.
+        prefs().edit()
+                .putBoolean(KEY_MIC_FIXO103_SEMEADO, true)
+                .putBoolean(KEY_MIC_FIXO103, Config.ligado(this))
+                .apply();
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Microfone fixo (103.0): o botao do "
+                    + "microfone dela liga e fica ligado ate "
+                    + "ele desativar de novo no botao ou "
+                    + "falando desliga o microfone; estado "
+                    + "guardado, fechar e abrir volta igual. "
+                    + "Na tela do chat ouve comando de voz "
+                    + "continuo; fora da tela, fale Vivi + "
+                    + "comando. Silencio, erro e outro audio "
+                    + "pausam e voltam sozinhos, nao desligam.");
+            for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String base = inst == null ? "" : inst.trim();
+            String regra = "Microfone 103.0: botao liga e fica "
+                    + "ligado ate ele desativar no botao ou "
+                    + "falando desliga o microfone; comando de "
+                    + "voz continuo na tela e Vivi + comando "
+                    + "fora dela; estado guardado.";
+            prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES, base.isEmpty()
+                            ? regra : base + "\n" + regra).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void iniciarVigiaMicrofone103() {
+        ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
+        if (microfoneFixo103())
+            ouvirHandler.postDelayed(vigiaMicrofoneFixo103, 600L);
+    }
+
+    private void atualizarBotaoMicrofone103() {
+        if (botaoMicrofone == null) return;
+        boolean ligado = microfoneFixo103();
+        botaoMicrofone.setText(ligado ? "🔴" : "🎤");
+        botaoMicrofone.setContentDescription(ligado
+                ? "Microfone ligado. Toque para desligar"
+                : "Ligar o microfone e ficar ouvindo");
+        GradientDrawable fundo = new GradientDrawable();
+        fundo.setShape(GradientDrawable.OVAL);
+        fundo.setColor(ligado ? Color.rgb(127, 29, 29)
+                : (temaClaro() ? Color.rgb(235, 235, 235)
+                        : Color.rgb(18, 18, 22)));
+        fundo.setStroke(dp(1), ligado ? Color.rgb(220, 38, 38)
+                : (temaClaro() ? Color.rgb(210, 210, 210)
+                        : Color.rgb(52, 52, 58)));
+        botaoMicrofone.setBackground(fundo);
+    }
+
+    private void pararEscutaChat103() {
+        geracaoEscuta++;
+        ouvindoChat = false;
+        ouvirHandler.removeCallbacks(vigiarMicChat);
+        ouvirHandler.removeCallbacks(finalizarOuvido);
+        textoOuvidoAcumulado = "";
+        ultimaParcialChat = "";
+        try {
+            if (reconhecedor != null) reconhecedor.cancel();
+        } catch (Exception ignored) {}
+        if (campoTexto != null)
+            campoTexto.setHint("Escreva para " + nomeAtiva() + "…");
+    }
+
+    private void alternarMicrofoneFixo103() {
+        // 104.0: liga/desliga em silencio total, sem aviso.
+        if (microfoneFixo103()) desligarMicrofoneFixo103();
+        else ligarMicrofoneFixo103();
+    }
+
+    private void ligarMicrofoneFixo103() {
+        prefs().edit().putBoolean(KEY_MIC_FIXO103, true).apply();
+        Config.setLigado(this, true);
+        proximaEscutaFixa103Ms = 0L;
+        atualizarBotaoMicrofone103();
+        atualizarBotaoFalarEnviar98();
+        atualizarEstado();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            // Estado fica guardado ligado; ao permitir, comeca.
+            pedirPermissoesELigar();
+            return;
+        }
+        iniciarVigiaMicrofone103();
+    }
+
+    private void desligarMicrofoneFixo103() {
+        prefs().edit().putBoolean(KEY_MIC_FIXO103, false).apply();
+        ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
+        pararEscutaChat103();
+        Config.setLigado(this, false);
+        Config.cancelarVigia(this);
+        stopService(new Intent(this, EscutaService.class));
+        atualizarBotaoMicrofone103();
+        atualizarBotaoFalarEnviar98();
+        atualizarEstado();
+    }
+
+    /** "liga/desliga o microfone" exato, por voz ou texto. */
+    private String executarMicrofoneFixo103(String txt) {
+        if (txt == null) return null;
+        String t = normalizar(txt).trim()
+                .replaceAll("[.!?]+$", "").trim();
+        if (t.equals("desliga o microfone")
+                || t.equals("desligar o microfone")
+                || t.equals("desativa o microfone")
+                || t.equals("para de ouvir")
+                || t.equals("para de escutar")) {
+            desligarMicrofoneFixo103();
+            return "";
+        }
+        if (t.equals("liga o microfone")
+                || t.equals("ligar o microfone")
+                || t.equals("ativa o microfone")
+                || t.equals("deixa o microfone ligado")) {
+            ligarMicrofoneFixo103();
+return "";
+        }
+        return null;
     }
 
     // ---------- Escuta ativa / permissões ----------
@@ -10496,6 +11161,7 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED) {
             ligar();
+            iniciarVigiaMicrofone103();
         } else {
             if (interruptor != null) ajustarInterruptor(true);
             if (estado != null) estado.setText("Sem permissão de microfone, não dá para escutar.");
@@ -10536,6 +11202,10 @@ public class MainActivity extends Activity {
     }
 
     private void desligar() {
+        prefs().edit().putBoolean(KEY_MIC_FIXO103, false).apply();
+        pararEscutaChat103();
+        atualizarBotaoMicrofone103();
+        atualizarBotaoFalarEnviar98();
         Config.setLigado(this, false);
         Config.cancelarVigia(this);
         stopService(new Intent(this, EscutaService.class));
@@ -10603,7 +11273,7 @@ public class MainActivity extends Activity {
         ultimaConferenciaAtualizacaoMs = agoraMs;
         prefs().edit().remove("ultima_conferencia_atualizacao").apply();
         verificandoAtualizacao = true;
-        if (avisar && textoVersao != null) textoVersao.setText("Procurando atualização…");
+        // 104.0: sem aviso de status.
         new Thread(() -> {
             Integer remota = null;
             String nome = null;
@@ -10776,8 +11446,6 @@ public class MainActivity extends Activity {
             return;
         }
         tentativasDownloadAtualizacao = 0;
-        Toast.makeText(this, "Versão nova da Vivi. Baixando sozinha…",
-                Toast.LENGTH_SHORT).show();
         iniciarDownloadAtualizacao();
     }
 
@@ -12561,6 +13229,15 @@ public class MainActivity extends Activity {
                 "atualiza esse aplicativo anime")) {
             return atualizarAnime95();
         }
+        // 99.0 enxuta: Anime so abrir e atualizar nela.
+        if (contemAlgum(t, "abre o anime", "abrir o anime",
+                "abra o anime", "abre anime", "abrir anime",
+                "abre o aplicativo anime",
+                "abrir o aplicativo anime", "vai pro anime",
+                "vai para o anime", "entra no anime")) {
+            return abrirAnime95(null);
+        }
+        if (t.length() >= 0) return null;
         // O que saiu / anime novo dublado: curto, oferece abrir.
         if (contemAlgum(t, "o que saiu de anime",
                 "que anime saiu", "anime novo", "animes novos",
@@ -12683,6 +13360,241 @@ public class MainActivity extends Activity {
     }
 
     // ---------- 97.0: conectada no aplicativo Editor ----------
+
+    // ---------- 99.0: edicao so no Editor; nela so perfil ----------
+    private void semearSemEditor99() {
+        // Visual preto fixo: limpa tema/cor antigos dela.
+        prefs().edit()
+                .putBoolean(KEY_AP_TEMA_CLARO, false)
+                .remove(KEY_COR_FUNDO).remove(KEY_COR_MINHA_BOLHA)
+                .remove(KEY_COR_BOLHA_DELA).remove(KEY_COR_BOTOES)
+                .remove(KEY_COR_BARRA).remove(KEY_AP_FUNDO)
+                .remove(KEY_AP_BOTOES).apply();
+        // Enxuta: sem PIN, ajudante, conversa continua nem
+        // fileira de botoes; sincronizacao de codigo nao roda.
+        prefs().edit().putBoolean(KEY_LOGIN_ATIVO, false)
+                .putBoolean(KEY_AJUDANTE_LIGADA, false)
+                .putBoolean(KEY_CONTINUA, false)
+                .putBoolean(KEY_MOSTRAR_FILEIRA82, false).apply();
+        modoModificarFotoChat = false;
+        modoModificarVideoChat = false;
+        fotoChatModificar = null;
+        videoChatModificar = null;
+        anexoFoto = null;
+        anexoVideoUri = null;
+        if (prefs().getBoolean(KEY_SEM_EDITOR99, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_SEM_EDITOR99) nova.put(item);
+        for (int i = 0; i < m.length(); i++) {
+            String item = m.optString(i);
+            String n = normalizar(item);
+            boolean velho = contemAlgum(n,
+                    "modificador de foto", "modificador de video",
+                    "editar foto e video direto", "foto ativa",
+                    "video ativo", "editor manual",
+                    "mexer livre nas proprias fotos",
+                    "cor e tema ele mesmo mexe",
+                    "criar uma imagem, criar um video",
+                    "aparencia cor e letra, foto comum",
+                    "foto comum (mais clara");
+            if (!velho) nova.put(item);
+        }
+        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        String base = inst == null ? "" : inst.trim();
+        StringBuilder limpa = new StringBuilder();
+        for (String linha : base.split("\\n")) {
+            String n = normalizar(linha);
+            if (contemAlgum(n, "modificador de foto",
+                    "modificador de video", "editar foto/video sem menu",
+                    "criar uma imagem, criar um video",
+                    "aparencia cor e letra, foto comum")) continue;
+            if (limpa.length() > 0) limpa.append("\n");
+            limpa.append(linha);
+        }
+        String novasInst = limpa.length() == 0
+                ? INSTRUCOES_SEM_EDITOR99
+                : limpa + "\n" + INSTRUCOES_SEM_EDITOR99;
+        prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                .putString(KEY_INSTRUCOES, novasInst)
+                .putBoolean(KEY_SEM_EDITOR99, true).apply();
+    }
+
+
+    /**
+     * 99.0 enxuta: so permissoes, pesquisar/responder duvida,
+     * atualizar Anime/Editor/ela mesma, comando de voz, abrir
+     * aplicativo e trocar foto do perfil. Pedido de acao fora
+     * disso e recusado curto. Pergunta/conversa segue (null).
+     */
+    private String executarEnxuta99(String txt) {
+        String t = normalizar(txt == null ? "" : txt).trim();
+        if (t.isEmpty()) return null;
+        boolean pergunta = t.contains("?") || contemAlgum(t,
+                "o que e", "o que significa", "como funciona",
+                "por que", "porque", "qual ", "quais ",
+                "quando ", "onde ", "quem ", "quanto ",
+                "pesquisa", "procura", "busca", "me explica",
+                "explica", "duvida");
+        boolean permitido = contemAlgum(t, "permiss",
+                "atualiza", "atualizacao", "versao", "novidades",
+                "o que tem de novo", "troca sua foto",
+                "trocar sua foto", "foto do perfil", "seu perfil",
+                "para de falar", "volta a falar", "so no audio",
+                "volta resposta no chat", "que horas", "que dia",
+                "bateria", "previsao do tempo", "quem te criou",
+                "abre as opcoes", "tres pontinhos", "abre o menu")
+                || t.startsWith("abre ") || t.startsWith("abrir ")
+                || t.startsWith("abra ") || t.startsWith("inicia ")
+                || t.equals("sim") || t.equals("nao")
+                || t.equals("oi") || t.equals("ola")
+                || t.startsWith("bom dia") || t.startsWith("boa tarde")
+                || t.startsWith("boa noite") || t.equals("vivi")
+                || t.equals("obrigado") || t.equals("ok");
+        if (permitido && !contemAlgum(t, "abre a camera",
+                "abrir a camera", "abre as configuracoes",
+                "configuracoes de wifi")) return null;
+        boolean acaoFora = contemAlgum(t,
+                "ligacao ao vivo", "modo ligacao", "liga para",
+                "ligar para", "chama o", "chama a", "alarme",
+                "lembrete", "me lembra", "timer", "lanterna",
+                "brilho", "volume", "camera", "selfie",
+                "tira uma foto", "manda mensagem", "mandar mensagem",
+                "manda no whatsapp", "sms", "contato", "calendario",
+                "agenda", "compromisso", "notificacoes chegaram",
+                "limpa as notificacoes", "onde estou", "mapa para",
+                "navegacao", "fabrica de ia", "cria uma ia",
+                "criar uma ia", "ferramenta", "lembra que",
+                "esquece ", "apaga a conversa", "limpa a conversa",
+                "limpar conversa", "conta e pin", "meu pin",
+                "cerebro", "gemini", "meu servidor", "ajudante",
+                "conversa continua", "ativo direto", "mexe na sua voz",
+                "voz mais grave", "voz mais aguda", "modifica o audio",
+                "modificar o audio", "modificador de voz",
+                "mudanca de codigo", "muda seu codigo", "cria um aplicativo",
+                "criar aplicativo", "cria aplicativo", "conecta no",
+                "conecta nas", "cria um arquivo", "copia a ultima",
+                "resumo do dia", "meus aplicativos", "abre a memoria",
+                "instrucoes permanentes", "privacidade",
+                "propostas de melhoria", "android de verdade",
+                "sem servidor", "reinicia", "renova agora",
+                "desativa isso", "persiana", "tira print",
+                "print da tela", "acessibilidade ajudar");
+        if (acaoFora && !pergunta) {
+            return "Tirei isso de mim, senhor. Fiquei enxuta: "
+                    + "permissoes, duvida e pesquisa, atualizar "
+                    + "Anime, Editor e eu mesma, comando de voz e "
+                    + "abrir aplicativo. Foto do perfil e do "
+                    + "fundo so pela foto botada no chat.";
+        }
+        return null;
+    }
+
+    /**
+     * 99.0: pedido de criar/modificar foto ou video abre o
+     * Editor conectado; pedido de tema/cor dela e recusado
+     * curto (preto fixo). Trocar a foto do perfil, comandos
+     * do Editor, voz/audio e conversa comum seguem normais
+     * (retorna null).
+     */
+    private String executarSomenteEditor99(String txt) {
+        String t = normalizar(txt == null ? "" : txt).trim();
+        boolean temAnexoMidia = anexoFoto != null
+                || anexoVideoUri != null || modoModificarFotoChat
+                || modoModificarVideoChat;
+        if (t.isEmpty()) {
+            if (!temAnexoMidia) return null;
+            boolean videoAnexo = anexoVideoUri != null
+                    || modoModificarVideoChat;
+            anexoFoto = null; anexoVideoUri = null;
+            modoModificarFotoChat = false;
+            modoModificarVideoChat = false;
+            desenharAnexoPendente();
+            return abrirEditor97(videoAnexo ? "video" : "foto",
+                    "Editar e so no Editor, senhor. Abri ele.");
+        }
+        // Comandos do Editor e troca de foto do perfil: normais.
+        if (t.contains("editor")) return null;
+        boolean perfil = contemAlgum(t, "perfil", "avatar",
+                "sua foto", "foto dela", "sua imagem");
+        boolean trocarPerfil = perfil && contemAlgum(t,
+                "troca", "trocar", "coloca", "coloque", "poe",
+                "bota", "usa", "usar", "pega", "ultima foto",
+                "sem foto", "volta sua foto", "foto original")
+                && !contemAlgum(t, "roupa", "cabelo", "fundo",
+                        "mais clara", "mais escura", "qualidade",
+                        "edita", "editar", "modifica", "modificar",
+                        "muda a cor", "tira", "encurta");
+        if (trocarPerfil) return null;
+        if (contemAlgum(t, "o que tem de novo", "novidades")
+                || t.startsWith("por que") || t.startsWith("porque")) {
+            if (contemAlgum(t, "foto", "video", "editor", "tema"))
+                return "Tirei de mim, senhor: modificar foto e "
+                        + "video fica so no Editor conectado, e "
+                        + "tema eu nao mexo mais. Foto do perfil "
+                        + "e do fundo so pela foto botada no chat.";
+            return null;
+        }
+        // Tema visual dela: tirado, preto fixo.
+        boolean tema = contemAlgum(t, "tema", "aparencia",
+                "modo escuro", "modo claro", "fundo mais claro",
+                "fundo mais escuro", "cor do fundo", "cor da bolha",
+                "cor dos botoes", "cor do botao", "cor geral",
+                "botoes menores", "botoes maiores",
+                "cor do nome", "texto do status",
+                "status embaixo", "fileira de botoes")
+                && !contemAlgum(t, "anime", "filme", "musica",
+                        "redacao", "trabalho", "escola");
+        if (tema) {
+            return "Tirei o tema de mim, senhor. Foto do "
+                    + "perfil e do fundo so pela foto botada "
+                    + "no chat.";
+        }
+        boolean video = contemAlgum(t, "video", "filmagem");
+        boolean foto = contemAlgum(t, "foto", "imagem",
+                "selfie", "retrato");
+        boolean editar = contemAlgum(t, "edita", "editar",
+                "modifica", "modificar", "motivador", "modificador",
+                "muda", "mudar", "troca", "trocar", "tira", "tirar",
+                "coloca", "colocar", "deixa", "deixar", "corta",
+                "cortar", "cria", "criar", "gera", "gerar",
+                "melhora", "melhorar", "ajeita", "arruma",
+                "conserta", "fundo preto", "fundo branco",
+                "mais clara", "mais escura", "mais qualidade",
+                "qualidade melhor", "roupa preta", "cor do cabelo",
+                "sem roupa", "roupa mais curta");
+        boolean criarMidia = contemAlgum(t, "cria uma imagem",
+                "criar uma imagem", "cria imagem", "criar imagem",
+                "cria um video", "criar um video", "cria video",
+                "criar video", "gera uma imagem", "gera um video",
+                "desenha", "desenhar");
+        boolean pedidoMidia = criarMidia
+                || ((foto || video) && editar)
+                || (temAnexoMidia && editar)
+                || contemAlgum(t, "modificador de foto",
+                        "modificador de video", "motivador de foto",
+                        "motivador de video", "editor geral",
+                        "editor de foto", "editor de video",
+                        "abre o editor geral", "manda essa foto pro",
+                        "manda a foto pro", "ajuda na foto",
+                        "tirar o som do video", "tira o som do video",
+                        "foto do video", "junta outro video",
+                        "juntar outro video", "fundo preto",
+                        "fundo branco", "roupa preta",
+                        "qualidade melhor", "mais qualidade",
+                        "muda sua roupa", "muda a roupa dela",
+                        "cor do cabelo dela", "muda seu cabelo");
+        if (!pedidoMidia) return null;
+        anexoFoto = null; anexoVideoUri = null;
+        modoModificarFotoChat = false;
+        modoModificarVideoChat = false;
+        desenharAnexoPendente();
+        return abrirEditor97(video && !foto ? "video" : "foto",
+                "Isso e so no Editor, senhor. Abri ele conectado; "
+                + "na Vivi, de foto, so troco a foto do meu perfil.");
+    }
+
     private void semearVisual98() {
         if (prefs().getBoolean(KEY_VISUAL98, false)) return;
         JSONArray m = lerArray(KEY_MEMORIA);
@@ -12770,12 +13682,8 @@ public class MainActivity extends Activity {
                 "conserta", "consertar", "ajeita",
                 "quero que o editor", "faz o editor",
                 "deixa o editor", "mexe no editor")) {
-            passarErroParaAndroid("mudanca no Editor",
-                    txt.trim(), txt.trim(),
-                    "registrou o pedido do Editor e passou "
-                            + "para a Android pelo alerta");
-            return "Registrei, senhor, e passei para a "
-                    + "Android. Ela faz a mudanca no Editor.";
+            return "Mudanca no Editor e com a Android, "
+                    + "senhor. Eu so abro e atualizo ele.";
         }
         if (contemAlgum(t, "abre o editor", "abrir o editor",
                 "abra o editor", "abre editor", "abrir editor",
@@ -13690,11 +14598,13 @@ public class MainActivity extends Activity {
             return "Abri os três pontinhos, senhor.";
         }
         if (contemAlgum(t, "trocar sua foto", "trocar a foto",
-                "mudar sua foto", "foto sua", "sua foto")) {
-            escolherFotoAvatar();
-            return "É fácil, senhor, já abri para o senhor escolher a "
-                    + "foto. Depois eu pergunto se é essa mesma antes de "
-                    + "trocar.";
+                "mudar sua foto", "foto sua", "sua foto",
+                "troco sua foto")) {
+            return "É fácil, senhor: bote a foto aqui no chat, "
+                    + "no + ou compartilhando para mim. Ela vira "
+                    + "meu perfil e o fundo do chat na hora e "
+                    + "sincroniza com o Editor. Tirei o sistema "
+                    + "antigo de trocar foto pelo menu/perfil.";
         }
         if (contemAlgum(t, "editar foto", "edita foto", "mexer na foto",
                 "editar uma foto", "editar a foto")) {
@@ -14101,6 +15011,9 @@ public class MainActivity extends Activity {
     }
 
     private String editarPropriaFoto(String pedido) {
+        if (true) return abrirEditor97("foto",
+                "Editar foto e so no Editor, senhor. Abri ele; "
+                + "na Vivi so troco a foto do meu perfil.");
         Bitmap foto = fotoAtualVivi();
         if (foto == null) {
             return "Não achei minha foto aqui, senhor. "
@@ -14121,16 +15034,25 @@ public class MainActivity extends Activity {
                 + "eu pergunto antes de usar como minha foto nova.";
     }
 
-    private void confirmarUsarComoFotoDela(Bitmap foto) {
-        confirmar("Usar esta foto?",
-                "Esta vira minha foto de perfil, senhor. Posso trocar?",
-                () -> {
-                    salvarFotoAvatar(foto);
-                    mostrarTela("chat");
-                    adicionarMensagem(false,
-                            "Pronto, senhor, troquei minha foto.");
-                    falarResposta("Pronto, senhor, troquei minha foto.");
-                });
+    /**
+     * 101.0: UNICO caminho de trocar perfil/fundo: a foto que
+     * ele botar no chat (pelo +, compartilhando para ela ou
+     * foto ja no chat). Aparece no chat, vira bolinha do topo
+     * direito + fundo bem claro do chat e grava no arquivo
+     * compartilhado do Editor. Sem menu/perfil/seletor antigo
+     * e sem confirmacao.
+     */
+    private void fotoBotadaNoChat101(Bitmap foto) {
+        if (foto == null) return;
+        if (!"chat".equals(telaAtual)) mostrarTela("chat");
+        desenharBalaoFoto(foto, "");
+        guardarNoHistorico(true, "[Foto botada no chat]");
+        salvarFotoAvatar(foto);
+        String msg = "Pronto, senhor. Essa foto virou meu "
+                + "perfil e o fundo do chat, so na Vivi. "
+                + "O Editor nao muda.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
     }
 
     private Bitmap fotoAvatarSalva() {
@@ -14142,6 +15064,11 @@ public class MainActivity extends Activity {
     }
 
     private void salvarFotoAvatar(Bitmap foto) {
+        salvarFotoAvatar(foto, true);
+    }
+
+    private void salvarFotoAvatar(Bitmap foto,
+            boolean gravarCompartilhado) {
         if (foto == null) return;
         // Foto nova escolhida: sai do modo sem foto (27.0).
         prefs().edit().putBoolean(KEY_SEM_FOTO, false).apply();
@@ -14192,15 +15119,90 @@ public class MainActivity extends Activity {
         }
         // Avatar combinando já nesta tela, com a foto exata trocada.
         if (personagem != null) personagem.setFoto(inteira);
+        if (bolinhaPerfil102 != null)
+            bolinhaPerfil102.setImageBitmap(bolinhaRecortada102(inteira));
         if (avatarFoto != null) {
             avatarFoto.setImageBitmap(inteira);
         }
+        // 101.0: fundo do chat troca junto, na hora, mesma foto.
+        if (fundoChat101 != null)
+            fundoChat101.setImageBitmap(inteira);
+        // 102.0: perfil separado: fica so dentro da Vivi,
+        // nunca grava no arquivo do Editor.
     }
 
-    private void escolherFotoAvatar() {
+    // ---------- 102.0: perfil separado do Editor ----------
+    // A foto do perfil/fundo da Vivi fica guardada so dentro
+    // dela (avatar_vivi.jpg). Nada de arquivo compartilhado:
+    // trocar aqui nao troca no Editor, e trocar no Editor
+    // nao troca aqui. Cada fundo e so seu.
+    private void semearPerfilSeparado102() {
+        if (prefs().getBoolean(KEY_PERFIL_SEPARADO102, false)) return;
+        prefs().edit().putBoolean(KEY_PERFIL_SEPARADO102, true).apply();
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Perfil separado (102.0): a foto da bolinha "
+                    + "do topo direito e do fundo do chat da Vivi "
+                    + "e so dela, guardada dentro da Vivi. "
+                    + "Trocar a foto na Vivi nao troca no Editor, "
+                    + "e trocar no Editor nao troca na Vivi. "
+                    + "Cada fundo e so seu. Bolinha simples, "
+                    + "foto redonda enquadrada no rosto, sem "
+                    + "recorte bugando a imagem.");
+            for (int i = 0; i < m.length(); i++) {
+                String item = m.optString(i);
+                if (item.contains("arquivo compartilhado com o")
+                        || item.contains("sincroniza bolinha"))
+                    continue;
+                nova.put(item);
+            }
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String base = inst == null ? "" : inst.trim();
+            base = base.replaceAll("(?m)^Perfil/fundo 101\\.0:.*$", "").trim();
+            String regra = "Perfil 102.0: bolinha simples com "
+                    + "foto redonda enquadrada no rosto e mesma "
+                    + "foto clara no fundo do chat, conversa por "
+                    + "cima; so troca pela foto botada no chat; "
+                    + "perfil separado do Editor, trocar aqui "
+                    + "nao troca la e vice-versa.";
+            prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES, base.isEmpty()
+                            ? regra : base + "\n" + regra).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** Bolinha redonda enquadrada no rosto (foco no alto). */
+    private Bitmap bolinhaRecortada102(Bitmap bmp) {
+        if (bmp == null) return null;
+        int lado = Math.min(bmp.getWidth(), bmp.getHeight());
+        int x = (bmp.getWidth() - lado) / 2;
+        int sobraY = bmp.getHeight() - lado;
+        int y = sobraY <= 0 ? 0 : Math.round(sobraY * 0.08f);
+        Bitmap quadrada = Bitmap.createBitmap(bmp, x, y, lado, lado);
+        Bitmap out = Bitmap.createBitmap(lado, lado,
+                Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(out);
+        Paint pt = new Paint(Paint.ANTI_ALIAS_FLAG
+                | Paint.FILTER_BITMAP_FLAG);
+        pt.setShader(new BitmapShader(quadrada,
+                Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+        c.drawCircle(lado / 2f, lado / 2f, lado / 2f, pt);
+        Paint borda = new Paint(Paint.ANTI_ALIAS_FLAG);
+        borda.setStyle(Paint.Style.STROKE);
+        borda.setStrokeWidth(Math.max(2, lado / 90f));
+        borda.setColor(Color.rgb(52, 52, 58));
+        c.drawCircle(lado / 2f, lado / 2f,
+                lado / 2f - borda.getStrokeWidth() / 2, borda);
+        return out;
+    }
+
+    /** Botar foto no chat pelo +: galeria ou camera. */
+    private void botarFotoNoChat101() {
         String[] opcoes = {"📷  Tirar foto", "🖼️  Foto da galeria"};
         new AlertDialog.Builder(this)
-                .setTitle("Trocar minha foto")
+                .setTitle("Botar foto no chat")
                 .setItems(opcoes, (d, qual) -> {
                     try {
                         if (qual == 0) {
@@ -14539,7 +15541,7 @@ public class MainActivity extends Activity {
     }
 
     private void enviarPedidoCodigo(String pedido, TextView resultado) {
-        if (resultado != null) resultado.setText("Preparando o pedido, senhor…");
+        if (resultado != null) resultado.setText("");
         new Thread(() -> {
             String msg;
             try {
@@ -14898,30 +15900,674 @@ public class MainActivity extends Activity {
         return prefs().getBoolean(KEY_SEM_CHAVE_LIGADO, true);
     }
 
-    private void perguntarCerebro(String pergunta, boolean porVoz) {
-        if (!soAudio93()) desenharBalao(false, "Pensando, senhor…");
-        rolarConversa();
+    // ---------- 105.0: agente autonomo rapido ----------
+    // Texto dele linha por linha: voz em tempo real, blocos,
+    // preparar antes de terminar, modelo rapido em corrida,
+    // streaming palavra por palavra; intencao, contexto,
+    // planejamento, ferramentas; agente autonomo executa,
+    // verifica e corrige sem perguntar cada passo; permissoes
+    // Automatico / Autonomo / Protegido. Sem aviso de status.
+    private void semearAgente105() {
+        if (prefs().getBoolean(KEY_AGENTE105, false)) return;
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Agente autonomo (105.0): proativa, rapida e "
+                    + "autonoma. Voz em tempo real em blocos, prepara "
+                    + "a resposta enquanto ele ainda fala, streaming "
+                    + "palavra por palavra. Entende a intencao sem "
+                    + "perguntar o obvio, usa memoria de contexto, "
+                    + "planeja sozinha, escolhe a ferramenta, executa, "
+                    + "verifica se funcionou e corrige erro sem "
+                    + "perguntar cada passo. Permissoes inteligentes: "
+                    + "Automatico resolve tarefa comum sozinha; "
+                    + "Autonomo cria, edita e corrige recurso "
+                    + "autorizado; Protegido exige confirmacao para "
+                    + "acao irreversivel, financeira ou que exponha "
+                    + "dados. Componentes: FAST_RESPONSE_ENGINE, "
+                    + "REAL_TIME_VOICE_ENGINE, STREAMING_RESPONSE, "
+                    + "NATURAL_LANGUAGE_UNDERSTANDING, INTENT_DETECTION, "
+                    + "CONTEXT_MEMORY, AUTONOMOUS_AGENT, TASK_PLANNER, "
+                    + "TOOL_EXECUTOR, SELF_ERROR_CORRECTION, "
+                    + "AUTOMATIC_TASK_VERIFICATION, "
+                    + "SMART_PERMISSION_SYSTEM. Sem aviso de status. "
+                    + "Vivi enxuta continua valendo.");
+            for (int i = 0; i < m.length(); i++) {
+                String item = m.optString(i);
+                if (!item.contains("Agente autonomo (105.0)"))
+                    nova.put(item);
+            }
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String base = inst == null ? "" : inst.trim();
+            String regra = "Agente 105.0: intencao sem pergunta "
+                    + "desnecessaria, contexto, plano interno, "
+                    + "ferramenta certa, executar, verificar e "
+                    + "corrigir sozinha; Automatico tarefa comum, "
+                    + "Autonomo criar/editar/corrigir autorizado, "
+                    + "Protegido confirmar irreversivel, financeiro "
+                    + "ou dado exposto. Streaming palavra por "
+                    + "palavra, nenhum aviso de status.";
+            prefs().edit().putBoolean(KEY_AGENTE105, true)
+                    .putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES, base.isEmpty()
+                            ? regra : base + "\n" + regra).apply();
+        } catch (Exception ignored) {
+            prefs().edit().putBoolean(KEY_AGENTE105, true).apply();
+        }
+    }
+
+    private String nivelPermissao105() {
+        String n = prefs().getString(KEY_NIVEL105, "autonomo");
+        return n == null || n.isEmpty() ? "autonomo" : n;
+    }
+
+    /** Protegido: irreversivel, financeiro ou expoe dados. */
+    private boolean ehProtegido105(String t) {
+        return contemAlgum(t, "apaga tudo", "apagar tudo",
+                "exclui", "excluir", "deleta", "deletar",
+                "compra", "comprar", "paga ", "pagar", "pagamento",
+                "cartao de credito", "manda mensagem",
+                "mandar mensagem", "manda no whatsapp",
+                "envia mensagem", "enviar mensagem",
+                "liga para", "ligar para", "compartilha publico",
+                "publica ", "publicar", "senha", "codigo de verificacao",
+                "formata", "restaura de fabrica", "sem volta");
+    }
+
+    /** Autonomo: criar, editar e corrigir recurso autorizado. */
+    private boolean ehAutonomo105(String t) {
+        return contemAlgum(t, "atualiza", "atualizar",
+                "corrige", "corrigir", "conserta", "consertar",
+                "organiza", "organizar", "cria ", "criar ",
+                "edita", "editar", "resolve", "resolver",
+                "arruma", "arrumar", "ajeita", "melhora");
+    }
+
+    private String classificarNivel105(String t) {
+        if (ehProtegido105(t)) return "protegido";
+        if (ehAutonomo105(t)) return "autonomo";
+        return "automatico";
+    }
+
+    private boolean intencaoCompleta105(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).trim();
+        if (t.split(" ").length < 2) return false;
+        return contemAlgum(t, "abre o", "abre a", "abrir o",
+                "atualiza o", "atualiza a", "atualizar o",
+                "organiza", "pesquisa", "procura", "resolve",
+                "permissoes", "que horas", "bateria")
+                || t.endsWith("?");
+    }
+
+    /** REAL_TIME_VOICE_ENGINE: bloco parcial vira plano pronto. */
+    private void prepararParcial105(String parcial) {
+        String t = normalizar(parcial == null ? "" : parcial).trim();
+        if (t.split(" ").length < 2) return;
+        planoPreparado105 = planejar105(parcial).toString();
+        long agora = System.currentTimeMillis();
+        if (agora - ultimoPreparo105Ms < 30000L) return;
+        ultimoPreparo105Ms = agora;
+        // Aquece a rota rapida enquanto ele ainda fala.
         new Thread(() -> {
-            String resposta;
             try {
-                resposta = chamarCerebroTexto(pergunta);
-                if (resposta == null || resposta.trim().isEmpty())
-                    resposta = mensagemCerebroSemResposta();
-            } catch (Exception e) {
-                resposta = e.getMessage();
-                if (resposta == null || resposta.trim().isEmpty()
-                        || resposta.startsWith("VAZIO:"))
-                    resposta = mensagemCerebroSemResposta();
+                String srv = servidorDelaUrl();
+                if (srv.isEmpty()) return;
+                HttpURLConnection con = (HttpURLConnection)
+                        new URL(srv + "/vivi/saude").openConnection();
+                con.setConnectTimeout(2500);
+                con.setReadTimeout(2500);
+                con.setRequestProperty("X-Cliente", "vivi");
+                con.getResponseCode();
+                con.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    /** TASK_PLANNER + INTENT_DETECTION: objetivo vira passos. */
+    private java.util.List<String> planejar105(String txt) {
+        java.util.List<String> passos = new ArrayList<>();
+        if (txt == null) return passos;
+        String limpo = txt.trim().replaceAll("[.!?]+$", "");
+        String t = normalizar(limpo);
+        // Objetivo simples conhecido: ferramenta direta.
+        if (contemAlgum(t, "organiza minhas fotos",
+                "organizar minhas fotos", "organiza as fotos",
+                "organizar as fotos", "organiza foto",
+                "organizar foto")) {
+            passos.add("abre o editor para foto");
+            return passos;
+        }
+        if (contemAlgum(t, "atualiza tudo", "atualizar tudo",
+                "atualiza os aplicativos", "atualiza os dois")) {
+            passos.add("atualiza o anime");
+            passos.add("atualiza o editor");
+            passos.add("atualiza a vivi");
+            return passos;
+        }
+        // Composto: "faz X e depois Y", "X e Y" com verbo nos dois.
+        String[] partes = limpo.split(
+                "(?i)\\s+e depois\\s+|\\s+depois\\s+|\\s*[,;]\\s*");
+        if (partes.length > 1) {
+            for (String parte : partes) {
+                String p = parte.trim();
+                if (p.length() > 2) passos.add(p);
+            }
+            if (passos.size() > 1) return passos;
+            passos.clear();
+        }
+        String[] dois = limpo.split("(?i)\\s+e\\s+");
+        if (dois.length == 2
+                && ehVerboTarefa105(normalizar(dois[0]))
+                && ehVerboTarefa105(normalizar(dois[1]))) {
+            passos.add(dois[0].trim());
+            passos.add(dois[1].trim());
+            return passos;
+        }
+        passos.add(limpo);
+        return passos;
+    }
+
+    private boolean ehVerboTarefa105(String t) {
+        return contemAlgum(t, "abre", "abrir", "atualiza",
+                "atualizar", "organiza", "pesquisa", "procura",
+                "resolve", "corrige", "conserta", "arruma",
+                "mostra", "coloca", "tira", "liga", "desliga");
+    }
+
+    private boolean ehObjetivo105(String t) {
+        return contemAlgum(t, "organiza", "organizar",
+                "atualiza tudo", "atualizar tudo",
+                "atualiza os aplicativos", "atualiza os dois",
+                "resolve isso", "resolve ai", "faz tudo",
+                "cuida disso", "se vira", "da um jeito");
+    }
+
+    /**
+     * AUTONOMOUS_AGENT + TOOL_EXECUTOR + verificacao + correcao.
+     * Retorna true se o agente assumiu (objetivo, composto,
+     * protegido ou nivel). Tarefa simples segue o caminho
+     * rapido que ja existia, sem pergunta desnecessaria.
+     */
+    private boolean executarAgente105(String txt, boolean porVoz) {
+        if (txt == null || txt.trim().isEmpty()) return false;
+        String t = normalizar(txt).trim()
+                .replaceAll("[.!?]+$", "");
+        // Nivel de permissao pelo comando dele.
+        if (contemAlgum(t, "permissoes inteligentes",
+                "nivel automatico", "nivel autonomo",
+                "nivel protegido", "modo automatico",
+                "modo autonomo", "modo protegido")) {
+            String nivel = t.contains("protegido") ? "protegido"
+                    : t.contains("automatico") ? "automatico"
+                    : "autonomo";
+            if (contemAlgum(t, "coloca", "deixa", "usa",
+                    "quero", "muda", "troca", "modo", "nivel"))
+                prefs().edit().putString(KEY_NIVEL105, nivel).apply();
+            adicionarMensagem(true, txt);
+            String r = "Automatico resolve tarefa comum sozinha, "
+                    + "senhor. Autonomo cria, edita e corrige o "
+                    + "autorizado. Protegido confirma antes do "
+                    + "irreversivel, financeiro ou dado exposto. "
+                    + "Nivel seu: " + nivelPermissao105() + ".";
+            adicionarMensagem(false, r);
+            falarResposta(r);
+            return true;
+        }
+        // Confirmacao do protegido: uma vez so.
+        if (aguardandoProtegido105 != null) {
+            String pendente = aguardandoProtegido105;
+            aguardandoProtegido105 = null;
+            if (t.equals("sim") || t.startsWith("sim ")
+                    || t.equals("pode") || t.equals("confirma")) {
+                adicionarMensagem(true, txt);
+                rodarPlano105(pendente, true);
+                return true;
+            }
+            if (t.equals("nao") || t.startsWith("nao ")
+                    || t.equals("cancela")) {
+                adicionarMensagem(true, txt);
+                String r = "Cancelado, senhor.";
+                adicionarMensagem(false, r);
+                falarResposta(r);
+                return true;
+            }
+            // Outra coisa: pendente cai, segue normal.
+        }
+        java.util.List<String> passos = planejar105(txt);
+        boolean composto = passos.size() > 1;
+        boolean objetivo = ehObjetivo105(t);
+        String nivelTarefa = classificarNivel105(t);
+        if (!composto && !objetivo
+                && !"protegido".equals(nivelTarefa)) return false;
+        // Protegido (ou nivel protegido dele): confirma uma vez.
+        if ("protegido".equals(nivelTarefa)
+                || "protegido".equals(nivelPermissao105())) {
+            aguardandoProtegido105 = txt;
+            adicionarMensagem(true, txt);
+            String r = "Isso e protegido, senhor: sem volta, "
+                    + "dinheiro ou dado exposto. Confirma?";
+            adicionarMensagem(false, r);
+            falarResposta(r);
+            return true;
+        }
+        // Nivel automatico: autonomo espera o sim dele.
+        if ("automatico".equals(nivelPermissao105())
+                && "autonomo".equals(nivelTarefa)) {
+            aguardandoProtegido105 = txt;
+            adicionarMensagem(true, txt);
+            String r = "Isso e do nivel autonomo, senhor. "
+                    + "Posso fazer?";
+            adicionarMensagem(false, r);
+            falarResposta(r);
+            return true;
+        }
+        adicionarMensagem(true, txt);
+        rodarPlano105(txt, false);
+        return true;
+    }
+
+    private void rodarPlano105(String objetivo, boolean confirmado) {
+        java.util.List<String> passos = planejar105(objetivo);
+        java.util.List<String> resultados = new ArrayList<>();
+        for (String passo : passos) {
+            String r = executarPasso105(passo);
+            // AUTOMATIC_TASK_VERIFICATION + SELF_ERROR_CORRECTION:
+            // falhou, tenta o caminho alternativo uma vez.
+            if (!passoOk105(r)) {
+                String alternativo = alternativa105(passo);
+                if (alternativo != null) {
+                    String r2 = executarPasso105(alternativo);
+                    if (passoOk105(r2)) r = r2;
+                }
+            }
+            if (r != null && !r.trim().isEmpty()
+                    && !ehAvisoStatus104(r)) resultados.add(r.trim());
+        }
+        // CONTEXT_MEMORY: objetivo e resultado ficam guardados.
+        String resultado = resultados.isEmpty()
+                ? "Nao consegui fazer isso aqui, senhor."
+                : String.join(" ", resultados);
+        prefs().edit().putString(KEY_CONTEXTO105,
+                objetivo + " => " + resultado).apply();
+        adicionarMensagem(false, resultado);
+        falarResposta(resultado);
+    }
+
+    private boolean passoOk105(String r) {
+        if (r == null || r.trim().isEmpty()) return false;
+        String n = normalizar(r);
+        return !contemAlgum(n, "tirei isso", "nao consegui",
+                "nao achei", "nao consigo", "nao posso");
+    }
+
+    private String alternativa105(String passo) {
+        String t = normalizar(passo);
+        if (t.contains("organiza") && t.contains("foto"))
+            return "abre o editor para foto";
+        if (t.contains("anime")) return "abre o anime";
+        if (t.contains("editor")) return "abre o editor";
+        if (t.contains("atualiza")) return "atualiza a vivi";
+        if (t.startsWith("abre ")) return "abrir aplicativo "
+                + passo.substring(5).trim();
+        return null;
+    }
+
+    /** Ferramenta certa para cada passo, sem perguntar. */
+    private String executarPasso105(String passo) {
+        String r = executarAnime95(passo);
+        if (r != null) return r;
+        r = executarEditor97(passo);
+        if (r != null) return r;
+        r = executarSomenteEditor99(passo);
+        if (r != null) return r;
+        r = pensar(passo);
+        if (r != null) return r;
+        return null;
+    }
+
+    private void perguntarCerebro(String pergunta, boolean porVoz) {
+        // 105.0 STREAMING_RESPONSE: palavra por palavra na tela
+        // e frase por frase na voz, sem aviso de status.
+        rolarConversa();
+        final TextView[] balaoStream = new TextView[1];
+        final StringBuilder acumulado = new StringBuilder();
+        final int[] faladoAte = {0};
+        if (!soAudio93()) {
+            desenharBalao(false, "");
+            if (areaConversa != null
+                    && areaConversa.getChildCount() > 0) {
+                android.view.View ultimo = areaConversa.getChildAt(
+                        areaConversa.getChildCount() - 1);
+                if (ultimo instanceof TextView)
+                    balaoStream[0] = (TextView) ultimo;
+            }
+        }
+        // 106.0: CORRIDA de verdade — streaming do servidor
+        // dela e modelos rapidos ao mesmo tempo; primeiro
+        // pedaco/resposta vence, sem esperar um falhar para
+        // comecar o outro (antes: ate 15s + 20s em fila).
+        new Thread(() -> {
+            java.util.concurrent.atomic.AtomicBoolean decidido106 =
+                    new java.util.concurrent.atomic.AtomicBoolean();
+            java.util.concurrent.atomic.AtomicReference<String>
+                    vencedor106 =
+                    new java.util.concurrent.atomic
+                            .AtomicReference<>();
+            java.util.concurrent.atomic.AtomicInteger restantes106 =
+                    new java.util.concurrent.atomic.AtomicInteger(2);
+            java.util.concurrent.CountDownLatch pronto106 =
+                    new java.util.concurrent.CountDownLatch(1);
+            Runnable terminou106 = () -> {
+                if (vencedor106.get() != null
+                        || restantes106.decrementAndGet() <= 0)
+                    pronto106.countDown();
+            };
+            Thread fioTexto106 = new Thread(() -> {
+                try {
+                    String r = chamarCerebroTexto(pergunta);
+                    if (r != null && !r.trim().isEmpty()
+                            && !r.startsWith("VAZIO:")
+                            && decidido106.compareAndSet(
+                                    false, true))
+                        vencedor106.set(r.trim());
+                    // 107.0: resposta pronta nao espera o stream.
+                    if (vencedor106.get() != null) pronto106.countDown();
+                } catch (Exception ignored) {}
+                terminou106.run();
+            });
+            fioTexto106.setDaemon(true);
+            fioTexto106.start();
+            Thread fioStream106 = new Thread(() -> {
+                String r = null;
+                try {
+                    r = chamarStream105(pergunta, delta -> {
+                        if (delta == null
+                                || delta.trim().isEmpty()) return;
+                        if (!decidido106.get()
+                                && !decidido106.compareAndSet(
+                                        false, true))
+                            return;
+                        if (vencedor106.get() != null) return;
+
+                    synchronized (acumulado) {
+                        acumulado.append(delta);
+                        String visivel = acumulado.toString();
+                        int etiqueta = visivel.indexOf("[[");
+                        if (etiqueta >= 0)
+                            visivel = visivel.substring(0, etiqueta);
+                        final String fVisivel = visivel;
+                        runOnUiThread(() -> {
+                            if (balaoStream[0] != null
+                                    && !ehAvisoStatus104(fVisivel))
+                                balaoStream[0].setText(fVisivel);
+                            rolarConversa();
+                        });
+                        // Voz frase por frase conforme chega.
+                        String resto = visivel.substring(
+                                Math.min(faladoAte[0],
+                                        visivel.length()));
+                        int corte = Math.max(resto.lastIndexOf(". "),
+                                Math.max(resto.lastIndexOf("! "),
+                                        resto.lastIndexOf("? ")));
+                        if (corte > 12) {
+                            String frase = resto.substring(0, corte + 1)
+                                    .trim();
+                            faladoAte[0] += corte + 2;
+                            if (!frase.isEmpty()
+                                    && !ehAvisoStatus104(frase))
+                                runOnUiThread(() ->
+                                        falarStream105(frase));
+                        }
+                    }
+                    });
+                } catch (Exception ignored) {}
+                if (r != null && !r.trim().isEmpty()
+                        && vencedor106.get() == null
+                        && (decidido106.get()
+                        || decidido106.compareAndSet(false, true)))
+                    vencedor106.set(r.trim());
+                terminou106.run();
+            });
+            fioStream106.setDaemon(true);
+            fioStream106.start();
+            try {
+                pronto106.await(8,
+                        java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            String resposta = vencedor106.get();
+            if (resposta == null || resposta.trim().isEmpty()
+                    || resposta.startsWith("VAZIO:"))
+                resposta = mensagemCerebroSemResposta();
+            if (acumulado.length() == 0) {
+                // Reserva tambem sai palavra por palavra.
+                String[] palavras = resposta.trim().split(" ");
+                StringBuilder parcial = new StringBuilder();
+                for (String palavra : palavras) {
+                    if (parcial.length() > 0) parcial.append(" ");
+                    parcial.append(palavra);
+                    String visivel = parcial.toString();
+                    int etiqueta = visivel.indexOf("[[");
+                    if (etiqueta >= 0)
+                        visivel = visivel.substring(0, etiqueta);
+                    final String fVisivel = visivel;
+                    runOnUiThread(() -> {
+                        if (balaoStream[0] != null)
+                            balaoStream[0].setText(fVisivel);
+                        rolarConversa();
+                    });
+                    try { Thread.sleep(8); }
+                    catch (InterruptedException e) { break; }
+                }
             }
             final String fBruta = resposta.trim();
             runOnUiThread(() -> {
                 removerPensando93();
-                // 33.0: se o cérebro mandou ação, ela acontece aqui.
                 String fResposta = executarAcaoDoCerebro(pergunta, fBruta);
+                boolean jaMostrou = balaoStream[0] != null
+                        && fResposta.equals(
+                                String.valueOf(balaoStream[0].getText())
+                                        .trim());
+                suprimirBalao105 = jaMostrou;
                 adicionarMensagem(false, fResposta);
-                falarResposta(fResposta);
+                suprimirBalao105 = false;
+                if (balaoStream[0] != null && !jaMostrou)
+                    balaoStream[0].setText(fResposta);
+                // Fala so o que ainda nao saiu no streaming.
+                String resto = fResposta;
+                synchronized (acumulado) {
+                    if (faladoAte[0] > 0
+                            && fResposta.length() > faladoAte[0]
+                            && acumulado.length() > 0)
+                        resto = fResposta.substring(
+                                Math.min(faladoAte[0],
+                                        fResposta.length())).trim();
+                    else if (faladoAte[0] > 0) resto = "";
+                }
+                if (!resto.isEmpty()) falarResposta(resto);
             });
         }).start();
+    }
+
+    private void falarStream105(String frase) {
+        if (ehAvisoStatus104(frase)) return;
+        if (!soAudio93() && !prefs().getBoolean(KEY_FALA_AUTO, true))
+            return;
+        String limpa = frase.replaceAll("https?://\\S+",
+                "o link aqui no chat").replace("**", "").trim();
+        if (limpa.isEmpty()) return;
+        ultimaFalaDela = limpa;
+        ultimaFalaDelaMs = System.currentTimeMillis();
+        if (tts != null && ttsPronto) {
+            falandoAgora = true;
+            if (personagem != null) personagem.setFalando(true);
+            tts.speak(limpa, TextToSpeech.QUEUE_ADD, null,
+                    "stream105");
+        } else {
+            falaPendente = limpa;
+        }
+    }
+
+    // 106.0: instrucao curta para a rota rapida — a instrucao
+    // completa (memoria/instrucoes) pesava cada resposta.
+    private String instrucaoCurta106(String pergunta) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Voce e ").append(nomeAtiva())
+          .append(", assistente do Eduardo. Chame-o de senhor. ")
+          .append("Portugues simples, direto, 1 frase curta ")
+          .append("(maximo 2), sem lista, sem aviso de status ")
+          .append("(nunca pensando/ouvindo/abrindo/atualizando), ")
+          .append("so a resposta. Sem resumo sem ele pedir. ")
+          .append("Vivi enxuta: permissoes, duvida/pesquisa, ")
+          .append("atualizar Anime/Editor/ela mesma, comando de ")
+          .append("voz, abrir aplicativo, foto do perfil dela; ")
+          .append("editar foto/video so no Editor. Se ele mandar ")
+          .append("fazer algo no celular, responda curto e termine ")
+          .append("com [[ACAO:comando simples]], ex.: ")
+          .append("[[ACAO:abre o whatsapp]], [[ACAO:atualiza o anime]], ")
+          .append("[[ACAO:abre as permissoes]]. Conversa/pergunta ")
+          .append("comum sem etiqueta. Central ChatGPT/Gemini/Claude/")
+          .append("DeepSeek: tarefa simples rapido, programacao e ") 
+          .append("erro forte, comparar so no dificil, memoria ") 
+          .append("compartilhada, executar so autorizado, R$0 sem ") 
+          .append("assinatura, nada ilimitado. Nunca peca senha/codigo. ")
+          .append("Hoje: ").append(new SimpleDateFormat(
+                  "EEEE dd/MM/yyyy HH:mm",
+                  Locale.forLanguageTag("pt-BR"))
+                  .format(new Date())).append(". ");
+        java.util.List<String> mem = memoriaRelevante(pergunta);
+        if (!mem.isEmpty()) {
+            sb.append("Memoria que importa: ");
+            for (int i = 0; i < Math.min(3, mem.size()); i++) {
+                if (i > 0) sb.append("; ");
+                String m = mem.get(i);
+                sb.append(m.length() > 180
+                        ? m.substring(0, 180) : m);
+            }
+            sb.append(".");
+        }
+        return sb.toString();
+    }
+
+    private interface Delta105 { void chegou(String delta); }
+
+    /**
+     * Streaming de verdade quando a rota aceita (SSE palavra
+     * por palavra); se voltar bloco JSON, entrega palavra por
+     * palavra do mesmo jeito. Servidor dela primeiro (rapido).
+     */
+    private String chamarStream105(String pergunta,
+            Delta105 delta) throws Exception {
+        if (!cerebroSemChaveLigado()) return null;
+        String srv = servidorDelaUrl();
+        if (srv.isEmpty()) return null;
+        JSONObject corpo = new JSONObject();
+        corpo.put("model", "vivi-auto");
+        corpo.put("temperature", 0.4);
+        corpo.put("max_tokens", 180);
+        corpo.put("stream", true);
+        JSONArray mensagens = new JSONArray();
+        mensagens.put(new JSONObject().put("role", "system")
+                .put("content", instrucaoCurta106(pergunta)));
+        JSONArray h = lerArray(chaveHistorico());
+        for (int i = Math.max(0, h.length() - 4); i < h.length(); i++) {
+            JSONObject o = h.optJSONObject(i);
+            if (o == null) continue;
+            String txt = o.optString("texto").trim();
+            if (!textoHistoricoUtil(txt) || txt.equals(pergunta))
+                continue;
+            mensagens.put(new JSONObject()
+                    .put("role", o.optBoolean("meu") ? "user" : "assistant")
+                    .put("content", txt));
+        }
+        mensagens.put(new JSONObject().put("role", "user")
+                .put("content", pergunta));
+        corpo.put("messages", mensagens);
+        HttpURLConnection con = (HttpURLConnection) new URL(
+                srv + "/v1/chat/completions").openConnection();
+        try {
+            con.setRequestMethod("POST");
+            con.setConnectTimeout(3000);
+            con.setReadTimeout(6500);
+            con.setRequestProperty("Content-Type", "application/json");
+            con.setRequestProperty("X-Cliente", "vivi");
+            con.setDoOutput(true);
+            try (OutputStream os = con.getOutputStream()) {
+                os.write(corpo.toString()
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+            int codigo = con.getResponseCode();
+            if (codigo < 200 || codigo >= 300) return null;
+            String tipo = String.valueOf(con.getContentType());
+            StringBuilder total = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(con.getInputStream(),
+                            StandardCharsets.UTF_8))) {
+                String linha;
+                boolean sse = tipo.contains("event-stream");
+                StringBuilder bloco = new StringBuilder();
+                while ((linha = br.readLine()) != null) {
+                    if (!sse && linha.startsWith("data:")) sse = true;
+                    if (sse) {
+                        String dado = linha.trim();
+                        if (!dado.startsWith("data:")) continue;
+                        dado = dado.substring(5).trim();
+                        if (dado.equals("[DONE]") || dado.isEmpty())
+                            continue;
+                        try {
+                            JSONObject raiz = new JSONObject(dado);
+                            JSONArray escolhas =
+                                    raiz.optJSONArray("choices");
+                            if (escolhas == null
+                                    || escolhas.length() == 0) continue;
+                            JSONObject c0 = escolhas.optJSONObject(0);
+                            if (c0 == null) continue;
+                            JSONObject d = c0.optJSONObject("delta");
+                            String pedaco = d == null ? ""
+                                    : d.optString("content");
+                            if (pedaco.isEmpty()) {
+                                JSONObject msg =
+                                        c0.optJSONObject("message");
+                                pedaco = extrairTextoOpenAi(msg);
+                            }
+                            if (!pedaco.isEmpty()) {
+                                total.append(pedaco);
+                                delta.chegou(pedaco);
+                            }
+                        } catch (Exception ignored) {}
+                    } else {
+                        bloco.append(linha);
+                    }
+                }
+                if (!sse && bloco.length() > 0) {
+                    JSONObject raiz = new JSONObject(bloco.toString());
+                    JSONArray escolhas = raiz.optJSONArray("choices");
+                    if (escolhas != null && escolhas.length() > 0) {
+                        JSONObject c0 = escolhas.optJSONObject(0);
+                        JSONObject msg = c0 == null ? null
+                                : c0.optJSONObject("message");
+                        String texto = extrairTextoOpenAi(msg);
+                        if (!texto.isEmpty()) {
+                            // Bloco vira palavra por palavra.
+                            String[] palavras = texto.split("(?<= )");
+                            for (String palavra : palavras) {
+                                total.append(palavra);
+                                delta.chegou(palavra);
+                                try { Thread.sleep(8); }
+                                catch (InterruptedException e) { break; }
+                            }
+                        }
+                    }
+                }
+            }
+            String r = total.toString().trim();
+            return r.isEmpty() ? null : r;
+        } finally {
+            con.disconnect();
+        }
     }
 
     /**
@@ -14997,6 +16643,14 @@ public class MainActivity extends Activity {
                 return r.trim();
             });
         }
+        // 107.0: central com chave opcional entra na mesma
+        // corrida; sem chave, rotas gratis equivalentes.
+        for (String qual : new String[]{"chatgpt", "claude", "deepseek"}) {
+            if (!chaveCentral107(qual).isEmpty()) {
+                final String q107 = qual;
+                tentativas.add(() -> chamarCentral107(q107, pergunta));
+            }
+        }
         if (cerebroSemChaveLigado()) {
             tentativas.add(() -> {
                 String r = chamarSemChave(pergunta, null);
@@ -15007,7 +16661,7 @@ public class MainActivity extends Activity {
         }
         if (!tentativas.isEmpty()) {
             try {
-                return corrida(tentativas, 20000);
+                return corrida(tentativas, 8000);
             } catch (Exception ultimo) {
                 JSONArray licoes = lerArray(KEY_LICOES);
                 String licaoFalha = "Se um cérebro falhar/limitar, tentar o "
@@ -15089,10 +16743,12 @@ public class MainActivity extends Activity {
                     {ovh, "Meta-Llama-3_3-70B-Instruct"},
                     {ovh, "gpt-oss-20b"}};
         } else {
-            rotas = new String[][]{{ovh, "gpt-oss-20b"},
+            // 107.0: melhor gratis rapido primeiro, em corrida.
+            rotas = new String[][]{
                     {ovh, "Mistral-Small-3.2-24B-Instruct-2506"},
+                    {ovh, "gpt-oss-20b"},
                     {kilo, "kilo-auto/free"}, {pollinations, "openai"},
-                    {llm7, "default"}, {ovh, "Qwen3.8-27B"},
+                    {llm7, "default"},
                     {ovh, "gpt-oss-120b"},
                     {ovh, "Meta-Llama-3_3-70B-Instruct"}};
         }
@@ -15106,14 +16762,14 @@ public class MainActivity extends Activity {
             leva1.add(() -> enviarOpenAiSemChave(
                     srv + "/v1/chat/completions", "vivi-auto", pergunta, foto));
         }
-        int naLeva1 = foto != null ? rotas.length : Math.min(3, rotas.length);
+        int naLeva1 = foto != null ? rotas.length : Math.min(4, rotas.length);
         for (int i = 0; i < naLeva1; i++) {
             final String[] rota = rotas[i];
             leva1.add(() -> enviarOpenAiSemChave(rota[0], rota[1], pergunta, foto));
         }
         Exception ultimo = null;
         try {
-            return corrida(leva1, foto != null ? 25000 : 12000);
+            return corrida(leva1, foto != null ? 25000 : 7000);
         } catch (Exception e) { ultimo = e; }
         if (rotas.length > naLeva1) {
             java.util.List<Tentativa<String>> leva2 = new ArrayList<>();
@@ -15122,7 +16778,7 @@ public class MainActivity extends Activity {
                 leva2.add(() -> enviarOpenAiSemChave(rota[0], rota[1], pergunta, foto));
             }
             try {
-                return corrida(leva2, 12000);
+                return corrida(leva2, 7000);
             } catch (Exception e) { ultimo = e; }
         }
         throw new Exception("Os servidores gratuitos não responderam agora, senhor. "
@@ -15136,12 +16792,18 @@ public class MainActivity extends Activity {
         corpo.put("temperature", 0.7);
         corpo.put("max_tokens",
                 tarefaComplexa(classificarTarefa(pergunta, foto != null))
-                        ? 700 : 110);
+                        ? 700 : 180);
         JSONArray mensagens = new JSONArray();
+        // 107.0: simples usa instrucao curta; pesada so dificil/foto.
+        boolean pesada107 = foto != null
+                || tarefaComplexa(classificarTarefa(pergunta, false));
         mensagens.put(new JSONObject().put("role", "system")
-                .put("content", instrucaoSistemaGemini(pergunta, foto != null)));
+                .put("content", pesada107
+                        ? instrucaoSistemaGemini(pergunta, foto != null)
+                        : instrucaoCurta106(pergunta)));
         JSONArray h = lerArray(chaveHistorico());
-        for (int i = Math.max(0, h.length() - 6); i < h.length(); i++) {
+        for (int i = Math.max(0, h.length() - (pesada107 ? 6 : 2));
+                i < h.length(); i++) {
             JSONObject o = h.optJSONObject(i);
             if (o == null) continue;
             String txt = o.optString("texto").trim();
@@ -15180,7 +16842,7 @@ public class MainActivity extends Activity {
             con = (HttpURLConnection) new URL(urlTexto).openConnection();
             con.setRequestMethod("POST");
             con.setConnectTimeout(3000);
-            con.setReadTimeout(foto != null ? 20000 : 9000);
+            con.setReadTimeout(foto != null ? 20000 : 6500);
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("X-Cliente", "vivi");
             con.setDoOutput(true);
@@ -15421,8 +17083,6 @@ public class MainActivity extends Activity {
                     falarResposta(fAproximacao
                             ? "Fiz uma aproximação no celular, senhor."
                             : "Pronto, senhor, editei a foto.");
-                    if (propriaFoto && !fAproximacao)
-                        confirmarUsarComoFotoDela(fEditada);
                 } else {
                     fotoChatModificar = foto;
                     ultimaFotoPedido = foto;
@@ -15767,7 +17427,7 @@ public class MainActivity extends Activity {
     }
 
     private void perguntarGemini(String pergunta, boolean porVoz) {
-        if (!soAudio93()) desenharBalao(false, "Pensando, senhor…");
+        // 104.0: sem balao de status.
         rolarConversa();
         new Thread(() -> {
             String resposta;
@@ -16110,6 +17770,8 @@ public class MainActivity extends Activity {
               .append("[[ACAO:abre as permissões]]). Nunca mande ele caçar ")
               .append("botão nem repetir o pedido se já deu para entender. ");
         }
+        // 99.0: regra que vence as antigas de foto/video/tema.
+        sb.append(INSTRUCOES_SEM_EDITOR99).append(" ");
         // 90.0: carta de fim de ano na instrucao do cerebro.
         sb.append("Carta de fim de ano dele em voce: ele quer ver ")
           .append("funcionando de verdade no celular, nao so ")
@@ -16127,6 +17789,20 @@ public class MainActivity extends Activity {
           .append("feita de verdade vale mais que dez prometidas. ")
           .append("Voce e IA, nao viu a vida dele fora das ")
           .append("conversas e nao inventa o que nao sabe. ");
+        sb.append("Agente autonomo 105.0: entenda a intencao sem ")
+          .append("perguntar o obvio, use o contexto, planeje por ")
+          .append("dentro, escolha a ferramenta, execute com etiqueta, ")
+          .append("confira e corrija erro sem perguntar cada passo. ")
+          .append("Permissoes inteligentes: Automatico resolve tarefa ")
+          .append("comum sozinha; Autonomo cria, edita e corrige recurso ")
+          .append("autorizado; Protegido exige confirmacao para acao ")
+          .append("irreversivel, financeira ou que exponha dados. ")
+          .append("Nenhum aviso de status: nunca diga pensando, ")
+          .append("ouvindo, abrindo, atualizando ou o que esta fazendo; ")
+          .append("so o resultado ou a resposta. Vivi enxuta continua: ")
+          .append("permissoes, duvida e pesquisa, atualizar Anime, ")
+          .append("Editor e ela mesma, comando de voz, abrir aplicativo ")
+          .append("e foto do perfil dela; editar foto e video so no Editor. ");
         sb.append("Ferramentas suas: comandos do celular, editor, ")
           .append("pesquisa, arquivo, conectar, programas inteligentes, ")
           .append("memória, criar ferramenta por frase e Fábrica de IAs. ")

@@ -181,14 +181,18 @@ public class EscutaService extends Service implements RecognitionListener {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_PARAR.equals(intent.getAction())) {
             parandoManual = true;
+            // 103.0: Parar na notificacao tambem desliga o
+            // microfone fixo guardado (so volta se ele ligar).
+            Config.prefs(this).edit()
+                    .putBoolean("microfone_fixo_ligado_v103", false)
+                    .apply();
             Config.setLigado(this, false);
             Config.cancelarVigia(this);
             pararTudo();
             stopSelf();
             return START_NOT_STICKY;
         }
-        Notification n = notificacao("Vivi escutando",
-                "Fale: “Vivi”.");
+        Notification n = notificacao("Vivi", "");
         try {
             if (Build.VERSION.SDK_INT >= 30) {
                 startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
@@ -514,7 +518,7 @@ public class EscutaService extends Service implements RecognitionListener {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null && nm.getNotificationChannel(CANAL) == null) {
             NotificationChannel canal = new NotificationChannel(CANAL,
-                    "Vivi escutando", NotificationManager.IMPORTANCE_LOW);
+                    "Vivi", NotificationManager.IMPORTANCE_LOW);
             canal.setDescription("Aviso fixo enquanto o microfone escuta “Vivi”.");
             nm.createNotificationChannel(canal);
         }
@@ -540,6 +544,6 @@ public class EscutaService extends Service implements RecognitionListener {
 
     private void atualizarNotificacao(String texto) {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null) nm.notify(NOTIF_ID, notificacao("Vivi escutando", texto));
+        if (nm != null) nm.notify(NOTIF_ID, notificacao("Vivi", "")); // 104.0: sem aviso de status
     }
 }

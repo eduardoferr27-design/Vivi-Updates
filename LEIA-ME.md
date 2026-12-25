@@ -1,3 +1,73 @@
+# Vivi — versão 107.0
+
+Auditoria após ele relatar mesmo jeito, demorando e falando coisa que não é para falar (2026-12-25). Causas: conversa simples caía no servidor; rota simples usava instrução pesada e histórico grande; corrida esperava o streaming terminar mesmo com resposta pronta; filtro de status só cortava começo da mensagem; pesquisa do servidor disparava com hoje/agora. Correção: respostas locais instantâneas ampliadas no celular sem servidor; servidor só difícil, instrução curta, histórico curto, menos tokens e tempos menores; melhor IA grátis rápida em corrida na primeira leva (Mistral Small, Qwen, gpt-oss, Kilo, Cloudflare 8b no servidor; Gemini dele se ligado); corte central de fala/resposta em 2 frases curtas tirando frase de status de qualquer lugar; silêncio total mantido. Servidor republicado. Não testado no celular dele.
+
+# Vivi — versão 106.0
+
+Microfone corrigido e resposta muito mais rápida (2026-12-25, ele relatou microfone não funcionando). **Diagnóstico:** na tela do chat o serviço de escuta também segurava o microfone (reconhecedor do chat voltava ocupado), o vigia do microfone matava a escuta ao detectar qualquer playback (bip do reconhecedor/notificação/voz dela) e erro do reconhecedor (ocupado/áudio/sem-match) encerrava a escuta em silêncio por segundos. **Correção:** na tela do chat com microfone fixo ligado quem ouve é só o chat (serviço parado em primeiro plano, assume fora da tela); playback comum não bloqueia mais, só chamada/conversa de verdade ou outra gravação; erro nunca encerra — reinicia no lugar em 180–450ms recriando o reconhecedor travado; volta a ouvir 600ms depois da resposta; silêncio para fechar a fala menor (800ms intenção completa, 1,8s comum). **Rapidez:** local primeiro continua (comando/saudação/hora/bateria no celular, sem servidor); conversa agora é corrida de verdade — streaming do servidor dela e modelos rápidos ao mesmo tempo, primeiro pedaço/resposta vence (antes era fila de até 15s + 20s); instrução curta na rota rápida em vez da instrução completa pesada, menos histórico/tokens, streaming imediato palavra por palavra e voz frase por frase. Sem aviso de status (silêncio da 104.0 mantido). Não testado no celular dele; servidor grátis pode limitar/demorar e a confirmação final de instalar continua dele.
+
+# Vivi — versão 105.0
+
+Texto dele linha por linha (2026-12-25): IA proativa, rápida e autônoma, sem esperar ele explicar tudo nem perguntas desnecessárias. **1. Respostas extremamente rápidas:** reconhecimento de voz em tempo real com parciais em blocos, plano preparado e rota aquecida enquanto ele ainda fala, intenção completa fecha a escuta mais cedo, modelo rápido em corrida e streaming palavra por palavra na tela com voz frase por frase conforme chega (SSE quando a rota aceita; bloco do servidor grátis também sai palavra por palavra). **2. Entender pergunta simples:** interpretação de intenção, memória de contexto guardada, planejamento automático e escolha de ferramenta — "quero organizar minhas fotos" abre o Editor direto, sem perguntar várias coisas. **3. Agente autônomo:** comando vira objetivo, ela decide, escolhe ferramenta, executa passo a passo (composto e "atualiza tudo" inclusos), verifica cada passo e corrige pelo caminho alternativo uma vez, entregando só o resultado, sem perguntar cada passo e sem aviso de status (silêncio da 104.0 mantido). **4. Permissões inteligentes:** Automático resolve tarefa comum sozinha; Autônomo cria, edita e corrige recurso autorizado; Protegido exige confirmação uma vez para irreversível, financeiro ou dado exposto; nível dele por comando ("modo automático/autônomo/protegido"). **5. Componentes:** FAST_RESPONSE_ENGINE, REAL_TIME_VOICE_ENGINE, STREAMING_RESPONSE, NATURAL_LANGUAGE_UNDERSTANDING, INTENT_DETECTION, CONTEXT_MEMORY, AUTONOMOUS_AGENT, TASK_PLANNER, TOOL_EXECUTOR, SELF_ERROR_CORRECTION, AUTOMATIC_TASK_VERIFICATION, SMART_PERMISSION_SYSTEM — no código, na memória/instruções semeadas uma vez (`agente_autonomo_v105`) e na instrução do cérebro. Vivi enxuta continua: permissões, dúvida/pesquisa, atualizar Anime/Editor/ela mesma, comando de voz, abrir aplicativo e foto do perfil dela; editar foto/vídeo só no Editor. Não testado no celular dele; instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 104.0
+
+Silêncio total de status, pedido dele em 2026-12-25: nenhum aviso falando o que ela está fazendo. Ligar/desligar o microfone (botão ou voz) não fala nem escreve "microfone ligado/desligado"; sem "Pensando", "Ouvindo", "Falando com o senhor", "Procurando/Baixando/Editando" nem aviso parecido no chat, na voz, em toast ou na notificação da escuta (fica só "Vivi", exigência do Android). Filtro central em `adicionarMensagem`/`falarResposta` (`ehAvisoStatus104`), botão só 🔴/🎤, memória/instruções semeadas uma vez (`silencio_status_v104`). Ela só faz em silêncio e responde o que ele perguntou; erro de verdade e progresso na tela de atualização que ele abrir continuam. Não testado no celular dele; instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 103.0
+
+Botão do microfone de volta como liga/desliga: tocar no 🎤 (ou no Falar/Ouvindo) ativa e fica ativado até ele desativar de novo no botão ou falando "desliga o microfone" — estado guardado neste celular, fechar e abrir volta do jeito que ele deixou. Conectado ao sistema de comando de voz: na tela do chat ouve comando contínuo, um depois do outro, pausando enquanto ela fala ou outro áudio toca e voltando sozinho (silêncio, erro e outro áudio não desligam); fora da tela, o serviço de escuta assume (fale "Vivi" + comando), e o Parar da notificação também desliga o estado guardado. Botão fica 🔴 vermelho quando ligado. Memória/instruções semeadas uma vez (`microfone_fixo_semeado_v103`), estado inicial igual à escuta que já valia. Não testado no celular dele; o Android pode pausar o microfone com outro áudio/chamada e a confirmação final de instalar continua dele.
+
+# Vivi — versão 102.0
+
+Bolinha do topo direito corrigida (print dele 2026-12-25 18:04, imagem bugando no canto): bolinha simples com a foto redonda enquadrada no rosto (foco no alto, sem recorte de personagem comendo a imagem). **Perfis separados:** trocar a foto do perfil/fundo na Vivi não troca no Editor, e trocar no Editor não troca na Vivi; cada fundo é só seu. Fim do arquivo compartilhado `Pictures/ViviEditor/perfil.jpg`: a foto da Vivi fica guardada só dentro dela (`avatar_vivi.jpg`), sem ler nem gravar o arquivo do Editor ao abrir/voltar/trocar. Memória/instruções semeadas uma vez (`perfil_separado_v102`), apagando a regra de sincronização da 101.0. Não testado no celular dele.
+
+# Vivi — versão 101.0
+
+Bolinha com a foto dela no topo direito garantida (já existia desde a 98.0) e a **mesma foto bem clara e visível no fundo do chat** (sem apagar, sem escurecer, sem transparência, preenchendo a tela), com a conversa, o topo e a caixa por cima. **Trocar foto do perfil/fundo só pela foto que ele botar no chat** (pelo + "Botar foto no chat" ou compartilhando a foto para ela): a foto aparece no chat e vira perfil + fundo na hora, sem confirmação. **Sistema antigo de trocar foto tirado**: sem item no menu, sem trocar tocando na bolinha/perfil, sem botão pill de trocar foto, sem seletor de perfil, sem comando de trocar foto/última foto da galeria/sem foto/volta original abrindo troca (ela explica que é só botar a foto no chat). Foto botada no chat grava no arquivo compartilhado **`Pictures/ViviEditor/perfil.jpg`** via MediaStore, acessível ao aplicativo Editor; ao abrir/voltar para a Vivi ela lê desse arquivo e sincroniza bolinha e fundo (se o Editor trocou lá, acompanha; se o arquivo ainda não existe, grava nele a foto atual; arquivo criado pelo Editor pode pedir um toque de Permitir do Android para gravar por cima). Memória/instruções semeadas uma vez (`perfil_fundo_v101`). Não testado no celular dele; instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 100.0
+
+Pesquisa automática na internet no servidor dela (DuckDuckGo + Wikipédia PT) quando a pergunta pede informação atual/fato, sem ele pedir pesquisa; resposta curta 1-2 frases, sem enxurrada no chat; se IA limitar, responde do achado. Enxuta mantida. Servidor republicado e testado. Não testado no celular dele.
+
+# Vivi — versão 99.0
+
+**Novidade da 99.0 — sem modificar foto/vídeo nem tema nela:**
+pedido dele de 2026-12-25: tirar da Vivi tudo de modificar
+foto, colocar vídeo e mexer no tema visual dela, deixando isso
+só no aplicativo Editor conectado nela. Agora pedido de criar
+ou editar imagem/vídeo abre o Editor conectado (abre o Editor,
+edita foto no Editor, edita vídeo no Editor, atualiza o
+Editor); foto compartilhada para ela só vira foto do perfil
+dela ou abre o Editor; o + só tem trocar foto do perfil, abrir
+o Editor e mandar áudio; botões da tela inicial viraram Abrir
+o Editor e Trocar foto do perfil; Opções sem editor interno e
+sem Aparência. Tema/cor antigos limpos e visual preto fixo.
+A única coisa de foto que a Vivi faz é trocar a foto do perfil
+dela. Chat, voz, ligação, comandos, Anime e Editor conectado
+continuam. Memória/instruções semeadas uma vez
+(`sem_editor_tema_v99`), apagando regra antiga de modificador
+de foto/vídeo e tema. Não testado no celular dele; instalar
+continua pedindo a confirmação final do Android.
+**Vivi enxuta na mesma 99.0:** ela só faz permissões,
+pesquisar/responder dúvida, atualizar o Anime, o Editor e ela
+mesma, comando de voz, abrir aplicativo e trocar a foto do
+perfil dela. Saíram da tela e dos comandos: ligação ao vivo
+(Falar virou comando de voz no microfone), Criar Aplicativo
+(virou Atualizar aplicativos), ajudante, comandos, Meus
+aplicativos, voz dela, Conectar, cérebro/Gemini nas Opções,
+Fábrica de IAs, ferramentas, conversa contínua, conta/PIN,
+privacidade, propostas, pedir mudança de código, ouvir
+resposta, limpar conversa, memória/instruções nas Opções,
+ativo direto nas Opções, bateria solta (fica em Permissões),
+Android de verdade e avisos. Telas antigas voltam para o chat
+(permissões/atualização continuam), pedido de ação fora da
+lista é recusado curto, cérebro não manda mais pedido de
+código, sincronização de código não roda ao abrir e Anime
+nela é só abrir/atualizar. Código antigo inativo continua no
+aplicativo para não quebrar o que ficou; o que vale é a tela
+e o comando.
+
 # Vivi — versão 98.0
 
 **Novidade da 98.0 — visual novo igual ao print dele:** pedido

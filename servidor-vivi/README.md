@@ -33,3 +33,8 @@ conexão Cloudflare; teste real respondeu cota grátis diária de
 10.000 neurônios esgotada naquele dia (a conversa da Vivi
 também usa a mesma cota) — volta no dia seguinte. GET / e
 /v1/chat/completions preservados.
+
+Separado em 2026-12-25: código novo em ~/workspace/servidor-eduardo/
+(vivi.js, editor.js, anime.js, comum.js, worker.js), publicado no
+mesmo endereço com rotas antigas mantidas. Cota Workers AI continua
+compartilhada da conta; Vivi tenta externas primeiro, Anime não gasta.
