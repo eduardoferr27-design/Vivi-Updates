@@ -189,7 +189,7 @@ public class MainActivity extends Activity {
         "Voz parecida com a da Android no que o celular permite: feminina brasileira, um pouco mais grave, quente e clara; não é a mesma voz dela.",
         "Geral pronta: conversar, executar comando, conectar nas coisas (não só abrir), editor de foto/vídeo pelo pedido curto, memória, aparência/cores que ele mesmo mexe e a personagem da foto dele, só cabeça/boca ao falar, na bolinha com o chat atrás.",
         "Confirmar antes de aplicar mudança de foto, aparência ou código, e antes de apagar, ligar, mandar mensagem ou comprar; no resto, fazer direto sem papo de regra desnecessário.",
-        "Atualização aparece ao abrir: ela confere toda vez que abre/volta, sem espaçamento escondendo versão nova, e o botão Atualizar fica visível no chat."
+        "Atualização aparece ao abrir: ela confere toda vez que abre/volta, sem espaçamento escondendo versão nova, e atualizar fica automático e pelo ⋮."
     };
     private static final String INSTRUCOES_JEITO_ANDROID =
         "Jeito igual ao da Android: senhor, 'À disposição, senhor' quando "
@@ -533,6 +533,20 @@ public class MainActivity extends Activity {
         + "sozinha. Permissão não autoriza agir sozinha: ligar, "
         + "mandar SMS/mensagem, comprar, apagar e conta/senha "
         + "confirme com ele antes. Nunca peça senha/código/chave.";
+    // 80.0: chat sem fileira de botoes (pedido dele no print) e
+    // montador que nao culpa segredo sem motivo.
+    private static final String KEY_CHAT80 = "chat_sem_botoes_v80";
+    private static final String[] MEMORIA_CHAT80 = {
+        "Chat limpo, sem fileira de botões: ele pediu para tirar os botões Atualizar/Opções/Ligação/Resumo do chat. Fica só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos ⋮ no canto. Atualizar continua automático ao abrir/voltar e pelo ⋮; ligação pelo ⋮ e por voz. Não voltar com a fileira de botões sem ele pedir.",
+        "Falha de montagem: a mensagem antiga mandava conferir segredos sem motivo. A causa conferida dos pedidos de tirar os botões foi a edição do servidor grátis não casar o trecho exato do código, nem na correção — não foi segredo. O montador agora tenta as rotas grátis até uma edição aplicar e casa trecho com folga de espaços; se falhar, o motivo real vai no registro, sem culpar segredo genérico."
+    };
+    private static final String INSTRUCOES_CHAT80 =
+        "Chat sem fileira de botões: não ofereça voltar com "
+        + "Atualizar/Opções/Ligação/Resumo no chat sem ele pedir; "
+        + "atualização é automática e pelo ⋮, ligação pelo ⋮ e "
+        + "por voz. Falha de montagem: nunca mande conferir "
+        + "segredo sem evidência; diga o motivo real ou que o "
+        + "registro ficou para a Android conferir.";
     // Fábrica de IAs / ferramentas / conta local (9.0) — tudo só neste celular.
     private static final String KEY_ASSISTENTES = "fabrica_assistentes_v9";
     private static final String KEY_ASSISTENTE_ATIVA = "fabrica_ativa_v9";
@@ -813,6 +827,7 @@ public class MainActivity extends Activity {
         semearAuto77();
         semearAuto78();
         semearPermissoes79();
+        semearChat80();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -1380,52 +1395,12 @@ public class MainActivity extends Activity {
         areaAnexo = new LinearLayout(this);
         areaAnexo.setOrientation(LinearLayout.VERTICAL);
         raiz.addView(areaAnexo);
-        // 41.0: atalhos rápidos igual à Android aqui — um toque e ela faz.
-        HorizontalScrollView rolagemAtalhos = new HorizontalScrollView(this);
-        rolagemAtalhos.setHorizontalScrollBarEnabled(false);
-        LinearLayout atalhos = new LinearLayout(this);
-        atalhos.setOrientation(LinearLayout.HORIZONTAL);
-        atalhos.setPadding(dp(2), dp(2), dp(2), dp(6));
-        // 54.0: botão manual de atualizar visível no chat, primeiro da
-        // fileira — sem precisar caçar nas Opções.
-        chipAtualizarChat = botaoPequeno(rotuloChipAtualizar());
-        chipAtualizarChat.setTextSize(12);
-        chipAtualizarChat.setPadding(dp(14), 0, dp(14), 0);
-        LinearLayout.LayoutParams chipAtualizarParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
-        chipAtualizarParams.setMargins(dp(3), 0, dp(3), 0);
-        chipAtualizarChat.setLayoutParams(chipAtualizarParams);
-        chipAtualizarChat.setOnClickListener(v -> {
-            mostrarTela("atualizacao");
-            verificarAtualizacao(true);
-        });
-        atalhos.addView(chipAtualizarChat);
-        String[][] atalhosRapidos = {
-                {"⋮ Opções", "Abre os três pontinhos"},
-                {"📞 Ligação", "Modo ligação"},
-                {"☀️ Resumo do dia", "Resumo do dia"},
-                {"🔔 O que chegou?", "O que chegou nas notificações?"},
-                {"✨ Editor", "Abre o editor geral"},
-                {"🖼️ Edita uma foto", "Edita uma foto"},
-                {"🎞️ Edita um vídeo", "Edita um vídeo"},
-                {"🔌 Conectar", "Abre as conexões"},
-                {"⚡ O que sabe fazer", "Abre os comandos"},
-                {"✨ Novidades", "O que tem de novo?"},
-        };
-        for (String[] a : atalhosRapidos) {
-            final String comandoAtalho = a[1];
-            Button chip = botaoPequeno(a[0]);
-            chip.setTextSize(12);
-            chip.setPadding(dp(14), 0, dp(14), 0);
-            LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, dp(42));
-            chipParams.setMargins(dp(3), 0, dp(3), 0);
-            chip.setLayoutParams(chipParams);
-            chip.setOnClickListener(v -> responder(comandoAtalho, false));
-            atalhos.addView(chip);
-        }
-        rolagemAtalhos.addView(atalhos);
-        raiz.addView(rolagemAtalhos);
+        // 80.0: sem fileira de botões no chat, a pedido dele
+        // (print de 2026-12-25). Chat limpo: só conversa e a
+        // barra de escrever (+, microfone, enviar). Atualizar
+        // continua automático ao abrir/voltar e pelo ⋮;
+        // ligação pelo ⋮ e por voz.
+        chipAtualizarChat = null;
         desenharAnexoPendente();
         LinearLayout linhaEntrada = new LinearLayout(this);
         linhaEntrada.setOrientation(LinearLayout.HORIZONTAL);
@@ -5468,7 +5443,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — toque em Ligação no chat e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e o botão Atualizar fica visível no chat. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -10304,6 +10279,31 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         prefs().edit().putBoolean(KEY_PERMISSOES79, true).apply();
     }
 
+    /** 80.0: chat sem botoes + motivo real, uma vez. */
+    private void semearChat80() {
+        if (prefs().getBoolean(KEY_CHAT80, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_CHAT80) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        if (inst == null || inst.trim().isEmpty()) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    INSTRUCOES_CHAT80).apply();
+        } else if (!inst.contains("Chat sem fileira de botões")) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    inst.trim() + "\n" + INSTRUCOES_CHAT80).apply();
+        }
+        prefs().edit().putBoolean(KEY_CHAT80, true).apply();
+    }
+
     private String servidorDelaUrl() {
         String u = prefs().getString(KEY_SERVIDOR_URL, "");
         if (u != null) {
@@ -10457,6 +10457,20 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                                 : botTexto.trim();
                         if (motivo.length() > 220)
                             motivo = motivo.substring(0, 220);
+                        // 80.0: o comentário antigo do sistema
+                        // mandava conferir segredos sem evidência
+                        // (causa real conferida: a edição não
+                        // casou o trecho exato). Não repetir isso
+                        // para ele nem no pedido de correção.
+                        if (normalizar(motivo).contains(
+                                "confira os segredos")) {
+                            motivo = "o sistema que monta a versão "
+                                    + "nova falhou sem dizer o motivo "
+                                    + "exato no comentário; o registro "
+                                    + "ficou para a Android conferir, "
+                                    + "sem mandar o senhor mexer em "
+                                    + "segredo sem evidência";
+                        }
                         // 78.0, ordem dele: primeiro ela tenta se
                         // corrigir/autoatualizar sozinha UMA vez
                         // (pedido de correção, não duplicado);

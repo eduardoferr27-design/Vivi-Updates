@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""78.0: montador da autoatualização da Vivi.
+"""80.0: montador da autoatualização da Vivi.
 
 Causa conferida em 2026-12-25 (pedidos #14/#15): o repositório
 continuava com código 20.0 e montador antigo, que só chamava modelos
@@ -11,6 +11,13 @@ falhava em segundos. Este montador:
   com modelos válidos;
 - se o diff não aplicar, pede uma correção do diff ao mesmo tipo de
   servidor (segunda chance) antes de desistir;
+- 80.0: causa conferida dos pedidos #16/#17 (tirar os botões do
+  chat): a edição do primeiro servidor grátis não casou o trecho
+  exato, nem corrigida — não foi segredo (nem chegou na assinatura).
+  Agora tenta TODAS as rotas grátis até uma edição aplicar (não só
+  a primeira que responde), casa trecho com folga de espaços/
+  indentação quando for único, e o motivo real sai no registro
+  (::error::), sem culpar segredo genérico;
 - sobe a versão em Config.java, build.sh e ola-android-version.json.
 Nenhum segredo é impresso.
 """
@@ -121,8 +128,14 @@ ROTAS = (
     ("https://api.llm7.io/v1/chat/completions", "default"),
 )
 
-def pedir_modelo(prompt):
-    """Devolve texto do primeiro servidor grátis que responder."""
+def candidatos(prompt):
+    """80.0: entrega o texto de CADA rota que responder, na ordem.
+
+    Antes devolvia só a primeira resposta; se a edição dela não
+    casasse o trecho exato, a correção ia para a mesma rota e
+    falhava igual (#16/#17). Agora quem chama tenta aplicar cada
+    candidato até um funcionar.
+    """
     ultimo = None
     for url, modelo in ROTAS:
         prompt_rota = prompt
@@ -150,7 +163,7 @@ def pedir_modelo(prompt):
             texto = (dados["choices"][0]["message"].get("content") or "")
             if texto and ("procurar" in texto or "+++" in texto):
                 print(f"Diff recebido de {modelo}.")
-                return texto
+                yield texto
             ultimo = f"{modelo}: resposta sem diff"
             print(ultimo)
         except Exception as e:
@@ -180,14 +193,13 @@ def pedir_modelo(prompt):
                 texto = dados["candidates"][0]["content"]["parts"][0]["text"]
                 if texto and ("procurar" in texto or "+++" in texto):
                     print(f"Diff recebido de {modelo}.")
-                    return texto
+                    yield texto
                 ultimo = f"{modelo}: resposta sem diff"
                 print(ultimo)
             except Exception as e:
                 ultimo = f"{modelo}: {e}"
                 print(ultimo)
-    print(f"Nenhum servidor devolveu diff: {ultimo}")
-    return None
+    print(f"Rotas esgotadas neste pedido: {ultimo}")
 
 def tentar_aplicar_edits(texto):
     """Aplica edits procurar/substituir conferindo o trecho exato."""
@@ -215,11 +227,31 @@ def tentar_aplicar_edits(texto):
         if not os.path.exists(arq):
             return False, f"arquivo não existe: {arq}"
         conteudo = open(arq, encoding="utf-8").read()
-        if conteudo.count(procurar) != 1:
+        if conteudo.count(procurar) == 1:
+            planos.append((arq, conteudo.replace(procurar, substituir, 1)))
+            continue
+        # 80.0: folga de espaços/indentação — casa a sequência de
+        # linhas ignorando espaço no começo/fim de cada linha, se
+        # for única. Foi isso que derrubou #16/#17.
+        alvo = [l.strip() for l in procurar.strip("\n").splitlines()]
+        linhas = conteudo.splitlines(keepends=True)
+        achados = []
+        if alvo and all(alvo):
+            for i in range(len(linhas) - len(alvo) + 1):
+                if [l.strip() for l in linhas[i:i + len(alvo)]] == alvo:
+                    achados.append(i)
+        if len(achados) != 1:
             return False, (f"trecho 'procurar' aparece "
-                           f"{conteudo.count(procurar)} vez(es) em {arq}; "
-                           "precisa ser exato e único")
-        planos.append((arq, conteudo.replace(procurar, substituir, 1)))
+                           f"{conteudo.count(procurar)} vez(es) exato e "
+                           f"{len(achados)} com folga de espaços em {arq}; "
+                           "precisa ser único")
+        i = achados[0]
+        indent = linhas[i][:len(linhas[i]) - len(linhas[i].lstrip())]
+        novas = []
+        for l in substituir.strip("\n").splitlines():
+            novas.append((indent + l.strip() if l.strip() else "") + "\n")
+        planos.append((arq, "".join(linhas[:i] + novas
+                                    + linhas[i + len(alvo):])))
     for arq, novo_conteudo in planos:
         open(arq, "w", encoding="utf-8").write(novo_conteudo)
     return True, ""
@@ -248,12 +280,15 @@ def tentar_aplicar(texto):
         erro = (r.stderr or r.stdout or "")[:800]
     return False, erro
 
-texto = pedir_modelo(PROMPT_BASE)
-if not texto:
-    sys.exit(3)
-ok, erro = tentar_aplicar(texto)
-if not ok:
-    print("Edição não aplicou; pedindo correção uma vez.")
+ok, erro, texto = False, "nenhum servidor devolveu diff", None
+for candidato in candidatos(PROMPT_BASE):
+    texto = candidato
+    ok, erro = tentar_aplicar(candidato)
+    if ok:
+        break
+    print(f"Edição não aplicou ({erro}); tentando próxima rota.")
+if not ok and texto:
+    print("Pedindo correção uma vez, em todas as rotas.")
     correcao = (
         PROMPT_BASE
         + "\n\nA tentativa anterior NÃO aplicou. Erro:\n" + erro
@@ -261,11 +296,16 @@ if not ok:
         + "\n\nDevolva o JSON corrigido: 'procurar' copiado "
           "caractere por caractere de um trecho único do código "
           "acima. Somente o JSON.")
-    texto2 = pedir_modelo(correcao)
-    if texto2:
-        ok, erro = tentar_aplicar(texto2)
+    for candidato in candidatos(correcao):
+        ok, erro = tentar_aplicar(candidato)
+        if ok:
+            break
+        print(f"Correção não aplicou ({erro}); próxima rota.")
 if not ok:
-    print(f"A edição não aplicou nem corrigida: {erro}")
+    # Motivo real no registro, sem culpar segredo genérico: a
+    # assinatura nem foi alcançada quando a edição não aplica.
+    print(f"::error::Montagem falhou: {erro}")
+    print(f"A edição não aplicou em nenhuma rota: {erro}")
     sys.exit(4)
 
 # Sobe a versão em todos os lugares (Config.java é a fonte).

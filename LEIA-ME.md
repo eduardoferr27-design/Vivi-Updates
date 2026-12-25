@@ -1,4 +1,29 @@
-# Vivi — versão 79.0
+# Vivi — versão 80.0
+
+**Novidade da 80.0 — chat sem fileira de botões + montador sem
+culpar segredo:** Eduardo pediu à Vivi para tirar a fileira de
+botões/chips do chat (Atualizar, Opções, Ligação, Resumo etc.) e
+ela não conseguiu montar (print de 2026-12-25 às 12:46). Feito
+direto: chat limpo, só conversa e barra de escrever com +,
+microfone e enviar, três pontinhos ⋮ no canto; atualizar continua
+automático ao abrir/voltar e pelo ⋮, ligação pelo ⋮ e por voz.
+Causa real da falha, conferida e reproduzida: sincronização
+funcionou (código 79.0 no Vivi-Updates, commit das 15:43 UTC) e o
+workflow chamou `scripts/aplicar_mudanca.py`; a edição do primeiro
+servidor grátis não casou o trecho exato do código, nem na
+correção automática — não foi segredo, nem chegou na assinatura.
+A mensagem genérica "confira os segredos" vinha fixa do workflow
+antigo. Correções: montador tenta **todas** as rotas grátis até
+uma edição aplicar (não só a primeira que responde), casa trecho
+com folga de espaços/indentação quando único, Gemini só se o
+segredo existir, e o motivo real sai no registro (`::error::`);
+no aplicativo, comentário genérico de segredo não é mais repetido
+para ele nem no pedido de correção. Memória/instruções semeadas
+uma vez (`chat_sem_botoes_v80`), sem apagar o dele. Preservado:
+permissões iguais às da Android (79.0), autoatualização sem
+workflow nos assets e erro → tenta se corrigir uma vez → passa
+para a Android via issue "[Vivi bug para Android]" (78.0).
+
 
 **Novidade da 79.0 — permissões iguais às da Android, automático:**
 Eduardo pediu a Vivi do mesmo jeito nas permissões que liberou
