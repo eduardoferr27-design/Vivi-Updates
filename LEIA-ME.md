@@ -1,3 +1,98 @@
+# Vivi — versão 89.0
+
+**Novidade da 89.0 — memória da Android na cabeça dela:**
+pedido dele de 2026-12-25 às 13:37: pegar toda a memória e
+o entendimento que a Android já tem de como ele quer as
+coisas e jogar na cabeça da Vivi, para ela entender e ficar
+inteligente do jeito dele. Semeadas uma vez, organizadas e
+recuperáveis por busca na memória e nas instruções dela
+(`memoria_android_v89`), sem apagar o que ele já guardou e
+substituindo regra vencida (renovação meia-noite, aviso de
+tempo, responder antes de executar): quem ele é e chamar de
+senhor com "À disposição, senhor"; jeito direta, calma,
+breve, um pouquinho mais fria sem grosseria; português
+simples, um passo de cada vez; entender frase curta,
+cortada, repetida ou transcrita errado e as transcrições
+conhecidas; última escolha vence; acreditar no que ele vê
+na tela e na internet dele; só fazer e só mandar mensagem
+quando ele mandar; sem tempo, usos ou renovação e sem
+reiniciar sem ele mandar; tudo de graça, não pagar nada,
+sem prometer infinito; rápido em tudo; usar só a Vivi,
+Android só para coisa séria ou bug que ela não resolver,
+erro tenta se corrigir e passa para a Android rápido em
+segundo plano; tema escuro/preto porque branco machuca a
+vista, letras menores, chat limpo sem botões e sem
+"Conectada" embaixo do nome; editar foto/vídeo direto no
+chat sem menu, foto ativa, preservar o resto e mudar só o
+pedido, confirmar lado esquerdo/direito; última foto no
+perfil local; apagar conversa local sem servidor; brilho e
+abrir aplicativos; permissões iguais no que o Android
+permite, acessibilidade ajudar na tela já ativada; servidor
+dela e empresas grátis por trás, sem prometer infinito nem
+privacidade total; montador melhor e mudança simples na
+hora local; projetos dele (Vivi, Wi-Fi só rede de casa, IP
+só Wi-Fi sem dados móveis, FiveM/Discord, Os Crias),
+interesses (anime dublado grátis, GTA RP, VRChat, Resident
+Evil, Homem de Ferro/Sexta-Feira, edição realista), quarto
+longe do roteador e internet fraca, Galaxy A14, palavra de
+ativação e botão na tela sem prometer bolso bloqueado,
+querer mulher fiel e direta para casar apoiando a busca
+real sem pressão, Facebook novo só esse e Instagram
+suspenso esperando a Meta sem prometer, nunca apagar
+Gmail/Google dele, não reativar resposta automática nem
+alertas de notificação sem pedido novo. Fora por segurança:
+senha, código, chave, token, link de download de
+informações, e-mail dele e detalhe íntimo de outra pessoa;
+nada de nudez/tirar roupa nem contorno de regra. A memória
+é usada de verdade: recuperação por relevância antes de
+responder (reforço dos itens centrais), instrução do
+cérebro com esse entendimento e resposta curta e correta a
+"o que você sabe de mim" e "o que você aprendeu", com as
+lições guardadas. Preservado: 88 apagar conversa local, 87
+entender rápido, 86 correção/sem "sem internet" falso, 85
+perfil/editor, 84 sem tempo/renovação/só quando mandar, 83
+editar sem menu, 82 montador, 81 sem Conectada, 80 sem
+botões, 79 permissões, 78 alerta em segundo plano. Não
+testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
+# Vivi — versão 88.0
+
+**Novidade da 88.0 — apagar conversa e "sem servidor" são
+locais, na hora:** print dele de 2026-12-25 às 13:34. Ele pediu
+"apague a nossa conversa aqui no chat" e ela tratou como
+atualização de código, repetindo "Aprovado na hora... fico
+conferindo rápido, aviso aqui quando ficar pronta e baixo
+sozinha" duas vezes; ele pediu "faça isso sem precisar do
+servidor" e ela repetiu a mesma aprovação três vezes. Ele:
+"parece que toda vez que eu uso ela fica mais burra."
+Causa: "apague/nossa conversa" não casava as exclusões do
+extrator de código ("apaga a conversa"), o pedido caía no
+cérebro/ação de código, e a aprovação saía duplicada (retorno
+imediato + sucesso assíncrono "Aprovado e enviado").
+Correção: (1) "apaga/limpa nossa conversa/chat/histórico aqui"
+é comando local na hora, sem servidor e sem virar código:
+apaga a conversa do chat mantendo memória/instruções dele
+(salvo ele mandar apagar a memória também, aí ela confirma
+antes) e confirma uma vez só, curto: "Apaguei, senhor."
+(2) "Faz isso sem precisar do servidor / sem servidor / no
+celular mesmo" ela entende pelo contexto e executa localmente
+o último pedido quando der; se não der local (mudança no
+aplicativo/editor, edição de foto por IA), diz curto o que
+precisa de servidor e o caminho local mais perto, sem repetir
+aprovação. (3) Pedido de código só para mudança no aplicativo
+de verdade; comando local claro nunca vira código; mesmo
+pedido não duplica envio em 60s e a aprovação é uma só, curta
+("Aprovado, senhor. Já pedi."), sem segunda mensagem igual no
+sucesso em segundo plano. Memória/instruções semeadas uma vez
+(`apagar_conversa_local_v88`), sem apagar o dele. Preservado:
+87 entender rápido, 86 correção/sem "sem internet" falso, 85
+perfil/editor, 84 sem tempo/renovação/só quando mandar, 83
+editar sem menu, 82 montador, 81 sem Conectada, 80 sem
+botões, 79 permissões, 78 alerta em segundo plano. Não
+testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
 # Vivi — versão 87.0
 
 **Novidade da 87.0 — entender rápido do jeito que ele fala:**
