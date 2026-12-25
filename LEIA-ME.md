@@ -1,3 +1,42 @@
+# Vivi — versão 91.0
+
+**Novidade da 91.0 — modificador de voz, foto e vídeo direto
+no chat, o mais atualizado que dá de graça:** pedidos
+#27–#30 dele no Vivi-Updates ("criar modificador de foto e
+vídeo próprio/mais atualizado") falharam todos na montagem,
+sem gerar versão, e o alerta #31 passou para a Android; não
+foi segredo comprovado. Feito direto, sem fingir progresso:
+modificador de foto no chat sem menu (foto ativa, ele manda
+a mudança por voz/texto e ela devolve no chat; comum local
+sem limite, resto IA grátis em corrida preservando o resto);
+modificador de vídeo no chat sem menu (vídeo ativo: cortar
+pelos segundos, tirar som, foto do vídeo, juntar outro;
+resultado no chat); modificador de voz novo de verdade —
+ele manda áudio pelo +, compartilha áudio para ela ou grava
+na hora, pede mais grave, mais aguda, mais rápida, mais
+devagar ou robô, e ela devolve o áudio modificado no chat,
+decodificando e modificando local no celular (WAV), com
+botão de ouvir e o áudio modificado ativo para a próxima
+mudança. "Cria/faz/abre/usa modificador (ou motivador) de
+voz/foto/vídeo" ela entende e já usa o que tem, pedindo a
+mídia que faltar, sem virar pedido de código repetido;
+mexer na voz dela por comando continua. Mais novo de
+verdade, de graça: modelo de imagem mais novo primeiro
+(gemini-3.1-flash-image-preview antes dos 2.5) e todos os
+modelos de imagem do Gemini dele em corrida paralela,
+primeira foto vence; rota sem chave com os dois formatos em
+corrida ao mesmo tempo contra a rota do Gemini; editor
+local moderno já existente no chat. Sem prometer superar a
+Android/Muse: servidor grátis ainda pode limitar/falhar.
+Memória/instruções semeadas uma vez
+(`modificador_voz_foto_video_v91`), sem apagar o dele.
+Preservado: 90 carta, 89 memória, 88 apagar conversa, 87
+entender rápido, 86 correção, 85 perfil/editor, 84 só
+quando mandar/sem tempo, 83 editar sem menu, 82 montador,
+81 sem Conectada, 80 sem botões, 79 permissões, 78 alerta
+em segundo plano. Não testado no celular dele; instalar
+continua pedindo a confirmação final do Android.
+
 # Vivi — versão 90.0
 
 **Novidade da 90.0 — entendimento da carta de fim de ano:**
