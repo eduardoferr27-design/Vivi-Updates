@@ -4,6 +4,9 @@
 // Rotas:
 //   GET  /                      -> estado do servidor
 //   POST /v1/chat/completions  -> conversa (formato OpenAI)
+// 92.0: rotas/modelos gratis mais fortes primeiro em corrida,
+// resposta curta, saudacao na hora e montagem de codigo com
+// contexto numerado + edicao por linhas. Sem chave nova, sem pagar.
 // 72.0: CORRIDA paralela — primeira empresa que responder vence,
 // sem esperar uma por uma (era a demora de minutos). Saudação
 // curta responde na hora, sem chamar empresa nenhuma.
@@ -16,19 +19,20 @@
 // não pede senha/código e não tem chave nenhuma dentro.
 
 const EMPRESAS = ["Cloudflare", "OVHcloud", "Kilo", "Pollinations", "LLM7"];
+const OVH = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions";
 const ROTAS = [
-  ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "gpt-oss-20b"],
-  ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Mistral-Small-3.2-24B-Instruct-2506"],
+  [OVH, "gpt-oss-120b"],
+  [OVH, "Meta-Llama-3_3-70B-Instruct"],
+  [OVH, "Mistral-Small-3.2-24B-Instruct-2506"],
   ["https://ai-gateway.kilo.ai/api/v1/chat/completions", "kilo-auto/free"],
+  [OVH, "gpt-oss-20b"],
+  [OVH, "Qwen3.8-27B"],
   ["https://text.pollinations.ai/openai", "openai"],
   ["https://api.llm7.io/v1/chat/completions", "default"],
-  ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.8-27B"],
-  ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "gpt-oss-120b"],
-  ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Meta-Llama-3_3-70B-Instruct"],
 ];
 const MODELOS_CLOUDFLARE = [
-  "@cf/meta/llama-3.1-8b-instruct",
   "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+  "@cf/meta/llama-3.1-8b-instruct",
 ];
 const ROTAS_FOTO = [
   ["https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions", "Qwen3.8-27B"],
@@ -63,7 +67,7 @@ async function tentarRota(url, modelo, corpo) {
     const r = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...corpo, __timeout: undefined, model: modelo }),
+      body: JSON.stringify({ ...corpo, __timeout: undefined, __codigo: undefined, model: modelo }),
       signal: ctrl.signal,
     });
     if (!r.ok) throw new Error("erro " + r.status);
@@ -92,7 +96,7 @@ async function tentarCloudflareModelo(env, corpo, modelo) {
   })).filter((m) => m.content);
   const r = await comTimeout(env.AI.run(modelo, {
     messages: msgs,
-    max_tokens: Math.min(corpo.max_tokens || 240, 700),
+    max_tokens: Math.min(corpo.max_tokens || 240, corpo.__codigo ? 4000 : 700),
   }), 8000);
   const texto = String((r && (r.response || r.result)) || "").trim();
   if (!texto) throw new Error("vazio");
@@ -113,7 +117,7 @@ async function tentarCloudflare(env, corpo) {
     try {
       const r = await env.AI.run(modelo, {
         messages: msgs,
-        max_tokens: Math.min(corpo.max_tokens || 400, 700),
+        max_tokens: Math.min(corpo.max_tokens || 400, corpo.__codigo ? 4000 : 700),
       });
       const texto = String((r && (r.response || r.result)) || "").trim();
       if (!texto) throw new Error("vazio");
@@ -122,6 +126,38 @@ async function tentarCloudflare(env, corpo) {
     } catch (e) { ultimo = String(e && e.message || e); }
   }
   throw new Error(ultimo || "cloudflare falhou");
+}
+
+function textoPedido(corpo) {
+  return (corpo.messages || []).map((m) =>
+    typeof m.content === "string" ? m.content
+      : Array.isArray(m.content)
+        ? m.content.map((p) => (p && p.text) || "").join(" ") : ""
+  ).join("\n");
+}
+function ehMontagemCodigo(corpo) {
+  const t = textoPedido(corpo).toLowerCase();
+  return t.includes("linha_inicio") || t.includes("\"edits\"")
+    || t.includes("procurar") && t.includes("substituir")
+    || t.includes("montagem") || t.includes("trecho numerado")
+    || /\b\d+\|/.test(t) && t.includes("arquivo");
+}
+function limparResposta92(corpo, dados) {
+  // Sem resumo/aprovacao grudada, salvo se ele pediu.
+  const pedido = textoPedido(corpo).toLowerCase();
+  const msg = dados && dados.choices && dados.choices[0]
+    && dados.choices[0].message;
+  if (!msg || typeof msg.content !== "string") return dados;
+  let txt = msg.content;
+  if (!pedido.includes("resumo do dia")) {
+    const i = txt.toLowerCase().indexOf("resumo do dia");
+    if (i >= 0) txt = txt.slice(0, i).trim();
+  }
+  if (!ehMontagemCodigo(corpo))
+    txt = txt.replace(/Aprovado,?\s+senhor\.?\s*Já pedi\.?/gi, " ")
+      .replace(/\s+/g, " ").trim();
+  if (txt) msg.content = txt;
+  return dados;
 }
 
 export default {
@@ -135,6 +171,10 @@ export default {
         servidor: "vivi",
         acesso: ["vivi", "android"],
         cliente: cliente || "sem-identificacao",
+        versao: "92.0",
+        melhorias: ["rotas fortes em corrida", "resposta curta",
+          "saudacao na hora", "codigo com contexto numerado e edicao por linhas",
+          "sem resumo/aprovacao grudada"],
         rotas: ROTAS.length + MODELOS_CLOUDFLARE.length,
         empresas: EMPRESAS,
         aviso: "Servidor grátis da Vivi. Sem senha, sem código. Não guarda conversa.",
@@ -167,18 +207,44 @@ export default {
           model: "vivi-local", servidor_vivi: true, empresa: "local" });
       }
       const rotas = temFoto ? ROTAS_FOTO : ROTAS;
+      const codigo = !temFoto && ehMontagemCodigo(corpo);
+      if (codigo) {
+        corpo.__codigo = true;
+        corpo.temperature = Math.min(corpo.temperature ?? 0.2, 0.2);
+        corpo.max_tokens = Math.max(corpo.max_tokens || 0, 4000);
+        corpo.messages = [...corpo.messages, { role: "system",
+          content: "Montagem de codigo da Vivi: use o contexto numerado. "
+            + "Responda SO o JSON de edicao pedido, sem explicacao: "
+            + "prefira {\"edits\":[{\"arquivo\":\"...\",\"linha_inicio\":N,"
+            + "\"linha_fim\":M,\"substituir\":\"...\","
+            + "\"primeira_linha_esperada\":\"...\"}]} com linhas do "
+            + "contexto numerado; ou procurar/substituir com trecho "
+            + "exato e unico. Nada de resumo nem aprovacao." }];
+      } else if (!temFoto) {
+        // Resposta curta por padrao; ele pede mais se quiser.
+        corpo.max_tokens = Math.min(corpo.max_tokens || 240, 400);
+        corpo.temperature = corpo.temperature ?? 0.4;
+      }
       let ultimoErro = "";
-      // 72.0: levas em corrida — primeira resposta vence.
+      // 92.0: fortes primeiro, tudo em corrida na primeira leva.
       const levas = temFoto
         ? [rotas.map(([e, m]) => () => tentarRota(e, m, { ...corpo, __timeout: 15000 }))]
+        : codigo
+        ? [
+            [() => tentarCloudflareModelo(env, corpo, MODELOS_CLOUDFLARE[0]),
+             ...rotas.slice(0, 4).map(([e, m]) => () => tentarRota(e, m, { ...corpo, __timeout: 25000 }))],
+            [() => tentarCloudflareModelo(env, corpo, MODELOS_CLOUDFLARE[1]),
+             ...rotas.slice(4).map(([e, m]) => () => tentarRota(e, m, { ...corpo, __timeout: 25000 }))],
+          ]
         : [
             [() => tentarCloudflareModelo(env, corpo, MODELOS_CLOUDFLARE[0]),
-             ...rotas.slice(0, 3).map(([e, m]) => () => tentarRota(e, m, corpo))],
+             ...rotas.slice(0, 4).map(([e, m]) => () => tentarRota(e, m, corpo))],
             [() => tentarCloudflareModelo(env, corpo, MODELOS_CLOUDFLARE[1]),
-             ...rotas.slice(3).map(([e, m]) => () => tentarRota(e, m, { ...corpo, __timeout: 10000 }))],
+             ...rotas.slice(4).map(([e, m]) => () => tentarRota(e, m, { ...corpo, __timeout: 10000 }))],
           ];
       for (const leva of levas) {
-        try { return json(await Promise.any(leva.map((f) => f()))); }
+        try { return json(limparResposta92(corpo,
+          await Promise.any(leva.map((f) => f())))); }
         catch (e) {
           ultimoErro = String((e && e.errors && e.errors[0] && e.errors[0].message)
             || (e && e.message) || e);

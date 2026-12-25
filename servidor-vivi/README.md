@@ -24,3 +24,4 @@ Limite honesto: quem responde são servidores grátis de terceiros, que
 ainda podem limitar/falhar — o servidor dela organiza e tenta de novo
 sozinho, não cria uso infinito. Não guarda conversa, não pede senha
 nem código, e não tem chave nenhuma dentro.
+92.0: servidor melhorado e republicado em 2026-12-25 — rotas/modelos grátis mais fortes primeiro em corrida paralela (Cloudflare 70B, OVH gpt-oss-120b/Llama-3.3-70B/Mistral, Kilo; reserva CF 8B, gpt-oss-20b, Qwen, Pollinations, LLM7), resposta curta por padrão, saudação na hora, montagem de código detectada com instrução de contexto numerado e edição por linha_inicio/linha_fim (só JSON, mais tokens, timeout maior) e limpeza de resumo/aprovação grudada. Sem chave nova e sem pagar. Testado no ar: estado 92.0, oi local, pergunta curta e edição por linhas.

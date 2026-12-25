@@ -1,3 +1,46 @@
+# Vivi — versão 92.0
+
+**Novidade da 92.0 — resumo do dia apagado da cabeça dela e
+sem aprovação grudada:** print dele de 2026-12-25 às 13:53 —
+ele perguntou "Você consegue me entender melhor agora" e ela
+respondeu com "Aprovado, senhor. Já pedi." grudado, sem ele
+pedir atualização; perguntou "O que é que você pediu" e ela
+despejou resumo do dia com bateria, calendário e
+notificações, sem ele pedir resumo. Ele já tinha pedido para
+parar mais de três vezes. Causa: a instrução do cérebro
+listava `[[ACAO:resumo do dia]]` como ação comum, o histórico
+poluído ensinava o cérebro a repetir resumo/aprovação, e
+etiqueta inventada pelo cérebro executava sem conferir se ele
+pediu. Correção: resumo só se ele pedir explicitamente
+"resumo do dia" (chip e item de menu do resumo saíram,
+etiqueta de resumo inventada é ignorada, resumo grudado na
+resposta do cérebro é cortado e histórico com resumo/
+aprovação não volta para o cérebro); "Aprovado, senhor. Já
+pedi." nunca gruda em conversa/pergunta — aprovação só uma
+vez, curta, quando ele pedir mudança no aplicativo de
+verdade, e etiqueta de código inventada sem pedido real é
+ignorada; pergunta direta, resposta direta e só isso, local
+na hora: "você entende melhor agora" responde curto, "o que
+você pediu" diz só o último pedido, "apaga/para com esse
+resumo" confirma "Apaguei, senhor. Sem resumo sem o senhor
+pedir." Memória/instruções semeadas uma vez
+(`sem_resumo_aprovacao_v92`), apagando gatilho antigo de
+resumo da memória dela e substituindo a regra, sem apagar o
+resto dele. Preservado: 91 modificador, 90 carta, 89
+memória, 88 apagar conversa, 87 entender rápido, 86
+correção, 85 perfil/editor, 84 só quando mandar/sem tempo,
+83 editar sem menu, 82 montador, 81 sem Conectada, 80 sem
+botões, 79 permissões, 78 alerta em segundo plano. Não
+testado no celular dele; instalar continua pedindo a
+confirmação final do Android. Servidor dela também
+melhorado e republicado na mesma 92.0, de graça e sem chave
+nova: rotas/modelos grátis mais fortes primeiro em corrida
+paralela, resposta curta, saudação na hora, montagem de
+código com contexto numerado e edição por linhas (só JSON)
+e limpeza de resumo/aprovação grudada no servidor; testado
+no ar em vivi.eduardoferr27.workers.dev (estado 92.0, oi
+local, pergunta curta e edição por linhas).
+
 # Vivi — versão 91.0
 
 **Novidade da 91.0 — modificador de voz, foto e vídeo direto
