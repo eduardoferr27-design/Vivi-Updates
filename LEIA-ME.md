@@ -1,3 +1,47 @@
+# Vivi — versão 84.0
+
+**Novidade da 84.0 — desativado de verdade: sem aviso de tempo,
+sem renovação, sem reinício automático:** print dele de
+2026-12-25 às 13:13: ela despejou descrição da tela, mandou
+"faltam 11 horas e 49 minutos para acabar meu tempo de hoje...
+Usos de hoje: 60" e, quando ele pediu desativar tudo que ela
+acabou de falar, só abriu os três pontinhos e explicou comandos/
+estado. Ele mandou: desativar isso tudo, nada dessas mensagens
+direto, ficar usando para sempre sem reiniciar nada, só quando
+ele mandar. Feito direto: (1) aviso de tempo restante, usos de
+hoje, renovação meia-noite-1h, bloqueio/renovação automática e
+reinício automático desligados — alarme já agendado cancelado ao
+abrir a 84.0 (e no boot; se um alarme antigo disparar, ele só se
+cancela); ela fica usando para sempre e só reinicia/renova se
+ele mandar explicitamente ("reinicia", "renova agora").
+(2) Nada de mensagem direta/repetida: sem despejo de descrição
+da tela, sem lista do que está nela e sem explicação longa dos
+três pontinhos/estado sem ele pedir (respostas dos três
+pontinhos viraram curtas; instrução do cérebro reforçada).
+(3) "Desativa isso tudo / desativa essas mensagens / para de
+mandar isso" executa na hora localmente, mesmo com foto/vídeo
+ativo, e confirma curto: "Desativado, senhor." — sem abrir menu
+nem explicar. Memória/instruções: regra antiga de renovação
+removida das já semeadas e substituída pela nova
+(`sem_renovacao_v84`), sem apagar o resto dele. Preservado:
+83/82/81/80/79/78. Limite: servidor grátis ainda pode limitar,
+mas sem mensagem de tempo/renovação dela. Não testado no
+celular dele; instalar continua pedindo a confirmação final do
+Android.
+Regra acrescentada na mesma 84.0, pedido dele logo depois:
+"Ela está mandando mensagem sem eu pedir, está fazendo coisa
+sem eu pedir. Eu quero só que ela faça quando eu mandar." Agora:
+ela só faz e só manda mensagem quando ele mandar — sem mensagem
+sem ele pedir, sem abrir menu/tela sem ele pedir, sem descrever
+tela, sem explicar estado/comandos, sem aviso de
+tempo/usos/renovação e sem ação sozinha no chat. Ao abrir/voltar,
+quieta esperando comando (saiu a saudação despejada ao abrir;
+saudação curta só se ele chamar). Aviso de atualização pronta,
+falha de montagem, crash e alerta guardado não despejam mais
+mensagem no chat; o alerta de bug para a Android continua só em
+segundo plano quando um pedido dele falhar de verdade. Guardado
+na memória/instruções dela como última escolha.
+
 # Vivi — versão 83.0
 
 **Novidade da 83.0 — editar foto/vídeo direto no chat, sem menu:**

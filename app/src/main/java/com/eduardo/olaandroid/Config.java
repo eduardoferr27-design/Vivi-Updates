@@ -16,8 +16,8 @@ final class Config {
     static final long VIGIA_INTERVALO_MS = 15 * 60 * 1000L;
     static final String KEY_ULTIMO_OUVIDO = "ultimo_ouvido";
     static final String KEY_ULTIMO_DISPARO = "ultimo_disparo";
-    static final int VERSION_CODE = 83;
-    static final String VERSION_NAME = "83.0";
+    static final int VERSION_CODE = 84;
+    static final String VERSION_NAME = "84.0";
     // Arquivo de versão no Drive do Eduardo (leitura pública por link, só o número da versão).
     static final String URL_VERSAO =
             "https://drive.google.com/uc?id=1mUj8hVy5aXgA6Ogqi0C-juQ8RBcYkuJi&export=download";
@@ -70,14 +70,32 @@ final class Config {
     }
 
     /**
-     * 63.0: renovação geral todo dia — alarme à meia-noite (reinicia
-     * e confere tudo) e à 1h (confirma renovada). Sem custo; se o
-     * Android atrasar por economia de bateria, ao abrir ela confere
-     * o ciclo do mesmo jeito.
+     * 84.0: SEM renovação automática (última escolha dele, print de
+     * 2026-12-25 às 13:13). Ela fica usando para sempre, sem
+     * reiniciar nada; só reinicia/renova se ele mandar. O método
+     * antigo de agendar virou cancelamento, para qualquer chamada
+     * velha desligar o alarme em vez de ligar.
      */
     static void agendarRenovacaoDiaria(Context c) {
-        agendarEtapaRenovacao(c, 0, 63, "meia_noite");
-        agendarEtapaRenovacao(c, 1, 64, "uma_hora");
+        cancelarRenovacaoDiaria(c);
+    }
+
+    /** Cancela os alarmes de meia-noite (63) e 1h (64) já agendados. */
+    static void cancelarRenovacaoDiaria(Context c) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(
+                    Context.ALARM_SERVICE);
+            if (am == null) return;
+            for (int codigo : new int[]{63, 64}) {
+                PendingIntent pi = PendingIntent.getBroadcast(c, codigo,
+                        new Intent(c, RenovacaoReceiver.class),
+                        PendingIntent.FLAG_UPDATE_CURRENT
+                                | PendingIntent.FLAG_IMMUTABLE);
+                am.cancel(pi);
+                pi.cancel();
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     private static void agendarEtapaRenovacao(Context c, int hora,

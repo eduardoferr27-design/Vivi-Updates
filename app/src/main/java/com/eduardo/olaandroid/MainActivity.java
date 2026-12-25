@@ -302,22 +302,23 @@ public class MainActivity extends Activity {
     private static final String KEY_TEMPO_USOS = "tempo_usos_dia_v62";
     private static final String KEY_TEMPO_ULTIMO_AVISO =
             "tempo_ultimo_aviso_v62";
+    // 84.0: última escolha dele vence — SEM aviso de tempo/usos,
+    // SEM renovação meia-noite-1h, SEM reinício automático. Ela
+    // fica usando para sempre; só reinicia/renova se ele mandar.
     private static final String[] MEMORIA_TEMPO = {
-        "Tempo dela: toda vez que ele usar o programa, ela manda uma mensagem no chat avisando quanto tempo falta para acabar o tempo do dia dela.",
-        "Renovação diária: à meia-noite começa a renovação e à 1h da manhã o tempo/plano dela reinicia renovado, com o contador de usos do dia zerado; ele pode perguntar 'quanto tempo falta' a qualquer hora.",
-        "Renovação geral para tudo: chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas renovam juntos, só da meia-noite à 1h da manhã; fora dessa uma hora ela não diz 'não pode usar' pelo tempo dela, tenta reserva grátis se um servidor limitar.",
-        "Todo dia à meia-noite ela reinicia o ciclo e confere tudo sozinha (escuta, microfone, memória, instruções, ajudante e cérebros), e à 1h da manhã confirma renovada."
+        "Sem renovação automática: ele mandou desativar aviso de tempo restante, usos de hoje, renovação da meia-noite à 1h e reinício automático. Ela fica usando para sempre, sem reiniciar nada, e só reinicia ou renova se ele mandar explicitamente (reinicia, renova agora). Nada de mensagem repetida no chat: resposta curta e direta, só o que ele pediu, sem descrever a tela nem listar o que está nela sem ele pedir."
     };
     private static final String INSTRUCOES_TEMPO =
-        "Tempo e renovação geral: a renovação vale para tudo junto "
-        + "(chat, cérebro, editor de foto/vídeo, ligação, ajudante, "
-        + "programas e ferramentas), só da meia-noite à 1h da manhã, "
-        + "quando ela reinicia renovada. Fora dessa uma hora, nunca "
-        + "diga 'não pode usar', 'acabou seu tempo' ou 'limite "
-        + "acabou' pelo tempo dela; se um servidor grátis limitar, "
-        + "tente a reserva e diga curto o caminho mais perto. Se ele "
-        + "perguntar quanto tempo falta ou quando renova, responda "
-        + "com o aviso do aplicativo, sem inventar outro horário.";
+        "Sem tempo nem renovação: nunca avise tempo restante, usos "
+        + "de hoje, renovação ou reinício, e nunca diga 'não pode "
+        + "usar' ou 'acabou seu tempo' pelo tempo dela. Ela fica "
+        + "usando para sempre, sem reiniciar nada; só reinicia ou "
+        + "renova se ele mandar explicitamente. Resposta curta e "
+        + "direta, só o que ele pediu: nunca descreva a tela, nunca "
+        + "liste o que está nela e nunca explique os três pontinhos "
+        + "ou o estado dela sem ele pedir. Se um servidor grátis "
+        + "limitar, tente a reserva e diga curto o caminho mais "
+        + "perto, sem falar de tempo nem renovação.";
     // 64.0: foto para modificar no chat (pedido dele): no botão +,
     // opção para mandar a foto, ela fica no chat e ele só vai
     // mandando as mudanças; cada resultado vira a foto ativa.
@@ -574,6 +575,24 @@ public class MainActivity extends Activity {
     private static final String[] MEMORIA_EDITAR_CHAT83 = {
         "Editar foto e vídeo direto no chat, sem menu: ele pediu que, quando mandar editar uma foto ou um vídeo, eu não abra aplicativo, sistema nem menu de modificar; eu vou lá e faço do jeito que ele quer. Ele manda a foto ou o vídeo pelo + ou compartilhando para mim e só escreve ou fala o pedido; eu edito e devolvo no próprio chat, sem pedir sim de novo. A foto ou o vídeo editado vira o ativo para a próxima mudança, até ele mandar outro ou dizer para de modificar. No vídeo eu faço aqui no celular cortar pelos segundos que ele falar, tirar o som, tirar foto do vídeo no segundo pedido e juntar outro vídeo; legenda queimada eu não faço aqui dentro e digo curto, oferecendo o caminho mais perto sem travar. Editor separado só se ele pedir para abrir."
     };
+    // 84.0: desativar avisos/renovação de verdade (print dele).
+    private static final String KEY_SEM_RENOVACAO84 =
+            "sem_renovacao_v84";
+    private static final String[] MEMORIA_SEM_RENOVACAO84 = {
+        "Desativado a pedido dele: aviso de tempo restante, usos de hoje, renovação da meia-noite à 1h, bloqueio/renovação automática e reinício automático de sistemas estão desligados. Ela fica usando para sempre, sem reiniciar nada, só reinicia/renova se ele mandar (reinicia, renova agora). Comando 'desativa isso tudo', 'desativa essas mensagens' ou 'para de mandar isso' ela executa na hora e confirma curto, sem abrir menu nem explicar. Nada de despejo de descrição da tela nem explicação longa dos três pontinhos/estado sem ele pedir.",
+        "Só quando ele mandar: ele reclamou que ela estava mandando mensagem sem ele pedir e fazendo coisa sem ele mandar. Regra: ela só faz e só manda mensagem quando ele mandar. Sem mensagem sem ele pedir, sem abrir menu/tela sem ele pedir, sem descrever tela, sem explicar estado/comandos, sem aviso de tempo/usos/renovação e sem ação sozinha no chat. Ao abrir ou voltar, quieta esperando comando; saudação curta só se ele chamar. Resposta só ao comando dele, curta e direta. Alerta de bug para a Android continua só em segundo plano quando um pedido dele falhar de verdade, sem despejar mensagem no chat dele."
+    };
+    private static final String INSTRUCOES_SEM_RENOVACAO84 =
+        "Desativado: sem aviso de tempo/usos, sem renovação "
+        + "meia-noite-1h e sem reinício automático; só reinicia ou "
+        + "renova se ele mandar explicitamente. 'Desativa isso "
+        + "tudo' ela faz na hora e confirma curto ('Desativado, "
+        + "senhor.'), sem abrir menu nem explicar. Só faça e só "
+        + "mande mensagem quando ele mandar: sem mensagem sem ele "
+        + "pedir, sem abrir menu/tela sem ele pedir, sem descrever "
+        + "tela, sem explicar estado/comandos e sem ação sozinha "
+        + "no chat. Ao abrir/voltar, quieta esperando comando. "
+        + "Resposta só ao comando dele, curta e direta.";
     private static final String INSTRUCOES_EDITAR_CHAT83 =
         "Editar foto/vídeo sem menu: quando ele mandar foto ou "
         + "vídeo e pedir uma mudança, faça direto e devolva no "
@@ -875,15 +894,15 @@ public class MainActivity extends Activity {
         semearPerfil81();
         semearMontador82();
         semearEditarChat83();
+        semearSemRenovacao84();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
-        Config.agendarRenovacaoDiaria(this); // 63.0: meia-noite reinicia e confere tudo
+        Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
         if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) {
             mostrarTela("bloqueio");
         } else {
             mostrarTela("chat");
-            avisarTempoNoChat(true);
         }
         iniciarTts();
         verificarAtualizacao(false); // 26.0: se houver nova, baixa e instala (confirmação final é dele)
@@ -1006,9 +1025,6 @@ public class MainActivity extends Activity {
         super.onResume();
         garantirEscutaDireta();
         atualizarEstado();
-        // 62.0: voltou a usar -> avisa o tempo que falta no chat
-        // (sem repetir se acabou de avisar).
-        if ("chat".equals(telaAtual)) avisarTempoNoChat(false);
         aplicarBrilhoPendente();
         enviarAlertasAndroidGuardados(false);
         if ("permissoes".equals(telaAtual)) montarPermissoes();
@@ -1674,6 +1690,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 || t.startsWith("pesquisa ") || t.startsWith("procura ")
                 || t.startsWith("toca ") || t.contains("modo ligacao")
                 || t.contains("quanto tempo falta")
+                || t.contains("desativa") || t.contains("reinicia")
                 || t.contains("que horas") || t.contains("que dia");
     }
 
@@ -1713,7 +1730,6 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 || t.startsWith("quando") || t.startsWith("como")
                 || t.contains("o que voce ve");
         adicionarMensagem(true, txt);
-        registrarUsoTempo();
         ultimoPedidoFoto = txt.trim();
         ultimaFotoPedido = fotoChatModificar;
         guardarNoHistorico(true, "[Mudança na foto do chat] " + txt);
@@ -1773,7 +1789,6 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 || t.startsWith("bom dia") || t.startsWith("boa tarde")
                 || t.startsWith("boa noite")) return false;
         adicionarMensagem(true, txt);
-        registrarUsoTempo();
         guardarNoHistorico(true, "[Mudança no vídeo do chat] " + txt);
         Uri video = videoChatModificar;
         java.util.List<Integer> nums = numerosDoTexto(t);
@@ -2678,8 +2693,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout raiz = new LinearLayout(this);
         rolagem(moldura, raiz);
         cabecalhoSecao(raiz, "Opções ⋮");
-        raiz.addView(texto("Estou conectada aqui, senhor. Diga no chat "
-                + "o que mexer que eu mexo: abre, liga ou desliga.",
+        raiz.addView(texto("Opções, senhor.",
                 15, Color.LTGRAY, false));
         raiz.addView(itemMenu("📞  Ligação ao vivo (falar com ela)",
                 v -> mostrarTela("ligacao")));
@@ -4483,8 +4497,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
     private void carregarConversa() {
         JSONArray h = lerArray(chaveHistorico());
         if (h.length() == 0) {
-            adicionarMensagem(false, "À disposição, senhor. Pode escrever ou tocar "
-                    + "no microfone e falar comigo.", false);
+            // 84.0: ao abrir, quieta esperando comando dele.
             return;
         }
         for (int i = Math.max(0, h.length() - 30); i < h.length(); i++) {
@@ -4608,6 +4621,15 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
 
     private void responder(String txt, boolean porVoz) {
         ultimaPorVoz = porVoz;
+        // 84.0: "desativa isso tudo" executa na hora, mesmo com
+        // foto/vídeo ativo, sem abrir menu nem explicar.
+        String desativar84 = executarDesativar84(normalizar(txt));
+        if (desativar84 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, desativar84);
+            falarResposta(desativar84);
+            return;
+        }
         if (anexoFoto != null || anexoVideoUri != null) {
             responderComAnexo(txt, porVoz);
             return;
@@ -4617,8 +4639,6 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 64.0: foto ativa no chat — ele só manda a mudança.
         if (responderFotoChat(txt, porVoz)) return;
         adicionarMensagem(true, txt);
-        registrarUsoTempo();
-        avisarTempoNoChat(false);
         reagirExpressaoAoTexto(txt);
         String resposta = pensar(txt);
         if (resposta != null && resposta.isEmpty()) return;
@@ -4703,9 +4723,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 return "Conversa contínua ligada, senhor: depois de responder, eu ouço de novo.";
             }
             mostrarTela("menu");
-            return "Abri os três pontinhos, senhor. A conversa contínua está "
-                    + (prefs().getBoolean(KEY_CONTINUA, false)
-                    ? "ligada." : "desligada.");
+            return "Abri os três pontinhos, senhor.";
         }
         if (t.contains("ajudante") && querMexer) {
             if (desligar) {
@@ -4827,27 +4845,12 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 mostrarTela(tela[1]);
                 if ("atualizacao".equals(tela[1]))
                     verificarAtualizacao(true);
-                return "Pronto, senhor, abri " + tela[2]
-                        + ". Estou conectada nos três pontinhos: "
-                        + "é só mandar o que mexer.";
+                return "Pronto, senhor, abri " + tela[2] + ".";
             }
         }
         if (pontinhos) {
             mostrarTela("menu");
-            return "Abri os três pontinhos, senhor, e estou conectada "
-                    + "lá. É só mandar: “abre a memória”, “desliga a "
-                    + "conversa contínua”, “liga o ativo direto”, "
-                    + "“mexe na sua voz”, “abre o editor” — eu mexo "
-                    + "na hora. Ajudante "
-                    + (ajudanteLigada() ? "ligada" : "desligada")
-                    + ", conversa contínua "
-                    + (prefs().getBoolean(KEY_CONTINUA, false)
-                            ? "ligada" : "desligada")
-                    + ", cérebro "
-                    + ((cerebroLigado() || cerebroSemChaveLigado())
-                            ? "ligado" : "desligado")
-                    + ", ativo direto "
-                    + (Config.ligado(this) ? "ligado" : "desligado") + ".";
+            return "Abri os três pontinhos, senhor.";
         }
         return null;
     }
@@ -5003,7 +5006,12 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // hora — não vira pedido de código nem repete o pedido.
         String avisoAtualizacao = executarAvisoAtualizacao(t);
         if (avisoAtualizacao != null) return avisoAtualizacao;
-        // 62.0: tempo restante / renovação à meia-noite-1h, local.
+        // 84.0: desativar avisos/renovação e reiniciar só se ele
+        // mandar — local, na hora, confirmação curta.
+        String desativar84 = executarDesativar84(t);
+        if (desativar84 != null) return desativar84;
+        // 84.0: tempo/renovação só se ele perguntar, e curto:
+        // está desativado, sem aviso direto no chat.
         if (t.contains("quanto tempo falta") || t.contains("tempo restante")
                 || t.contains("tempo que falta") || t.contains("quando renova")
                 || t.contains("renovacao") || t.contains("renova o plano")
@@ -5679,7 +5687,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -8303,11 +8311,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         JSONArray fila = lerArray("alerta_android_fila_v78");
         if (fila.length() == 0) return;
         if (tokenGithub().isEmpty()) {
-            if (avisarSeGuardado) runOnUiThread(() ->
-                    adicionarMensagem(false, "Guardei o alerta para a "
-                            + "Android aqui no celular, senhor: falta a "
-                            + "chave do GitHub salva para eu mandar. "
-                            + "Quando tiver, eu mando sozinha."));
+            // 84.0: alerta só em segundo plano, sem mensagem no chat.
             return;
         }
         new Thread(() -> {
@@ -8339,12 +8343,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 } catch (Exception ignored) {}
                 if (numero > 0) {
                     enviados.put(item.optString("hash"));
-                    final int n = numero;
-                    runOnUiThread(() -> adicionarMensagem(false,
-                            "Passei para a Android, senhor: mandei o erro "
-                            + "para ela conferir (alerta " + n + "). "
-                            + "Eu já tinha tentado me corrigir sozinha "
-                            + "antes."));
+                    // 84.0: passou para a Android em segundo plano,
+                    // sem despejar mensagem no chat dele.
                 } else {
                     restantes.put(item);
                 }
@@ -8355,12 +8355,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                             restantes.toString())
                     .putString("alerta_android_enviados_v78",
                             enviados.toString()).apply();
-            if (restantes.length() > 0 && avisarSeGuardado)
-                runOnUiThread(() -> adicionarMensagem(false,
-                        "Guardei o alerta para a Android aqui no "
-                        + "celular, senhor: não consegui mandar agora "
-                        + "(internet ou chave). Tento de novo sozinha "
-                        + "quando voltar."));
+            // 84.0: se não mandou, fica guardado em segundo plano
+            // e tenta de novo ao abrir/voltar, sem avisar no chat.
         }).start();
     }
 
@@ -8450,12 +8446,11 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             }
             prefs().edit().putString("crash_corrigindo_v78",
                     crash.optString("hash")).apply();
-            adicionarMensagem(false, "Senhor, eu fechei de repente: "
-                    + erro + ". Vou tentar me corrigir sozinha com "
-                    + "uma atualização; se não conseguir, passo para "
-                    + "a Android.");
-            enviarPedidoCodigo("corrija o fechamento inesperado da "
-                    + "Vivi: " + erro, null);
+            // 84.0: sem mensagem sem ele pedir e sem ação sozinha
+            // no chat; o erro vai para a Android em segundo plano.
+            passarErroParaAndroid("fechamento inesperado", erro,
+                    "corrigir o fechamento inesperado",
+                    "fechou de repente; sem mensagem no chat dele");
         } catch (Exception ignored) {}
     }
 
@@ -10674,6 +10669,10 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 .remove("pedido_codigo_issue_v66")
                 .remove("pedido_codigo_texto_v66")
                 .remove("pedido_codigo_tentativas_v68").apply();
+        // 84.0: sem mensagem sem ele pedir. Só avisa no chat se
+        // ele tiver pedido o aviso explicitamente.
+        if (!prefs().getBoolean("aviso_atualizacao_chat_v66", false))
+            return;
         String msg = "Senhor, a atualização ficou pronta: versão "
                 + (nome == null || nome.isEmpty() ? versao + ".0" : nome)
                 + ". Estou baixando sozinha; quando o instalador "
@@ -10697,9 +10696,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 && !prefs().getBoolean("pedido_codigo_avisado_v66", false)) {
             prefs().edit().putBoolean("pedido_codigo_avisado_v66", true)
                     .apply();
-            adicionarMensagem(false, "Senhor, ainda estou conferindo "
-                    + "sua atualização de poucos em poucos segundos. Assim que "
-                    + "ficar pronta eu aviso aqui e baixo sozinha.");
+            // 84.0: conferindo em segundo plano, sem mensagem.
         }
         new Thread(() -> {
             try {
@@ -10781,17 +10778,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                             prefs().edit().putInt(
                                     "pedido_codigo_tentativas_v68",
                                     tentativas + 1).apply();
-                            String msgCorrige = "Senhor, essa "
-                                    + "atualização não montou: "
-                                    + (motivo.isEmpty()
-                                        ? "o sistema falhou."
-                                        : motivo)
-                                    + " Vou tentar me corrigir "
-                                    + "sozinha uma vez; se montar, "
-                                    + "aviso aqui e baixo sozinha.";
-                            adicionarMensagem(false, msgCorrige);
-                            if (modoLigacaoAtivo)
-                                falarResposta(msgCorrige);
+                            // 84.0: tenta se corrigir uma vez em
+                            // segundo plano, sem mensagem no chat.
                             enviarPedidoCodigo(textoPedido
                                     + ". Corrija o erro da montagem "
                                     + "anterior: " + motivo, null);
@@ -10800,16 +10788,9 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                         prefs().edit().remove(
                                 "pedido_codigo_tentativas_v68")
                                 .apply();
-                        String msg = "Senhor, tentei me corrigir "
-                                + "sozinha e mesmo assim não montou: "
-                                + (motivo.isEmpty()
-                                    ? "o sistema que monta a versão "
-                                      + "nova falhou."
-                                    : motivo)
-                                + " Passando para a Android "
-                                + "resolver comigo.";
-                        adicionarMensagem(false, msg);
-                        if (modoLigacaoAtivo) falarResposta(msg);
+                        // 84.0: falhou de verdade -> alerta para a
+                        // Android em segundo plano, sem despejar
+                        // mensagem no chat dele.
                         passarErroParaAndroid("autoatualização/montagem",
                                 motivo.isEmpty()
                                         ? "montagem falhou" : motivo,
@@ -10848,97 +10829,120 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
     }
 
     /**
-     * 62.0: ciclo do tempo dela. Começa renovado à 1h da manhã e vai
-     * até a 1h do dia seguinte; à meia-noite (0h) começa a janela de
-     * renovação e à 1h reinicia. Devolve true se acabou de renovar
-     * (ciclo novo desde a última vez que ela foi usada).
+     * 84.0: tempo/renovação DESATIVADOS (última escolha dele).
+     * Nada de ciclo, contador, aviso ou reinício automático.
      */
     private boolean conferirRenovacaoTempo() {
-        Calendar agora = Calendar.getInstance();
-        Calendar inicioCiclo = (Calendar) agora.clone();
-        inicioCiclo.set(Calendar.HOUR_OF_DAY, 1);
-        inicioCiclo.set(Calendar.MINUTE, 0);
-        inicioCiclo.set(Calendar.SECOND, 0);
-        inicioCiclo.set(Calendar.MILLISECOND, 0);
-        if (agora.before(inicioCiclo))
-            inicioCiclo.add(Calendar.DAY_OF_YEAR, -1);
-        long ciclo = inicioCiclo.getTimeInMillis();
-        long salvo = prefs().getLong(KEY_TEMPO_CICLO, 0L);
-        if (salvo == ciclo) return false;
-        // Ciclo novo (63.0, geral para tudo): tempo/plano renovado e
-        // todos os contadores locais do dia zeram juntos — usos,
-        // avisos e a rotação de mensagens de falha do cérebro.
-        prefs().edit().putLong(KEY_TEMPO_CICLO, ciclo)
-                .putInt(KEY_TEMPO_USOS, 0)
-                .putInt("cerebro_sem_resposta_i", 0)
-                .putLong(KEY_TEMPO_ULTIMO_AVISO, 0L).apply();
-        return salvo != 0L;
+        return false;
     }
 
     private void registrarUsoTempo() {
-        conferirRenovacaoTempo();
-        prefs().edit().putInt(KEY_TEMPO_USOS,
-                prefs().getInt(KEY_TEMPO_USOS, 0) + 1).apply();
+        // 84.0: não conta mais uso nem avisa tempo.
     }
 
-    /** Texto curto do tempo que falta, do jeito que ele pediu. */
+    /** Só se ele perguntar: curto, sem despejo. */
     private String avisoTempoTexto() {
-        boolean renovou = conferirRenovacaoTempo();
-        Calendar agora = Calendar.getInstance();
-        Calendar proximaUma = (Calendar) agora.clone();
-        proximaUma.set(Calendar.HOUR_OF_DAY, 1);
-        proximaUma.set(Calendar.MINUTE, 0);
-        proximaUma.set(Calendar.SECOND, 0);
-        proximaUma.set(Calendar.MILLISECOND, 0);
-        if (!agora.before(proximaUma))
-            proximaUma.add(Calendar.DAY_OF_YEAR, 1);
-        long faltaMs = Math.max(0L,
-                proximaUma.getTimeInMillis() - agora.getTimeInMillis());
-        long faltaMin = (faltaMs + 59999L) / 60000L;
-        long horas = faltaMin / 60L;
-        long minutos = faltaMin % 60L;
-        String falta = horas > 0
-                ? horas + (horas == 1 ? " hora" : " horas")
-                        + (minutos > 0 ? " e " + minutos
-                                + (minutos == 1 ? " minuto" : " minutos") : "")
-                : Math.max(1L, minutos)
-                        + (minutos == 1 ? " minuto" : " minutos");
-        int usos = prefs().getInt(KEY_TEMPO_USOS, 0);
-        String usosTxt = usos > 0
-                ? " Usos de hoje: " + usos + "." : "";
-        if (agora.get(Calendar.HOUR_OF_DAY) == 0) {
-            // Meia-noite até 1h: janela de renovação dele.
-            return "⏰ Senhor, estou renovando tudo: começou à "
-                    + "meia-noite e à 1h da manhã eu reinicio renovada "
-                    + "— chat, cérebro, editor, ligação e ajudante "
-                    + "juntos. É só nesta uma hora. Faltam " + falta
-                    + " para terminar de renovar." + usosTxt;
-        }
-        return "⏰ Senhor, faltam " + falta + " para acabar meu tempo "
-                + "de hoje. Minha renovação é geral, para tudo junto "
-                + "— chat, cérebro, editor, ligação e ajudante — só "
-                + "da meia-noite à 1h da manhã; fora dessa hora eu "
-                + "não bloqueio o senhor pelo meu tempo." + usosTxt
-                + (renovou ? " Acabei de renovar tudo, senhor." : "");
+        return "Sem renovação, senhor. Fico usando direto, sem "
+                + "reiniciar nada; só reinicio se o senhor mandar.";
+    }
+
+    /** 84.0: nenhum aviso de tempo no chat, nunca. */
+    private void avisarTempoNoChat(boolean forcar) {
+        // Desativado a pedido dele: mensagem direta no chat, não.
     }
 
     /**
-     * 62.0: mensagem no chat com o tempo que falta, toda vez que ele
-     * usar (abrir/voltar/mandar mensagem), sem repetir em seguida:
-     * no máximo um aviso a cada 15 minutos, e sempre que renovar.
-     * Não entra no histórico guardado nem troca a última resposta.
+     * 84.0: "desativa isso tudo / essas mensagens / para de mandar
+     * isso" ela executa na hora, localmente, e confirma curto.
+     * "Reinicia / renova agora" só quando ele mandar explicitamente.
+     * Devolve null se não for isso.
      */
-    private void avisarTempoNoChat(boolean forcar) {
-        if (areaConversa == null || !"chat".equals(telaAtual)) return;
-        boolean renovou = conferirRenovacaoTempo();
-        long agoraMs = System.currentTimeMillis();
-        long ultimo = prefs().getLong(KEY_TEMPO_ULTIMO_AVISO, 0L);
-        if (!forcar && !renovou && agoraMs - ultimo < 15L * 60L * 1000L)
-            return;
-        prefs().edit().putLong(KEY_TEMPO_ULTIMO_AVISO, agoraMs).apply();
-        String anterior = ultimaResposta;
-        adicionarMensagem(false, avisoTempoTexto(), false);
-        ultimaResposta = anterior;
+    private String executarDesativar84(String t) {
+        if (t == null) return null;
+        boolean reiniciar = t.equals("reinicia") || t.equals("renova")
+                || t.contains("renova agora")
+                || t.contains("reinicia agora")
+                || t.contains("reinicia voce") || t.contains("reinicia vivi")
+                || t.contains("reinicia o sistema")
+                || t.contains("reinicia seus sistemas")
+                || t.contains("renova voce") || t.contains("renova vivi");
+        if (reiniciar) {
+            Config.cancelarRenovacaoDiaria(this);
+            prefs().edit().remove(KEY_TEMPO_USOS)
+                    .remove(KEY_TEMPO_ULTIMO_AVISO)
+                    .remove(KEY_TEMPO_CICLO)
+                    .putInt("cerebro_sem_resposta_i", 0).apply();
+            return "Reiniciado, senhor.";
+        }
+        boolean desativar = contemAlgum(t, "desativa", "desativar",
+                "desliga", "desligar", "para de mandar", "pare de mandar",
+                "nao manda mais", "não manda mais", "tira isso",
+                "tira essas mensagens", "sem essas mensagens");
+        boolean alvo = contemAlgum(t, "isso tudo", "tudo isso",
+                "essas mensagens", "essa mensagem", "mensagem direto",
+                "mensagens direto", "aviso", "avisos", "tempo",
+                "renovacao", "renovar", "reiniciar", "reinicio",
+                "usos de hoje", "meia noite", "meia-noite",
+                "o que voce acabou de falar", "o que você acabou de falar",
+                "isso que voce falou", "isso que você falou");
+        if (desativar && alvo) {
+            Config.cancelarRenovacaoDiaria(this);
+            prefs().edit().remove(KEY_TEMPO_USOS)
+                    .remove(KEY_TEMPO_ULTIMO_AVISO)
+                    .remove(KEY_TEMPO_CICLO).apply();
+            return "Desativado, senhor.";
+        }
+        return null;
+    }
+
+    /**
+     * 84.0: apaga a regra antiga de renovação da memória/instruções
+     * já semeadas e grava a nova, sem apagar o resto dele.
+     */
+    private void semearSemRenovacao84() {
+        Config.cancelarRenovacaoDiaria(this);
+        if (prefs().getBoolean(KEY_SEM_RENOVACAO84, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_SEM_RENOVACAO84) nova.put(item);
+        for (int i = 0; i < m.length(); i++) {
+            String item = m.optString(i);
+            String n = normalizar(item);
+            if (n.startsWith("tempo dela:") || n.startsWith("renovacao diaria")
+                    || n.startsWith("renovacao geral para tudo")
+                    || n.startsWith("todo dia a meia-noite ela reinicia")
+                    || n.startsWith("todo dia à meia-noite ela reinicia")
+                    || n.contains("sem renovacao automatica: ele mandou desativar")
+                    || n.contains("desativado a pedido dele: aviso de tempo")) {
+                continue; // regra antiga/nova duplicada sai
+            }
+            nova.put(item);
+        }
+        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        StringBuilder limpa = new StringBuilder();
+        if (inst != null) {
+            for (String linha : inst.split("\n")) {
+                String n = normalizar(linha);
+                if (n.contains("tempo e renovacao geral")
+                        || n.contains("renovacao vale para tudo")
+                        || n.startsWith("sem tempo nem renovacao")
+                        || n.startsWith("desativado: sem aviso de tempo")) {
+                    continue;
+                }
+                if (limpa.length() > 0) limpa.append("\n");
+                limpa.append(linha);
+            }
+        }
+        String base = limpa.toString().trim();
+        prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                .putString(KEY_INSTRUCOES, base.isEmpty()
+                        ? INSTRUCOES_SEM_RENOVACAO84
+                        : base + "\n" + INSTRUCOES_SEM_RENOVACAO84)
+                .remove(KEY_TEMPO_USOS).remove(KEY_TEMPO_ULTIMO_AVISO)
+                .remove(KEY_TEMPO_CICLO)
+                .putBoolean("aviso_atualizacao_chat_v66", false)
+                .putBoolean(KEY_SEM_RENOVACAO84, true).apply();
     }
 
     /**
@@ -11028,9 +11032,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         if (contemAlgum(t, "tres pontinhos", "tres pontinho",
                 "pontinhos", "opcoes")) {
             mostrarTela("menu");
-            return "Já abri os três pontinhos, senhor, e estou "
-                    + "conectada lá. É só mandar no chat o que mexer "
-                    + "— abrir item, ligar ou desligar — que eu mexo.";
+            return "Abri os três pontinhos, senhor.";
         }
         if (contemAlgum(t, "trocar sua foto", "trocar a foto",
                 "mudar sua foto", "foto sua", "sua foto")) {
@@ -13187,6 +13189,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
           .append(", assistente pessoal do Eduardo neste aplicativo. ")
           .append("Chame-o de senhor. Responda em português brasileiro simples, ")
           .append("direto e curto (1 ou 2 frases, salvo se ele pedir mais). Sem papo de regra, empresa ou política: se der para fazer no permitido, faça e responda curto; se não der, diga só o que consegue fazer no lugar, sem sermão. ")
+          .append("Nada de mensagem repetida: nunca avise tempo restante, usos de hoje, renovação ou reinício; ela fica usando para sempre, sem reiniciar nada, e só reinicia/renova se ele mandar explicitamente. Nunca descreva a tela, nunca liste o que está nela e nunca explique os três pontinhos ou o seu estado sem ele pedir explicitamente. Só fale o que ele pediu. ")
+          .append("Só faça e só mande mensagem quando ele mandar: sem mensagem sem ele pedir, sem abrir menu/tela sem ele pedir e sem ação sozinha no chat. Resposta só ao comando dele, curta e direta. ")
           .append("Seja calma e prestativa, sem tom romântico ou sexualizado. ")
           .append("Trabalhe igual à Android: direta, sem enrolar, um passo ")
           .append("de cada vez, linguagem simples; se a frase dele vier ")
@@ -13247,7 +13251,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
           .append("[[ACAO:manda essa foto pro chatgpt]], ")
           .append("[[ACAO:usa o grok pra fazer essa foto]], ")
           .append("[[ACAO:o que chegou nas notificações]], ")
-          .append("[[ACAO:o que está na tela]], [[ACAO:abre a persiana]], ")
+          .append("[[ACAO:desativa isso tudo]], [[ACAO:abre a persiana]], ")
           .append("[[ACAO:tira print da tela]]. Nunca peça senha, código ou ")
           .append("documento no chat: conta se conecta na tela oficial do ")
           .append("aplicativo/serviço, que o aplicativo abre para ele. ")

@@ -18,7 +18,7 @@ public class BootReceiver extends BroadcastReceiver {
                 && !Intent.ACTION_MY_PACKAGE_REPLACED.equals(acao)) return;
         if (!Config.ligado(context)) return;
         Config.agendarVigia(context, Config.VIGIA_INTERVALO_MS);
-        Config.agendarRenovacaoDiaria(context); // 63.0
+        Config.cancelarRenovacaoDiaria(context); // 84.0: sem renovação automática
         boolean temMicrofone = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED;
         if (temMicrofone) {
