@@ -1,3 +1,39 @@
+# Vivi — versão 87.0
+
+**Novidade da 87.0 — entender rápido do jeito que ele fala:**
+pedido dele de 2026-12-25 às 13:29: "Eu quero que ela entenda
+como você entende... Eu quero que ela entende muito rápido o
+que eu falo." Camada rápida de entendimento antes do roteamento
+(`entenderRapido87` em `responder()`), no celular e na hora, sem
+esperar cérebro: frase curta, cortada, repetida ou transcrita
+errado vira intenção clara usando contexto, foto/vídeo ativo e
+último pedido. Exemplos reais dele: "eu quero a roupa dela
+preta" = mudar a roupa dela para preta na foto ativa; "não
+precisa essa mensagem" / "sem mensagem sem eu pedir" / "só
+quando eu mandar" = desativar essas mensagens; "eu tô com
+internet" = acreditar nele, conferir a conexão e tentar de
+novo; "desativa isso tudo que você acabou de falar" = desativar
+tudo isso; "pega a última foto e coloca no seu perfil" = última
+foto da galeria no perfil, local e na hora; "cria um editor
+melhor para você" = pedido de mudança no aplicativo, nunca
+edição da foto ativa. Transcrições dele: estragão = Instagram,
+bruxa = blusa, Storic = Play Store, iFi = Wi-Fi, persiana =
+painel de cima, culpado = ocupado (também na ajudante).
+Comando claro local continua na hora; só frase confusa usa a
+ajudante/cérebro grátis rápido por trás para traduzir e já
+executar, sem abrir aplicativo e sem perguntar de novo; se
+ainda não der, uma pergunta curta só. Conversa comum não é
+mutilada pela camada. Memória/instruções semeadas uma vez
+(`entender_rapido_v87`) com os exemplos e a regra: entender
+rápido, última escolha vence, acreditar no que ele diz da tela
+e da internet dele, sem apagar o dele. Preservado: 86 correção
+com foto ativa/sem "sem internet" falso, 85 roteamento
+perfil/editor, 84 sem tempo/renovação/só quando mandar, 83
+editar no chat sem menu, 82 montador, 81 sem Conectada, 80 sem
+botões, 79 permissões, 78 alerta em segundo plano. Não testado
+no celular dele; instalar continua pedindo a confirmação final
+do Android.
+
 # Vivi — versão 86.0
 
 **Novidade da 86.0 — entender o que ele fala com foto ativa:**
