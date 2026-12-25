@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
 
+import java.util.Calendar;
+
 final class Config {
     static final String PREFS = "ola_android";
     static final String KEY_LIGADO = "ligado";
@@ -14,8 +16,8 @@ final class Config {
     static final long VIGIA_INTERVALO_MS = 15 * 60 * 1000L;
     static final String KEY_ULTIMO_OUVIDO = "ultimo_ouvido";
     static final String KEY_ULTIMO_DISPARO = "ultimo_disparo";
-    static final int VERSION_CODE = 20;
-    static final String VERSION_NAME = "20.0";
+    static final int VERSION_CODE = 78;
+    static final String VERSION_NAME = "78.0";
     // Arquivo de versão no Drive do Eduardo (leitura pública por link, só o número da versão).
     static final String URL_VERSAO =
             "https://drive.google.com/uc?id=1mUj8hVy5aXgA6Ogqi0C-juQ8RBcYkuJi&export=download";
@@ -63,6 +65,46 @@ final class Config {
                     new Intent(c, VigiaReceiver.class),
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             am.cancel(pi);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 63.0: renovação geral todo dia — alarme à meia-noite (reinicia
+     * e confere tudo) e à 1h (confirma renovada). Sem custo; se o
+     * Android atrasar por economia de bateria, ao abrir ela confere
+     * o ciclo do mesmo jeito.
+     */
+    static void agendarRenovacaoDiaria(Context c) {
+        agendarEtapaRenovacao(c, 0, 63, "meia_noite");
+        agendarEtapaRenovacao(c, 1, 64, "uma_hora");
+    }
+
+    private static void agendarEtapaRenovacao(Context c, int hora,
+            int codigo, String etapa) {
+        try {
+            AlarmManager am = (AlarmManager) c.getSystemService(
+                    Context.ALARM_SERVICE);
+            if (am == null) return;
+            Calendar quando = Calendar.getInstance();
+            quando.set(Calendar.HOUR_OF_DAY, hora);
+            quando.set(Calendar.MINUTE, 0);
+            quando.set(Calendar.SECOND, 0);
+            quando.set(Calendar.MILLISECOND, 0);
+            if (quando.getTimeInMillis() <= System.currentTimeMillis())
+                quando.add(Calendar.DAY_OF_YEAR, 1);
+            Intent i = new Intent(c, RenovacaoReceiver.class);
+            i.putExtra("etapa", etapa);
+            PendingIntent pi = PendingIntent.getBroadcast(c, codigo, i,
+                    PendingIntent.FLAG_UPDATE_CURRENT
+                            | PendingIntent.FLAG_IMMUTABLE);
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        quando.getTimeInMillis(), pi);
+            } catch (Exception semExato) {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
+                        quando.getTimeInMillis(), pi);
+            }
         } catch (Exception ignored) {
         }
     }

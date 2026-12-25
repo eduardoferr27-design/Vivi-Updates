@@ -58,11 +58,32 @@ final class Frase {
     static boolean contemFrase(List<String> resultados) {
         if (resultados == null) return false;
         for (String r : resultados) {
-            String n = " " + normalizar(r) + " ";
-            for (String frase : FRASES) {
-                if (n.contains(" " + frase + " ") || n.contains(" " + frase)) return true;
-            }
+            if (extrairComando(r) != null) return true;
         }
         return false;
+    }
+
+    /**
+     * 23.0: separa o nome do comando falado junto.
+     * Retorna null se não ouviu o nome, "" se ouviu só o nome e o resto
+     * da frase (o comando) se ele mandou algo junto: "Vivi troca sua foto"
+     * vira "troca sua foto". Comando antes do nome também vale.
+     */
+    static String extrairComando(String resultado) {
+        if (resultado == null) return null;
+        String n = " " + normalizar(resultado) + " ";
+        for (String frase : FRASES) {
+            String alvo = " " + frase + " ";
+            int i = n.indexOf(alvo);
+            if (i < 0) continue;
+            String antes = n.substring(0, i).trim();
+            String depois = n.substring(i + alvo.length()).trim();
+            String comando = (antes + " " + depois).trim();
+            // Tira enchimento comum do começo, sem apagar o pedido.
+            comando = comando.replaceFirst(
+                    "^(por favor|eu quero que voce|quero que voce|eu quero|quero) ", "");
+            return comando.trim();
+        }
+        return null;
     }
 }

@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -17,7 +19,6 @@ import android.os.Vibrator;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
-import android.speech.tts.TextToSpeech;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -28,42 +29,152 @@ import java.util.Locale;
  * Serviço em primeiro plano que escuta em ciclos com o SpeechRecognizer do Android.
  * Não é wake word de hardware: o microfone só fica ativo com o interruptor ligado,
  * a notificação fixa fica visível e o celular bloqueado no bolso pode não ouvir.
+ *
+ * 42.0: se outro áudio estiver tocando, houver chamada/conversa (ex.:
+ * falando com a Android) ou outro microfone ativo, a escuta pausa e só
+ * volta depois de um silêncio de segurança. Ela não pede foco de áudio,
+ * para não abaixar nem cortar o som dos outros.
  */
 public class EscutaService extends Service implements RecognitionListener {
     static final String ACTION_PARAR = "com.eduardo.olaandroid.PARAR";
     private static final String CANAL = "android18_escuta";
     private static final int NOTIF_ID = 41;
-    private static final long COOLDOWN_MS = 8000;
+    private static final long COOLDOWN_MS = 2500;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private SpeechRecognizer recognizer;
-    private TextToSpeech tts;
-    private boolean ttsPronto;
+    private AudioManager audioManager;
+    private boolean callbacksAudioRegistrados;
+    private Object callbackGravacao;
+    private boolean pausadoPorAudio;
+    private long ultimoAudioOcupado;
     private boolean escutando;
     private boolean disparando;
     private long ultimoDisparo;
     private int errosSeguidos;
     private boolean parandoManual;
+    // 24.0: comando ouvido fica pendente um tempo, escutando se ele continua
+    // a frase; só executa depois de silêncio de verdade, sem cortar o pedido.
+    private boolean temPendente;
+    private String comandoPendente;
+    private String ultimaParcialPendente = "";
+    private static final long ESPERA_CONTINUACAO_MS = 3000;
+    private final Runnable dispararPendente = () -> {
+        if (!temPendente) return;
+        String comando = comandoPendente;
+        temPendente = false;
+        comandoPendente = null;
+        ultimaParcialPendente = "";
+        disparar(comando);
+    };
+    // 42.0: confere de novo até o outro áudio/microfone liberar.
+    private final Runnable verificarAudio = () -> atualizarPausaAudio(true);
+    private final AudioManager.AudioPlaybackCallback callbackPlayback =
+            new AudioManager.AudioPlaybackCallback() {
+                @Override public void onPlaybackConfigChanged(
+                        java.util.List<AudioPlaybackConfiguration> configs) {
+                    handler.post(() -> atualizarPausaAudio(false));
+                }
+            };
 
     @Override
     public void onCreate() {
         super.onCreate();
         criarCanal();
-        // TTS pré-inicializado e aquecido já na criação do serviço, para a
-        // resposta sair o mais rápido possível (meta: cerca de 1 segundo).
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                int r = tts.setLanguage(new Locale("pt", "BR"));
-                ttsPronto = r != TextToSpeech.LANG_MISSING_DATA
-                        && r != TextToSpeech.LANG_NOT_SUPPORTED;
-                if (ttsPronto) {
+        audioManager = AudioVivi.manager(this);
+        registrarCallbacksAudio();
+        // 42.0: sem TTS aquecido aqui. Este serviço não fala (desde a
+        // 23.0 ela só escuta e faz), e o aquecimento mexia com o áudio
+        // à toa, podendo brigar com o que Eduardo estivesse ouvindo.
+    }
+
+    private void registrarCallbacksAudio() {
+        if (audioManager == null || callbacksAudioRegistrados) return;
+        try {
+            audioManager.registerAudioPlaybackCallback(callbackPlayback, handler);
+            callbacksAudioRegistrados = true;
+        } catch (Exception ignored) {
+        }
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                AudioManager.AudioRecordingCallback cb =
+                        new AudioManager.AudioRecordingCallback() {
+                            @Override public void onRecordingConfigChanged(
+                                    java.util.List<android.media.AudioRecordingConfiguration> configs) {
+                                handler.post(() -> atualizarPausaAudio(false));
+                            }
+                        };
+                callbackGravacao = cb;
+                audioManager.registerAudioRecordingCallback(cb, handler);
+            } catch (Exception ignored) {
+                callbackGravacao = null;
+            }
+        }
+    }
+
+    private void removerCallbacksAudio() {
+        if (audioManager == null) return;
+        try {
+            audioManager.unregisterAudioPlaybackCallback(callbackPlayback);
+        } catch (Exception ignored) {
+        }
+        callbacksAudioRegistrados = false;
+        if (Build.VERSION.SDK_INT >= 29 && callbackGravacao != null) {
+            try {
+                audioManager.unregisterAudioRecordingCallback(
+                        (AudioManager.AudioRecordingCallback) callbackGravacao);
+            } catch (Exception ignored) {
+            }
+        }
+        callbackGravacao = null;
+    }
+
+    /**
+     * 42.0: pausa a escuta enquanto outro áudio toca, há
+     * chamada/conversa ou outro microfone ativo; retoma só depois de
+     * 2,5 s de silêncio, para não cortar o fim da fala dos outros nem
+     * reiniciar o reconhecedor em cima da conversa com a Android.
+     */
+    private void atualizarPausaAudio(boolean retomarSeLivre) {
+        if (!Config.ligado(this)) return;
+        boolean ocupado = AudioVivi.ocupado(this, escutando ? 1 : 0);
+        long agora = System.currentTimeMillis();
+        if (ocupado) {
+            ultimoAudioOcupado = agora;
+            if (!pausadoPorAudio) {
+                pausadoPorAudio = true;
+                handler.removeCallbacks(iniciarEscuta);
+                // Comando pendente cai: não executar por cima da
+                // conversa/ligação que começou depois.
+                handler.removeCallbacks(dispararPendente);
+                temPendente = false;
+                comandoPendente = null;
+                ultimaParcialPendente = "";
+                if (escutando) {
+                    escutando = false;
                     try {
-                        tts.playSilentUtterance(1, TextToSpeech.QUEUE_FLUSH, "aquecer");
+                        if (recognizer != null) recognizer.cancel();
                     } catch (Exception ignored) {
                     }
                 }
+                if (!disparando) {
+                    atualizarNotificacao("Pausada: outro áudio tocando.");
+                }
             }
-        });
+            handler.removeCallbacks(verificarAudio);
+            handler.postDelayed(verificarAudio, 1500);
+            return;
+        }
+        if (!pausadoPorAudio) return;
+        if (!retomarSeLivre || agora - ultimoAudioOcupado < 2500) {
+            handler.removeCallbacks(verificarAudio);
+            handler.postDelayed(verificarAudio, 2500);
+            return;
+        }
+        pausadoPorAudio = false;
+        handler.removeCallbacks(verificarAudio);
+        if (!disparando) atualizarNotificacao("Fale: “Vivi”.");
+        agendarEscuta(150);
     }
 
     @Override
@@ -97,9 +208,12 @@ public class EscutaService extends Service implements RecognitionListener {
             recognizer = SpeechRecognizer.createSpeechRecognizer(this);
             recognizer.setRecognitionListener(this);
         }
+        registrarCallbacksAudio();
         Config.agendarVigia(this, Config.VIGIA_INTERVALO_MS);
         handler.removeCallbacks(vigiaInterno);
         handler.postDelayed(vigiaInterno, 30000);
+        // 42.0: se já há outro áudio/conversa, já nasce pausada.
+        atualizarPausaAudio(false);
         agendarEscuta(100);
         return START_STICKY;
     }
@@ -107,19 +221,31 @@ public class EscutaService extends Service implements RecognitionListener {
     private void agendarEscuta(long atrasoMs) {
         handler.removeCallbacks(iniciarEscuta);
         if (!Config.ligado(this) || disparando) return;
+        if (pausadoPorAudio) {
+            handler.removeCallbacks(verificarAudio);
+            handler.postDelayed(verificarAudio, 1500);
+            return;
+        }
         handler.postDelayed(iniciarEscuta, atrasoMs);
     }
 
     private final Runnable vigiaInterno = new Runnable() {
         @Override public void run() {
             if (!Config.ligado(EscutaService.this)) return;
-            if (!escutando && !disparando) agendarEscuta(100);
+            if (pausadoPorAudio) atualizarPausaAudio(true);
+            else if (!escutando && !disparando) agendarEscuta(100);
             handler.postDelayed(this, 30000);
         }
     };
 
     private final Runnable iniciarEscuta = () -> {
         if (!Config.ligado(this) || disparando || escutando || recognizer == null) return;
+        // 42.0: nunca começar um ciclo por cima de outro áudio,
+        // chamada/conversa ou microfone ocupado.
+        if (pausadoPorAudio || AudioVivi.ocupado(this, 0)) {
+            atualizarPausaAudio(false);
+            return;
+        }
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
@@ -127,11 +253,11 @@ public class EscutaService extends Service implements RecognitionListener {
         i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-        // Resultados parciais ligados: dispara assim que a frase aparece,
-        // sem esperar o fim da fala. Ciclos longos = menos reinícios/sons.
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 10000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L);
+        // 24.0: silêncio bem maior antes de fechar a fala. Parcial nunca
+        // dispara; ele pode pausar no meio do pedido sem ser cortado.
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 15000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 4000L);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
         try {
             recognizer.startListening(i);
             escutando = true;
@@ -142,7 +268,7 @@ public class EscutaService extends Service implements RecognitionListener {
     };
 
     private void verificar(Bundle resultados, boolean parcial) {
-        if (resultados == null || disparando) return;
+        if (resultados == null || disparando || pausadoPorAudio) return;
         ArrayList<String> lista = resultados.getStringArrayList(
                 parcial ? SpeechRecognizer.RESULTS_RECOGNITION
                         : SpeechRecognizer.RESULTS_RECOGNITION);
@@ -152,10 +278,63 @@ public class EscutaService extends Service implements RecognitionListener {
             Config.prefs(this).edit()
                     .putString(Config.KEY_ULTIMO_OUVIDO, ouvido.trim()).apply();
         }
-        if (Frase.contemFrase(lista)) disparar();
+        // 24.0: parcial NUNCA dispara (antes cortava o pedido com 2 palavras).
+        // Se já há comando pendente e ele continua falando, adia a execução.
+        if (parcial) {
+            if (temPendente && ouvido != null) {
+                String p = ouvido.trim();
+                if (!p.isEmpty() && !p.equals(ultimaParcialPendente)) {
+                    ultimaParcialPendente = p;
+                    adiarPendente();
+                }
+            }
+            return;
+        }
+        // Continuação da frase depois de uma pausa: junta ao comando pendente
+        // em vez de executar só a primeira parte.
+        if (temPendente) {
+            String texto = ouvido == null ? "" : ouvido.trim();
+            if (!texto.isEmpty()) {
+                String extra = Frase.extrairComando(texto);
+                String parte = extra != null ? extra : texto;
+                if (!parte.isEmpty()) {
+                    comandoPendente = (comandoPendente == null
+                            || comandoPendente.isEmpty())
+                            ? parte : comandoPendente + " " + parte;
+                }
+                ultimaParcialPendente = "";
+                adiarPendente();
+                agendarEscuta(150);
+            }
+            return;
+        }
+        // 23.0: nome + comando junto executa; só o nome abre a conversa já
+        // escutando. 24.0: espera a continuação antes de executar.
+        for (String r : lista) {
+            String comando = Frase.extrairComando(r);
+            if (comando == null) continue;
+            temPendente = true;
+            comandoPendente = comando.isEmpty() ? null : comando;
+            ultimaParcialPendente = "";
+            adiarPendente();
+            // Volta a escutar já, para pegar o resto se ele continuar.
+            agendarEscuta(150);
+            return;
+        }
     }
 
-    private void disparar() {
+    private void adiarPendente() {
+        handler.removeCallbacks(dispararPendente);
+        handler.postDelayed(dispararPendente, ESPERA_CONTINUACAO_MS);
+    }
+
+    private void disparar(String comando) {
+        // 42.0: se outro áudio/conversa começou, não abrir a Vivi
+        // por cima; pausa e descarta este disparo.
+        if (pausadoPorAudio || AudioVivi.ocupado(this, escutando ? 1 : 0)) {
+            atualizarPausaAudio(false);
+            return;
+        }
         long agora = System.currentTimeMillis();
         if (agora - ultimoDisparo < COOLDOWN_MS) return;
         ultimoDisparo = agora;
@@ -168,30 +347,44 @@ public class EscutaService extends Service implements RecognitionListener {
         }
         String hora = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
         Config.prefs(this).edit().putString(Config.KEY_ULTIMO_DISPARO, hora).apply();
-        atualizarNotificacao("Ouvi você, senhor. Abrindo o assistente…");
+        atualizarNotificacao(comando == null
+                ? "Pode falar o comando, senhor."
+                : "Fazendo: " + comando);
 
         Vibrator v = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         if (v != null) {
             try {
-                v.vibrate(VibrationEffect.createOneShot(250, VibrationEffect.DEFAULT_AMPLITUDE));
+                v.vibrate(VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (Exception ignored) {
             }
         }
-        if (ttsPronto && tts != null) {
-            tts.speak("À disposição, senhor", TextToSpeech.QUEUE_FLUSH, null, "android-18");
+        // 23.0: ela NÃO fala nada ao ouvir o nome. Só escuta o comando
+        // e faz o que ele mandou, na conversa dela mesma.
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        if (comando == null) i.putExtra("ouvir_agora", true);
+        else i.putExtra("comando_voz", comando);
+        try {
+            startActivity(i);
+        } catch (Exception ignored) {
         }
-        // Abre o assistente na hora, sem esperar a fala terminar.
-        Config.abrirAssistente(this);
         handler.postDelayed(() -> {
             disparando = false;
-            atualizarNotificacao("Fale: “Vivi”.");
+            atualizarPausaAudio(false);
+            if (!pausadoPorAudio) atualizarNotificacao("Fale: “Vivi”.");
             agendarEscuta(200);
-        }, 4000);
+        }, comando == null ? 6000 : 8000);
     }
 
     private void pararTudo() {
         handler.removeCallbacks(iniciarEscuta);
         handler.removeCallbacks(vigiaInterno);
+        handler.removeCallbacks(dispararPendente);
+        handler.removeCallbacks(verificarAudio);
+        removerCallbacksAudio();
+        pausadoPorAudio = false;
+        temPendente = false;
+        comandoPendente = null;
         escutando = false;
         disparando = false;
         try {
@@ -202,14 +395,6 @@ public class EscutaService extends Service implements RecognitionListener {
         } catch (Exception ignored) {
         }
         recognizer = null;
-        try {
-            if (tts != null) {
-                tts.stop();
-                tts.shutdown();
-            }
-        } catch (Exception ignored) {
-        }
-        tts = null;
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
 
@@ -235,7 +420,10 @@ public class EscutaService extends Service implements RecognitionListener {
 
     // RecognitionListener
     @Override public void onReadyForSpeech(Bundle params) { escutando = true; }
-    @Override public void onBeginningOfSpeech() { }
+    @Override public void onBeginningOfSpeech() {
+        // Ele voltou a falar com comando pendente: espera ele terminar.
+        if (temPendente) adiarPendente();
+    }
     @Override public void onRmsChanged(float rmsdB) { }
     @Override public void onBufferReceived(byte[] buffer) { }
     @Override public void onEndOfSpeech() { }
@@ -243,7 +431,16 @@ public class EscutaService extends Service implements RecognitionListener {
     @Override
     public void onError(int error) {
         escutando = false;
-        if (disparando) return;
+        if (disparando || pausadoPorAudio) return;
+        // 42.0: microfone/áudio ocupado não se resolve insistindo:
+        // pausa e só volta quando liberar.
+        if (AudioVivi.ocupado(this, 0)) {
+            atualizarPausaAudio(false);
+            return;
+        }
+        // Silêncio com comando pendente: o temporizador executa; não reinicia
+        // a escuta para não adiar nem pegar ruído como continuação.
+        if (temPendente) return;
         errosSeguidos++;
         long atraso;
         switch (error) {
@@ -252,8 +449,13 @@ public class EscutaService extends Service implements RecognitionListener {
                 atraso = 150;
                 break;
             case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+            case SpeechRecognizer.ERROR_AUDIO:
+                // Outro aplicativo pode estar com o microfone: esperar
+                // bem mais e não recriar o reconhecedor em cima.
+                atraso = 4000;
+                break;
             case SpeechRecognizer.ERROR_CLIENT:
-                atraso = 800;
+                atraso = 2000;
                 recriarRecognizer();
                 break;
             case SpeechRecognizer.ERROR_NETWORK:
@@ -298,7 +500,7 @@ public class EscutaService extends Service implements RecognitionListener {
         escutando = false;
         errosSeguidos = 0;
         verificar(results, false);
-        if (!disparando) agendarEscuta(150);
+        if (!disparando && !pausadoPorAudio) agendarEscuta(150);
     }
 
     @Override

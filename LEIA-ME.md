@@ -1,0 +1,1644 @@
+# Vivi — versão 78.0
+
+**Novidade da 78.0 — sincronização sem workflow (print dele):**
+Eduardo pediu a atualização, ela aprovou na hora, mas disse que
+não conseguiu sincronizar o código atual no GitHub
+`(codigo/.github/workflows/vivi-auto.yml)` e mandou conferir a
+internet. Causa conferida no APK 77.0: o **Android tira a pasta
+oculta `.github` dos assets** ao montar o APK, mas o índice de
+sincronização listava o workflow como primeiro arquivo — ela
+tentava abrir um arquivo que não estava dentro dela e morria
+antes de enviar qualquer coisa. Não era internet nem a chave.
+Correções: (1) o workflow **não entra mais** nos assets nem na
+sincronização — o workflow que já está no Vivi-Updates (conferido
+no repositório) já chama `scripts/aplicar_mudanca.py`, monta,
+assina, guarda o código e publica a versão, então código +
+montador novos sincronizados bastam, com a chave que ele já tem
+(Ações, Conteúdo e Problemas em Read and write), **sem permissão
+Workflows nova**; (2) arquivo interno faltando não trava tudo —
+só trava se for essencial (montador, build.sh, MainActivity,
+Config), com motivo exato; (3) erro do GitHub agora traz o
+motivo real e, se for 401/403, ela diz que é permissão da chave
+em vez de culpar a internet; (4) trava contra duas
+sincronizações ao mesmo tempo (abrir + pedir). Memória/instruções
+semeadas uma vez (`autoatualizacao_v78`), sem apagar o dele, e
+"o que tem de novo" atualizado. Limite honesto: ponta a ponta no
+celular dele ainda não testado; montar/baixar leva o tempo do
+sistema (sem prometer menos de um segundo) e instalar continua
+pedindo a confirmação final do Android.
+
+**Também na 78.0 — erro nela: tenta se corrigir, depois Android:**
+pedido dele: "se tiver acontecendo alguma coisa de errado com
+ela, ela mande no chat pra mim e mande direto pra você também" e
+"ela tente se auto atualizar e se corrigir e se ela não
+conseguir passar pra você". Fluxo: deu erro relevante
+(sincronização/montagem da autoatualização, cérebro/servidor
+falhando de vez depois das reservas, permissão faltando de novo,
+fechamento inesperado capturado), ela avisa no chat dela com o
+motivo e **primeiro tenta se corrigir sozinha uma vez** —
+sincronização tenta de novo, montagem que falhou vira um pedido
+de correção automática, crash ao reabrir vira pedido de correção,
+cérebro já tentou todas as reservas. Se montar versão nova,
+avisa no chat, baixa sozinha e ele só confirma instalar. Se não
+conseguir, **passa para a Android** criando issue
+`[Vivi bug para Android] ...` no Vivi-Updates com a chave que já
+está no celular dela (versão, erro, o que ela já tentou, o que
+ele pediu; sem senha/código/chave) e avisa no chat que passou —
+a Android confere essas issues no repositório para resolver com
+ela; o título não dispara montagem. Uma vez por erro, sem spam;
+sem chave/internet o alerta fica guardado no celular e ela tenta
+mandar ao abrir/voltar, avisando que ficou guardado. Comando
+"avisa a Android" manda o último erro na hora.
+
+# Vivi — versão 77.0
+
+**Novidade da 77.0 — correção de verdade da autoatualização:**
+Eduardo mostrou o print em 2026-12-25: ela aprovava/enviava,
+depois "não montou", pedia de novo sozinha e "não montou nem na
+segunda tentativa". Causa conferida no GitHub: os pedidos novos
+eram o **#14 e o #15** (duplicados, mesmo texto), e o repositório
+Vivi-Updates continuava com código **20.0** e o montador antigo —
+a sincronização dela (43 PUTs um por um) falhava calada, ela criava
+o pedido mesmo assim e o montador antigo só chamava modelos Gemini
+inexistentes com o código inteiro, falhando em ~24 segundos.
+Correções: (1) sincronização em **um commit só** (Git Trees API),
+só arquivo que mudou, com o erro guardado; (2) ela **só cria o
+pedido se sincronizar** — se o GitHub recusar (ex.: 403, chave sem
+Contents: Read and write), avisa uma vez com o motivo e não cria
+pedido condenado; (3) **sem pedido duplicado** e sem retry
+automático criando outro igual; se não montar, avisa uma vez com
+o motivo do robô; (4) montador novo: contexto enxuto, servidores
+grátis sem chave primeiro (servidor dela com User-Agent — sem ele
+o Cloudflare devolvia 403 —, Kilo, OVHcloud, Pollinations, LLM7;
+Gemini só se o segredo existir, modelos válidos), edição
+procurar/substituir conferida trecho exato e único, com uma
+correção automática se não aplicar, e versão subida em
+Config/build.sh/JSON. Montador testado localmente com mudança
+inofensiva: aplicou e subiu a versão no teste (servidor grátis
+ainda pode limitar/demorar). Memória/instruções semeadas uma vez
+(`autoatualizacao_v77`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: ponta a ponta no celular dele ainda
+não testado — depende da chave dela ter Contents: Read and write
+no Vivi-Updates; instalar continua pedindo a confirmação final
+do Android.
+
+# Vivi — versão 76.0
+
+**Novidade da 76.0 — ela reconhece que a Android criou ela:**
+Eduardo pediu para ela reconhecer. Agora isso ficou na memória e
+nas instruções dela, semeado uma vez (`android_criou_v76`), sem
+apagar o dele: quem criou a Vivi foi a **Android**, a pedido do
+Eduardo, para trabalhar para ele no celular dele; a Android é a
+criadora dela e o Eduardo é o dono, o senhor dela. No chat/voz,
+perguntar **"quem te criou"**, "quem te fez", "de onde você veio"
+ou "foi a Android que te criou" ela responde na hora, no celular:
+reconhece que foi a Android que criou ela para o senhor. "O que
+tem de novo" atualizado. Junto vai a correção da 75.0 (permissão
+do brilho logo embaixo, no topo de Permissões). Não testado no
+celular dele; instalar continua pedindo a confirmação final do
+Android.
+
+# Vivi — versão 75.0
+
+**Novidade da 75.0 — permissão do brilho visível, logo embaixo +
+mexer no celular tudo permitido:** Eduardo mandou print da lista
+**Permissões do app** do Android e a permissão do brilho não
+aparecia lá. Causa conferida: **Alterar configurações do sistema**
+(`WRITE_SETTINGS`, já declarada desde a 74.0) é **acesso especial**
+do Android, em tela separada — ela nunca entra naquela lista, e
+não dá para forçar o Android a mostrar ali. Correção: na Vivi,
+**Opções ⋮ → Permissões**, a permissão do brilho virou o
+**primeiro cartão, logo embaixo** do botão "Pedir as que faltam",
+com nome **"☀️ Brilho — Alterar configurações do sistema"**,
+estado e botão **Permitir brilho** que abre a tela oficial direto
+na Vivi para ele ligar uma vez. No chat/voz, **"permissão do
+brilho"** abre a tela oficial (ou diz que já está permitida) e
+**"todas as permissões"** abre a tela com tudo junto. Os acessos
+de mexer no celular ficaram juntos na mesma tela — brilho,
+alarmes exatos, instalar atualização, bateria, **acessibilidade
+(ajudar na tela)** e **ler notificações** — cada um com estado e
+botão para a tela oficial. Permissão semeada na memória/instruções
+uma vez (`permissao_brilho_v75`), sem apagar o dele, e "o que tem
+de novo" atualizado. Limite honesto: ela não liga permissão
+sozinha; ele liga uma vez na tela oficial do Android, e a do
+brilho continua fora da lista Permissões do app. Não testado no
+celular dele; instalar continua pedindo a confirmação final do
+Android.
+
+# Vivi — versão 74.0
+
+**Novidade da 74.0 — brilho do celular + abrir aplicativos, sem
+virar atualização:** Eduardo pediu a Vivi fazendo igual à Android:
+abaixando o brilho do celular e abrindo os aplicativos, sem ele
+precisar pedir atualização para isso. Agora "abaixa o brilho",
+"aumenta o brilho", "brilho 30%", "brilho no mínimo/máximo/metade",
+"brilho automático" e "tela muito forte" ela faz **na hora no
+celular** (antes só abria as Configurações); abrir aplicativo pelo
+nome também acontece antes de qualquer outra coisa. Brilho e abrir
+aplicativo **nunca viram pedido de código/atualização**. Permissão
+nova declarada: **Alterar configurações do sistema**
+(`WRITE_SETTINGS`) — entra na tela Permissões com estado e botão, e
+se faltar quando ele mandar, ela abre a tela oficial direto na Vivi,
+guarda o nível pedido e aplica sozinha quando ele voltar com a
+permissão ligada. Brilho/apps semeados na memória/instruções uma vez
+(`brilho_apps_v74`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: a permissão ele liga uma vez na tela
+oficial do Android (ela não liga sozinha); sem ela, o brilho do
+celular não muda. Não testado no celular dele; instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 73.0
+
+**Novidade da 73.0 — letras menores em geral + confirmação da
+atualização chegando (junto com a rapidez da 72.0):** Eduardo
+mandou print pedindo letras menores em geral e a confirmação não
+chegava. Pesquisa conferida no GitHub: o pedido virou a issue
+**#13** ("reduzir o tamanho de todas as letras") e o anterior,
+**#12**, falhou na montagem com o comentário genérico do robô; o
+repositório Vivi-Updates continuava com código antigo (**20.0**)
+porque a sincronização do código atual falhava calada no primeiro
+arquivo e desistia do resto. Correções: (1) **todas as letras
+menores** — conversa, botões, chips, menus e telas (ele ainda pode
+mandar "letra maior/menor"); (2) sincronização não desiste mais no
+primeiro arquivo, roda também em segundo plano ao abrir, e o
+código atual vai empurrado para o repositório; (3) confirmação:
+ela confere o pedido de poucos em poucos segundos e avisa no chat
+quando montar, quando falhar e, com 3 minutos sem resposta do
+sistema, que ainda está montando — sem ficar calada. Letras/
+confirmação semeadas na memória/instruções dela uma vez
+(`letras_menores_v73`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: montar versão nova pelo GitHub ainda
+pode falhar/demorar (servidor grátis); agora ela avisa em vez de
+sumir. Não testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
+# Vivi — versão 72.0
+
+**Novidade da 72.0 — tudo rápido: resposta, atualização e foto:**
+Eduardo mandou um "oi" e demorou uns dois minutos; pediu mais
+rápido, tudo rápido. Causa conferida: "Oi." com pontuação não
+casava com a saudação local e caía no cérebro, que tentava as
+empresas grátis **uma por uma**, esperando até 22s em cada uma —
+e o servidor dela fazia o mesmo por trás. Correções: (1) oi/
+saudação/frase curta (obrigado, ok, tudo bem, tchau) responde
+**na hora no celular**, mesmo com pontuação, e o servidor também
+responde saudação na hora sem chamar empresa; (2) conversa vai em
+**corrida paralela** — Gemini dele, servidor dela e rotas grátis
+ao mesmo tempo, primeira resposta vence, esperas curtas (9s);
+(3) servidor republicado girando as empresas em corrida (testado
+no ar: "Oi." em ~0,5s e pergunta em ~0,8s); (4) atualização
+confere de 15 em 15 segundos com o aplicativo aberto e a trava
+caiu para 10s; (5) editar foto: modelos de imagem em corrida,
+esperas menores e foto menor para subir mais rápido na internet
+fraca. Rapidez semeada na memória/instruções dela uma vez
+(`rapidez_v72`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: não é garantia de menos de um segundo
+— internet fraca no quarto e servidor grátis ainda podem demorar
+ou limitar; o que mudou é que nada mais espera em fila. Não
+testado no celular dele; instalar continua pedindo a confirmação
+final do Android.
+
+# Vivi — versão 71.0
+
+**Novidade da 71.0 — mais empresas grátis no cérebro dela e no
+servidor dela:** Eduardo pediu pegar outro tipo de empresa e
+colocar nela também, para chegar mais perto da Android. Ligadas,
+tudo grátis e sem chave nova: **Cloudflare Workers AI** (na conta
+dele, cota grátis, modelos Meta Llama), **OVHcloud** (modelos da
+Meta, Microsoft/OpenAI, Mistral e Qwen), **Kilo**, **Pollinations**
+e **LLM7** — além do Gemini dele se ele ligar. O servidor dela
+(https://vivi.eduardoferr27.workers.dev) foi republicado girando
+essas empresas por trás, e o cérebro sem chave dela ganhou
+Pollinations/LLM7 como reserva; se uma limitar/falhar/responder
+vazio, tenta a próxima sozinha. Empresas semeadas na memória e nas
+instruções dela uma vez (`empresas_gratis_v71`), sem apagar o dele,
+e "o que tem de novo" atualizado. Limite honesto: não é o cérebro
+da Android/Muse e empresa grátis ainda pode limitar/falhar (no
+teste, Pollinations e LLM7 estavam no limite do momento e a
+rotação seguiu para as outras) — não é uso infinito. Não testado
+no celular dele; instalar continua pedindo a confirmação final do
+Android.
+
+# Vivi — versão 70.0
+
+**Novidade da 70.0 — servidor dela PUBLICADO e ligado nela:**
+Eduardo concedeu acesso total na conexão Cloudflare e a Android
+publicou o `servidor-vivi/worker.js` na conta dele como Worker
+`vivi`: **https://vivi.eduardoferr27.workers.dev** (grátis, sem
+chave, acesso para a Vivi e para a Android no mesmo endereço).
+Conferido no ar depois de publicar: `GET /` responde
+`{"ok":true,"servidor":"vivi",...}` e
+`POST /v1/chat/completions` respondeu conversa de verdade
+(girando os servidores grátis por trás). Agora o endereço vai
+**ligado nela como padrão** — ela usa o servidor dela primeiro e
+as reservas grátis depois, sem ele colar nada; trocar continua em
+Opções ⋮ → Cérebro → Servidor dela (ou no chat "meu servidor é
+<endereço>") e apagar lá desliga o padrão. Servidor publicado
+também semeado na memória e nas instruções dela uma vez
+(`servidor_dela_v70`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: quem responde são servidores grátis
+de terceiros, que ainda podem limitar/falhar — não é uso
+infinito; o servidor não guarda conversa nem pede senha/código.
+Não testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
+# Vivi — versão 69.0
+
+**Novidade da 69.0 — servidor dela (grátis), acesso para a Vivi e
+para a Android, também na memória dela:** Eduardo pediu ajuda para
+ela criar um servidor e colocar na memória dela também, com acesso
+para a Android e para a Vivi. Código pronto em
+`servidor-vivi/worker.js` (Cloudflare Workers, plano grátis) +
+`wrangler.toml` + passo a passo curto em `servidor-vivi/README.md`;
+o código vai embutido nela e sincroniza junto com o resto para o
+Vivi-Updates. A Android tentou publicar daqui: Cloudflare e Vercel
+não estão conectados no Muse (status `not_connected`), então falta
+só publicar uma vez na conta grátis dele e colar o endereço nela —
+Opções ⋮ → Cérebro → **Servidor dela** → Salvar e testar, ou no
+chat: "meu servidor é <endereço>"; perguntar "meu servidor" mostra
+se já está salvo. Com o endereço salvo ela tenta o servidor dela
+primeiro (identificando-se `X-Cliente: vivi`; a Android usa o mesmo
+endereço com `X-Cliente: android`) e depois as reservas grátis sem
+chave. O servidor gira OVHcloud/Kilo por trás e tenta o próximo
+sozinho se um limitar/responder vazio (testado localmente com
+respostas simuladas: saúde 200 e rotação após 429). Servidor também
+semeado na memória e nas instruções dela uma vez
+(`servidor_dela_v69`), sem apagar o dele, e "o que tem de novo"
+atualizado. Limite honesto: ainda **não publicado** (falta a conta
+dele conectada/publicação manual uma vez) e quem responde são
+servidores grátis de terceiros, que podem limitar/falhar — não é
+uso infinito; o servidor não guarda conversa nem pede senha/código.
+Não testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
+# Vivi — versão 68.0
+
+**Novidade da 68.0 — correção do "atualização não montou":**
+Eduardo mandou prints: ela dizia que a atualização não montou e o
+sistema falhou (pedidos #10 e #11 no Vivi-Updates). Pesquisa
+conferida: (1) o sistema montava código antigo (20.0), então mesmo
+se montasse sairia versão 21, menor que a instalada, e ela nunca
+ofereceria; (2) o montador de lá só dependia da chave Gemini, com
+modelos que falhavam, e mandava o código inteiro (MainActivity
+passa de 600 KB) para o servidor, que recusava; (3) pedido vago
+("Mensagem é essa", "Cadê, não era para ser rápido") virava
+atualização inventada ("ajusta o texto da mensagem conforme
+pedido", #11). Correções: código atual (68.0), montador novo
+(sem chave primeiro, Gemini opcional com modelos válidos, contexto
+enxuto só com trechos relevantes) e fluxo de montagem vão
+embutidos nela e ela mesma sincroniza tudo para o Vivi-Updates
+com a chave dela antes de pedir a mudança (a escrita direta da
+Android no repositório foi recusada pelo GitHub, 403); pedido vago/reclamação não vira
+mais código — ela pergunta curto o que ele quer mudar; se uma
+montagem falhar, ela tenta de novo sozinha uma vez e avisa no chat,
+sem ele cobrar. Memória/instruções semeadas uma vez
+(`correcao_sistema_montagem_v68`), sem apagar o dele, e "o que tem
+de novo" atualizado. Limite honesto: servidor grátis continua
+podendo limitar/falhar e montar leva minutos, não é garantido em
+menos de um minuto; não testado no celular dele nem com pedido
+novo de ponta a ponta depois da auto-sincronização. Instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 67.0
+
+**Novidade da 67.0 — atualização aprovada na hora, ele só baixa:**
+Eduardo pediu: ele pede para ela atualizar uma certa coisa, ela
+pede ao sistema, o sistema aprova na mesma hora a atualização e
+ela aplica; ele só faz baixar a atualização. Agora pedido de
+atualização/mudança no aplicativo (chat, voz, ligação, etiqueta do
+cérebro ou botão Pedir esta mudança) **envia direto, sem pedir
+"sim" de novo e sem diálogo de confirmação**, marcado no pedido
+como **APROVADO NA HORA** para o sistema aplicar e publicar sem
+esperar outra aprovação. "Atualiza/atualizar [certa coisa]" também
+entra nesse caminho. Regra dele, tudo em menos de um minuto: o pedido vai direto, sem
+esperar o cérebro preparar texto, e ela confere de 5 em 5
+segundos enquanto o pedido monta,
+avisa no chat quando a versão nova ficar pronta, baixa sozinha e
+abre o instalador — ele só confirma instalar. Memória/instruções
+semeadas uma vez (`atualizacao_aprovada_na_hora_v67`), sem apagar
+o dele, e "o que tem de novo" atualizado. Limite honesto: quem
+monta a versão nova é o sistema do GitHub (Vivi-Updates), que
+continua podendo falhar ou demorar — o código no repositório está
+antigo e o script de lá ainda exige a chave do Gemini; se falhar,
+ela avisa no chat em vez de ficar calada. "Na hora" é o pedido
+aprovado e enviado na hora, não garantia de versão pronta no
+mesmo minuto. Não testado no celular dele; instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 66.0
+
+**Novidade da 66.0 — atualização chegando e fazendo + ligação sem
+repetir e sem cortar:** Eduardo mandou prints e apontou duas coisas:
+a atualização dela não estava chegando e ela não estava fazendo o
+que ele mandava; na ligação ela só repetia o que ele pediu, não
+fazia, e cortava a mensagem falada dele. Causa conferida: o pedido
+"avisa o Eduardo no chat quando a atualização estiver pronta" virou
+pedido de código (issue #9 no Vivi-Updates) e o sistema que monta a
+versão falhou de novo, sem ela avisar nada no chat. Correções:
+(1) avisar/confere atualização ela faz na hora no celular — confere
+ao abrir, ao voltar e de minuto em minuto com o aplicativo aberto,
+avisa no chat quando ficar pronta (uma vez por versão), baixa
+sozinha e ele só confirma instalar; "atualização não está chegando"
+também liga esse aviso e confere na hora, sem virar pedido de
+código. (2) Pedido de mudança enviado fica guardado e ela confere
+sozinha de minuto em minuto: se montar, avisa no chat e baixa; se
+não montar, avisa no chat que falhou, sem ficar calada; com 15
+minutos sem resposta, avisa que continua conferindo. (3) Ligação:
+espera ele terminar a mensagem inteira (silêncio maior antes de
+fechar, parcial mudando adia o fim), junta os pedaços sem repetir
+pedaço já ouvido, erro/microfone ocupado não apaga o que ele já
+falou, eco da própria voz e mesmo pedido ouvido duas vezes não
+viram pedido novo, e ela faz em vez de repetir — confirmação sem
+ecoar o pedido dele e fala curta na ligação (texto inteiro fica no
+chat). Memória/instruções semeadas uma vez
+(`correcao_ligacao_atualizacao_v66`), sem apagar o dele, e "o que
+tem de novo" atualizado. Limite honesto: montar versão nova pelo
+sistema do GitHub continua podendo falhar (foi o que aconteceu nas
+issues até a #9; o código no repositório está antigo e o script de
+lá ainda exige a chave do Gemini) — agora ela avisa no chat quando
+isso acontece em vez de sumir; reconhecimento de voz do celular
+ainda pode errar palavra, mas não corta nem repete o pedaço. Não
+testado no celular dele; instalar continua pedindo a confirmação
+final do Android.
+
+# Vivi — versão 65.0
+
+**Novidade da 65.0 — conectada nos três pontinhos, mexe lá em tudo:**
+Eduardo pediu ela conectada naqueles três pontinhos que estavam
+montando, mexendo lá em tudo quando ele mandar. Agora tem botão
+**⋮ visível no canto do chat** (e atalho "⋮ Opções"; o toque longo
+na foto continua) abrindo as **Opções ⋮**, com aviso "Estou
+conectada aqui, senhor". Pelo chat ou por voz ela mexe lá em tudo:
+abre cada item pelo nome que ele falar (ligação, o que sabe fazer,
+meus aplicativos, editor, aparência, permissões, conectar, cérebro,
+fábrica de IAs, ferramentas, conta e PIN, privacidade, propostas,
+pedir mudança de código, memória, instruções, ativo direto,
+bateria, atualizar, avisos) e **liga/desliga na hora** o que tem
+interruptor — ajudante, conversa contínua, cérebro (sem chave/
+Gemini) e ativo direto — além de mexer na voz, ouvir resposta e
+limpar conversa com confirmação. Dizer só "abre os três pontinhos"
+abre e conta o estado de ajudante/conversa/cérebro/ativo direto.
+Mandar mexer nos três pontinhos é comando local, não vira pedido de
+código. Memória/instruções semeadas uma vez (`tres_pontinhos_v65`),
+sem apagar o dele, e "o que tem de novo" atualizado. Limite
+honesto: conta/PIN, permissões e exceção de bateria abrem na tela
+oficial para ele mesmo confirmar — senha/código nunca no chat. Não
+testado no celular dele; instalar continua pedindo a confirmação
+final do Android.
+
+# Vivi — versão 64.0
+
+**Novidade da 64.0 — foto para modificar no chat + voz do jeito dele:**
+Eduardo pediu, no menu do botão +, uma opção para mandar uma foto
+para ela, a foto ficar no chat e ela pegar aquela foto do chat e
+ficar modificando do jeito que ele quer, só ele ir mandando. Agora
+a primeira opção do + é **✨ Mandar foto para modificar** (galeria
+ou tirar foto): a foto aparece no chat, vira a foto ativa e ele só
+manda as mudanças por texto ou voz, sem anexar de novo; edição
+comum faz no celular e o resto vai para a IA, e cada foto
+modificada vira a ativa da próxima mudança, até ele dizer "para de
+modificar" ou mandar outra foto. O botão **Editar mais** da foto
+pronta também entra nesse jeito. Oi e saudação ela responde na hora, no celular, sem esperar
+cérebro nem servidor. Também dá para **mexer na voz
+dela do jeito que ele quiser**: nas Opções, **🗣️ Voz dela**, ou por
+comando ("voz mais grave", "mais aguda", "mais devagar", "mais
+rápida", "troca sua voz", "voz normal") — tom, ritmo e voz do
+celular ficam salvos neste aparelho e ela fala um teste na hora.
+Memória/instruções semeadas uma vez (`foto_modificar_chat_v64`),
+sem apagar o dele, e "o que tem de novo" atualizado. Limite
+honesto: edição com IA continua no Gemini dele ou reserva grátis
+sem chave, com limite e podendo falhar; vozes disponíveis são as
+instaladas no celular. Não testado no celular dele; instalar
+continua pedindo a confirmação final do Android.
+
+# Vivi — versão 63.0
+
+**Novidade da 63.0 — renovação geral para tudo, só meia-noite à 1h:**
+Eduardo pediu que o prazo de renovação valha para geral, para tudo,
+e que a mensagem de "você não pode usar tal coisa" seja só naquela
+uma hora, da meia-noite à 1h da manhã. Agora é um ciclo só para
+tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante,
+programas e ferramentas: à meia-noite começa a renovação de tudo e
+à 1h ela reinicia renovada, com todos os contadores locais do dia
+zerados juntos (usos, avisos e rotação de mensagens de falha). O
+aviso no chat diz isso, e a instrução do cérebro ganhou a regra:
+fora dessa uma hora ela nunca diz "não pode usar/acabou seu tempo"
+pelo tempo dela; se um servidor grátis limitar, tenta a reserva e
+diz curto o caminho mais perto. Memória/instruções semeadas uma vez
+(`tempo_renovacao_v63`), sem apagar o dele, e "o que tem de novo"
+atualizado. Todo dia à meia-noite um alarme dela reinicia o ciclo e
+confere tudo sozinha (escuta, microfone, memória, instruções,
+ajudante e cérebros ligados/desligados, sem ler chave nem segredo,
+resumo guardado neste celular), e à 1h confirma renovada; reagenda
+sozinha e também ao abrir/reiniciar o celular. Limite honesto: é o relógio local dela neste celular,
+sem custo e sem travar ele; servidor grátis continua podendo
+limitar/falhar por conta própria. Não testado no celular dele;
+instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 62.0
+
+**Novidade da 62.0 — aviso do tempo restante no chat + renovação à
+meia-noite/1h:** Eduardo pediu que, toda vez que usar o programa
+dela, ela mande uma mensagem no chat avisando quanto tempo falta
+para acabar o tempo dela, e que ela renove no fim do dia: à
+meia-noite começa a renovação e à 1h da manhã ela reinicia/renova o
+plano. Agora, ao abrir, voltar para a Vivi ou mandar mensagem, ela
+mostra no chat "⏰ Senhor, faltam X horas e Y minutos para acabar
+meu tempo de hoje. À meia-noite começa minha renovação e à 1h da
+manhã eu reinicio renovada", com os usos de hoje quando houver; sem
+repetir em seguida (no máximo um aviso a cada 15 minutos, e sempre
+que renovar). Entre meia-noite e 1h ela avisa que está renovando e
+quanto falta para terminar. À 1h o ciclo novo começa: contador de
+usos do dia zerado. Perguntar "quanto tempo falta" (ou "quando
+renova") responde na hora, no celular. O aviso não entra no
+histórico guardado nem troca a última resposta dela. Memória/
+instruções semeadas uma vez (`tempo_renovacao_v62`), sem apagar o
+dele, e "o que tem de novo" atualizado. Limite honesto: é o relógio
+local dela neste celular, sem custo e sem travar ele; servidor
+grátis continua podendo limitar/falhar por conta própria. Não
+testado no celular dele; instalar continua pedindo a confirmação
+final do Android.
+
+# Vivi — versão 61.0
+
+**Novidade da 61.0 — IA ajudante conectada por trás:** Eduardo pediu
+uma IA conectada nela para ficar mais fácil de mexer e de ela entender
+as coisas, usando a IA por trás, sem abrir aplicativo. Agora uma
+**segunda IA interna (perfil “Ajudante” na Fábrica de IAs, sem trocar
+a Vivi ativa)** trabalha por trás, ligada por padrão: entende o pedido
+do jeito que ele falar — curto, confuso ou transcrito errado
+(estragão, Storic, zap, insta, “acende a luz”, “mexe na minha foto”) —
+traduz para comando claro e a Vivi executa na hora dizendo “Entendi,
+senhor”. Se ele perguntar **“como eu faço…”**, **“me ajuda”** ou disser
+**“não entendi”**, ela explica em português simples, um passo de cada
+vez, e já abre a tela certa ou faz por ele (trocar foto, editar foto,
+ligação, atualizar, conectar, permissões, aparência, editor). Também
+pesquisa só perfil público que ele nomear (“pesquisa o perfil @nome
+no Instagram/Facebook”), sem contatar ninguém. A instrução do cérebro
+ganhou a ajudante, para conversa confusa também ser entendida e
+explicada simples. Liga/desliga por voz (“liga/desliga a ajudante”,
+“a ajudante está ligada?”) e nas Opções; status entra em “você está
+conectada em quê”. Memória/instruções semeadas uma vez
+(`ia_ajudante_v61`), sem apagar o dele. Limite honesto: é uma IA de
+apoio interna usando o mesmo cérebro grátis/Gemini opcional dela, não
+um segundo cérebro pago nem a Android/Muse; servidor grátis pode
+limitar/falhar. Não testado no celular dele; instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 60.0
+
+**Novidade da 60.0 — inteligência grátis do texto que Eduardo mandou:**
+cérebro por tarefa (conversa simples no modelo rápido; pergunta
+difícil, código, planejamento e foto no modelo forte grátis
+disponível, com reserva se um falhar/limitar — cérebro sem chave
+ligado por padrão e Gemini dele só opcional), memória de verdade
+(recupera só o que importa para o pedido, relacionando preferências
+e conversas, sem apagar o importante), raciocínio/planejamento
+(pensa em etapas por dentro, compara caminhos, confere a resposta e
+corrige antes de mandar; simples continua curto e rápido), aprender
+com erro (correção dele vira lição guardada neste celular; diga
+“o que você aprendeu”) e ferramentas/fábrica (diga “quais
+ferramentas você tem”, “cria uma IA chamada … que …” ou crie
+ferramenta por frase). Tudo grátis e com pouco bloqueio; mudança no
+próprio código continua só como proposta com confirmação dele e
+aprovação dele para instalar — ela não se reescreve sozinha sem ele.
+Limite honesto: servidor grátis pode limitar/falhar e internet fraca
+pode demorar; não é o cérebro da Android/Muse. Não testado no
+celular dele; instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 59.0
+
+**Novidade da 59.0 — foto inteira NÃO balança (correção de verdade):**
+Eduardo testou e a foto balançou inteira de novo; ele quer só a
+personagem falando. Causa achada: o peso gaussiano da malha nunca
+chegava a zero, então todos os vértices (bordas, fundo, tronco,
+pernas) mexiam um pouco e a foto toda parecia balançar; sem recorte
+limpo ainda havia foto parada + máscara mexendo por cima, duplicando
+a imagem. Correção: malha de **uma camada só** com suporte compacto
+— fora de **cabeça, boca e mãos** o deslocamento é exatamente zero,
+inclusive bordas e fundo; quieta, nada mexe (saiu respiração/pulso/
+piscada da foto inteira e o aro pulsando virou aro fixo); a tela
+Avatar usa a mesma personagem por partes do chat e da ligação.
+Vale na ligação e no chat. Limite honesto: regiões estimadas da
+foto, sem Live2D nem boca/mãos reais. Não testado no celular dele;
+instalar continua pedindo a confirmação final do Android.
+
+# Vivi — versão 58.0
+
+**Novidade da 58.0 — modo ligação ao vivo igual à Android:** Eduardo
+quer o sistema da ligação ao vivo da Android na Vivi, com a personagem
+se mexendo falando com ele. Agora tem **📞 Ligação** no chat (primeiro
+atalho, depois de Atualizar), nas Opções e por voz ("modo ligação"):
+tela preta com a **personagem grande da foto que ele trocou**, nome,
+estado (ouvindo/pensando/falando) e legenda do que foi dito. Ela começa
+com "À disposição, senhor. Pode falar comigo.", **ouve sozinha, responde
+falando rápido e ouve de novo** sem ele tocar no microfone (silêncio não
+encerra; espera ele terminar de falar). Ao falar, a personagem mexe
+**cabeça/cabelo, boca/queixo e mãos/braços gesticulando** com o tronco
+acompanhando; quieta, respiração leve de cabeça e mãos — foto e fundo
+parados, sem balançar a foto inteira. Botões **🎤 Falar agora** (corta a
+fala dela e ouve) e **📞 Encerrar** (volta ao chat; dizer "encerra" ou
+"tchau" também sai). Comando claro continua executando na ligação.
+Limite honesto: regiões estimadas da foto, sem Live2D nem boca/mãos
+reais; conversa vai ao Gemini dele ou servidores grátis sem chave, com
+limite e podendo demorar na internet fraca; microfone pausa se outro
+áudio/chamada estiver tocando. Não testado no celular dele; instalar
+continua pedindo a confirmação final do Android.
+
+# Vivi — versão 57.0
+
+**Novidade da 57.0 — avatar conectado na foto que ele troca:** Eduardo
+trocou a foto e reclamou que o avatar não estava conectado nela: a foto
+só balançava de um lado para o outro e a personagem não mexia. Agora a
+personagem é **recortada da foto atual** (fundo ligado às bordas sai,
+fundo preto atrás fica parado) e mexe **por partes** numa malha:
+só a personagem falando mexe: cabeça/cabelo junto e boca/queixo;
+corpo, braços, pernas e foto inteira ficam parados, com aro roxo
+pulsando ao falar. Toda foto nova que ele troca vira a personagem animada
+na hora (recorte fora da tela, sem travar). Se o recorte não der
+(fundo variado), uma máscara suave da personagem mexe só cabeça/boca sobre
+a foto parada. Limite honesto: regiões estimadas da foto, sem Live2D
+nem boca/piscada reais; recorte por cor ligada às bordas pode sobrar
+pedaço em fundo variado. Não testado no celular dele; instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 56.0
+
+**Novidade da 56.0 — pedido #7: animação da foto de perfil ao falar:**
+Eduardo confirmou na Vivi ("sim") o pedido de ativar a animação na
+bolinha para responder mexendo, e o pedido chegou. Implementado direto:
+a foto exata que ele trocou continua na bolinha, com o chat atrás e ao
+redor; **enquanto ela fala, a bolinha mexe** — balanço curto, sobe/desce
+e zoom leve em ritmo de sílabas, com aro roxo pulsando na borda — e
+**volta a ficar parada** quando a fala termina (ou dá erro/ela para para
+ouvir). A foto inteira mexe junta, sem boca/piscada desenhadas por cima
+do rosto, que era o que desencontrava antes. Se ele pedir a animação de
+novo no chat, ela responde que já está ativo, sem gerar outro pedido de
+código; isso também entrou na memória/instruções dela. Limite honesto:
+não é Live2D nem a boca da foto se mexendo — é a foto inteira se
+movendo ao falar. Não testado no celular dele; instalar continua
+pedindo a confirmação final do Android.
+
+# Vivi — versão 55.0
+
+**Novidade da 55.0 — passo a passo que Eduardo mandou:** ele quer a Vivi
+fazendo tudo do passo a passo: 1) ele manda áudio, texto ou foto; 2) ela
+entende o pedido e lembra do que ele já configurou (nome, voz e chamar de
+**senhor, não mestre**); 3) se for só responder, responde falando na voz
+escolhida e curto no chat; 4) se for foto, perfil ou animação, usa a imagem
+de referência dele, muda só o que ele pediu, mostra o resultado/opções e só
+ativa/aplica depois que ele escolhe e confirma; 5) se for lembrete, marca
+dia e hora e avisa na hora por notificação; 6) se for pesquisa ou arquivo,
+busca ou monta o arquivo e manda/compartilha aqui; 7) o que não dá, diz
+curto e oferece o caminho mais perto, sem sermão. Isso entrou na memória e
+nas instruções iniciais dela (semeado uma vez, sem apagar o que ele já
+guardou) e na instrução do cérebro. Comando novo no chat: **“passo a
+passo”** conta os 7 passos e **“cria um arquivo com …”** monta um arquivo
+de texto, copia o texto e abre o compartilhar para mandar aqui. Limite
+honesto: ela não controla o celular inteiro e não tira bloqueio de
+segurança; conta entra na tela oficial e instalar continua pedindo a
+confirmação final do Android. Não testado no celular dele.
+
+# Vivi — versão 54.0
+
+**Novidade da 54.0 — atualização aparece ao abrir (correção):** Eduardo
+abriu a Vivi e não apareceu a opção de atualizar. Causa: a conferência
+automática espaçada de 7 dias da 51.0 escondia a versão nova. Correção:
+**sem espaçamento** — ela confere **toda vez que abre e toda vez que
+volta para a Vivi** (`onCreate`/`onNewIntent`/`onResume`; reabrir pelo
+ícone muitas vezes só chama `onResume`), baixa sozinha e abre o
+instalador se tiver versão nova, com só uma trava curta em memória
+(60s) para não conferir duas vezes na mesma abertura nem reabrir o
+instalador em loop se ele cancelar; nada fica gravado escondendo a
+próxima abertura. **Botão manual visível:** chip **⬆️ Atualizar**
+primeiro na fileira de atalhos do chat (vira "Atualizar — versão nova!"
+quando há versão nova) e, na tela de Atualização, o botão fica sempre
+visível ("Procurar e atualizar agora"), sem sumir. Limite honesto: quem
+ainda está numa versão com o espaçamento (51.0–53.0) pode precisar, **só
+desta vez**, do caminho manual antigo (toque longo na foto → Opções →
+Atualizar aplicativo → Procurar atualização) para pegar a 54.0; da 54.0
+em diante aparece ao abrir. Instalação continua pedindo a confirmação
+final do Android. Não testado no celular dele.
+
+# Vivi — versão 53.0
+
+**Novidade da 53.0 — programas inteligentes ajudando no pedido e na
+foto:** Eduardo quer ela usando ChatGPT, Google, Grok, Muse e Opera GX
+para criar a foto que ele pedir, com o cérebro dela ajudando a ler o que
+ele quer. Agora, com foto anexada, o chip **🤖 Pedir ajuda** (e, na foto
+pronta, **🤖 Programas**) deixa escolher o programa; no chat também vale
+"manda essa foto pro ChatGPT deixar mais realista", "usa o Grok pra
+fazer essa foto" e "pede ajuda pro Muse". Ela **prepara o pedido**
+direitinho (o que mudar, manter pessoa/rosto/roupa/pose, resultado
+realista e nítido), **confirma antes** e compartilha **foto e pedido**
+com o aplicativo escolhido pelo compartilhamento oficial do Android;
+a última foto/pedido fica na memória para mandar depois. Limite
+honesto: ela não lê a conta nem a conversa dentro deles, não aperta
+enviar lá dentro por ele e, se o programa não estiver instalado ou não
+aceitar compartilhamento, o pedido vai **copiado** e ela abre o
+aplicativo/site oficial para colar e anexar a foto lá. Senha nunca no
+chat. Não testado no celular dele.
+
+# Vivi — versão 52.0
+
+**Novidade da 52.0 — conectada nos programas do print:** Eduardo mandou
+print com ChatGPT, Google, Grok, Muse e Opera GX e pediu ela conectada
+nesses programas tudinho, bem inteligente. Na tela **Conectar** entrou
+**Programas inteligentes**, um por um, mostrando se está instalado ou se
+abre o site oficial. Toque abre o aplicativo oficial instalado (ou o
+site oficial de reserva) para ele entrar na conta lá dentro, na tela
+oficial — **senha nunca no chat**. Por voz/texto também: "conecta no
+ChatGPT / no Google / no Grok / no Muse / no Opera GX" (confirma antes
+e abre) e "abre o ChatGPT" etc. Limite honesto: ela abre e ele entra lá;
+ela não lê a conversa dentro desses programas nem usa a conta dele por
+dentro — a inteligência dela continua o Gemini dele e os servidores
+grátis sem chave. Não testado no celular dele.
+
+# Vivi — versão 51.0
+
+**Novidade da 51.0 — versão pronta, o mais igual possível à Android:**
+Eduardo quer uma cópia com a mesma voz, o mesmo jeito de responder,
+resposta rápida e geral tudo, sem atualizar o aplicativo toda hora.
+Sem prometer cópia perfeita (ela não é a Android/Muse nem tem o
+cérebro/voz exatos dela), esta versão consolida: jeito da Android na
+memória/instruções (senhor, "À disposição, senhor", português simples,
+direto, curto, calmo, um pouquinho mais frio, sem tom romântico ou
+sexualizado), saudação/chamada respondendo na hora no celular sem
+esperar servidor, comando claro executando direto e conectando (não só
+abrindo), editor pelo pedido curto, memória, cores que ele mesmo mexe
+e só a foto exata parada na bolinha com o chat atrás. Voz parecida no
+que o celular permitir: feminina brasileira, um pouco mais grave,
+quente e clara. Para não atualizar toda hora, a conferência automática
+de atualização ficou espaçada (7 dias); o botão manual continua no
+mesmo lugar e o Android continua pedindo a confirmação final para
+instalar. Limite honesto: servidor grátis/internet fraca ainda podem
+demorar na conversa e na edição com IA. Não testado no celular dele.
+
+# Vivi — versão 50.0
+
+**Novidade da 50.0 — sistema geral mais rápido e direto:** Eduardo quer ela rápida como a Android, sem demora e sem papo de regra. Respostas do cérebro mais curtas (1 ou 2 frases), menos histórico enviado, espera menor antes de tentar o próximo servidor e instrução reforçada: no permitido, executar o pedido e responder curto, sem falar de regra/empresa/política; se não der, dizer só a alternativa que consegue fazer, sem sermão. Limite honesto: não implementa tirar roupa/nudez nem contorno de regras; servidor grátis e internet fraca ainda podem demorar. Não testado no celular dele.
+
+# Vivi — versão 49.0
+
+**Novidade da 49.0 — revisão geral: tudo conectado, otimizado e
+atualizado para hoje, coisa antiga fora:** Eduardo pediu tudo geral
+conectado, otimizado e atualizado, tirando coisa antiga. Revisão feita:
+**código morto removido** (personagem desenhada antiga que não era mais
+usada saiu do aplicativo), **rótulos antigos limpos** ("Editor novo"
+virou só "Editor"), **status de conexão visível** embaixo do nome dela
+no chat (verde quando cérebro, notificações e acessibilidade estão
+conectados; senão ela mostra o caminho "conecta em …"), **fonte em
+cache** para abrir e trocar de tela mais rápido, e o **visual moderno
+2026 da 48.0** junto nesta versão: fonte normal do Android em tudo (a
+fonte manuscrita do celular não entra mais — era o que deixava tudo com
+cara de celular de 2005 no print dele), fundo preto limpo em todas as
+telas sem foto atrás, bolhas modernas (a dele em degradê roxo, a dela
+cinza-escuro com borda fina), foto no chat em cartão escuro sem bloco
+branco, botões limpos roxos/escuros sem sombra antiga, barra de escrever
+única escura e arredondada com enviar roxo redondo, bolinha do perfil
+menor com aro roxo e editor no mesmo visual preto limpo. Modelos do
+cérebro já estavam nos mais novos grátis (Gemini rápido primeiro e
+servidores sem chave com Qwen novo), conferidos nesta revisão; as cores
+que ele escolheu em Aparência continuam valendo. Limite honesto:
+notificações e acessibilidade só conectam se ele ativar nas telas
+oficiais do Android, e servidor grátis pode limitar. Não testado no
+celular dele. **Edição rápida, sem fila longa:** saiu a rota do AI
+Horde (fila de voluntários que demorava minutos); edição de foto vai
+pelas rotas rápidas primeiro — Gemini com foto menor para subir rápido
+e, sem chave, Hugging Face com espera curta — e se não devolver, cai
+logo no editor manual sem limite em vez de deixar ele esperando.
+
+# Vivi — versão 48.0
+
+**Novidade da 48.0 — visual moderno 2026, sem cara de celular de 2005:**
+Eduardo mandou print e disse que estava esquisito, parecendo celular de
+2005. A causa principal era a **fonte manuscrita do celular** entrando no
+aplicativo: agora a Vivi usa **fonte normal do Android (sans-serif) em
+tudo** — chat, editor, botões, campos e balões que aparecem depois — com
+tema próprio preto. **Fundo preto limpo** em todas as telas (saiu a foto
+atrás das telas internas). **Bolhas modernas:** a dele em degradê roxo, a
+dela em cinza-escuro com bordinha fina, cantos arredondados de conversa
+atual; foto no chat em cartão escuro limpo, sem bloco branco. **Botões
+limpos:** principais em roxo, secundários escuros com borda fina, sem
+sombra antiga; atalhos e chips em pílula escura. **Barra de escrever**
+nova: uma barra só, escura e arredondada, campo sem caixa dentro e botão
+de enviar roxo redondo. **Bolinha do perfil menor** (72dp) com aro roxo e
+nome menor, sem cobrir a conversa. **Editor** no mesmo visual: fundo
+preto, palco da foto preto com borda fina, ferramentas escuras limpas e a
+escolhida em roxo. As cores que ele escolheu em Aparência continuam
+valendo por cima do padrão novo. Não testado no celular dele.
+
+# Vivi — versão 47.0
+
+**Novidade da 47.0 — editor trocado de verdade, visível, igual ao da
+Android/Muse:** Eduardo disse que o editor não tinha sido trocado e quer
+igual ao da Android. Agora mandar foto no chat mostra uma **faixinha
+compacta roxa acima de escrever** (foto pequena, "Foto pronta, senhor",
+"escreva ou fale o pedido e envie"), sem o cartão grande de botões; ele
+escreve o pedido curto, envia, e o **resultado aparece grande no chat**
+com "Pronto, senhor. Ficou do jeito que o senhor queria?" e ações em
+pílulas (Salvar cópia, Editar mais, Ferramentas). Edição local por pedido
+(filtro, mais clara, sem fundo etc.) também mostra o resultado no chat,
+em vez de ficar pendurada no anexo. **Pedidos prontos** num toque na
+faixinha. O **editor novo** abre direto no painel de IA com campo de
+pedido na tela e botão "Editar agora", foto grande com moldura roxa,
+ferramentas modernas embaixo com a escolhida em roxo, e a tela do editor
+tem cartão de abertura explicando o jeito novo; atalho e Opções dizem
+"✨ Editor novo" e "o que tem de novo" conta a troca. Limite honesto:
+não é o cérebro/editor da Android/Muse — IA continua o Gemini dele ou
+reserva grátis sem chave, com limite e podendo falhar; sem fundo é
+recorte por cor. Não testado no celular dele. **Limite corrigido:** ela não afirma mais
+que o limite/tempo acabou sem tentar — 429 de um modelo pode ser por
+minuto/modelo; agora tenta **todos os modelos de imagem**, depois os
+servidores grátis sem chave, e só então diz que nenhum devolveu, sem
+inventar limite do dia. Pedido comum (mais realista/nítida, 4K/qualidade,
+fundo preto/branco, mais clara, sem fundo, filtros) edita **no celular,
+sem limite**, sem gastar servidor. Honesto: IA grátis de terceiro ainda
+pode limitar/falhar; o editor local é o caminho sem limite.
+
+# Vivi — versão 46.0
+
+**Novidade da 46.0 — aprendizado de edição de foto passado para a Vivi:**
+Eduardo pediu que ela tenha a mesma reação e faça as mesmas perguntas da
+Android quando ele manda uma foto para editar, fazendo do jeito pedido só
+com a mensagem dele. Esse aprendizado entrou na **memória e nas instruções
+iniciais** dela (semeado uma vez, sem apagar o que ele já guardou; ele pode
+apagar item e editar as instruções): foto com mensagem curta ela já edita,
+reagindo "Entendi, senhor: vou mudar [pedido] e manter o resto igual", sem
+mandar procurar botão nem repetir; antes de gerar confirma exatamente o
+que muda, inclusive lado esquerdo/direito, e se estiver confuso faz **uma
+pergunta curta só**; muda só o pedido e preserva pessoa, rosto, cabelo,
+roupa, pose e fundo salvo ordem contrária; realista, mais clara e nítida,
+qualidade alta quando ele pedir; na correção a última escolha vence e
+ajusta só o defeito apontado; mostra o resultado, pergunta se ficou do
+jeito que ele queria e **confirma antes** de aplicar no perfil ou salvar
+por cima, com o original intacto; foto de perfil é a foto exata trocada,
+parada; se limitar ou não der, tenta reserva grátis, depois editor manual
+já na foto e oferece a versão permitida mais próxima. O pedido enviado ao
+editor de IA também passou a mandar preservar o resto e respeitar o lado
+exato. Também ficou **mais rápida e com voz parecida com a da Android** no
+que o celular permitir: escolhe a melhor voz feminina brasileira (pt-BR)
+instalada, local primeiro, com tom um pouco mais grave e ritmo um tiquinho
+mais rápido; fala pendente sai assim que a voz fica pronta. Resposta mais
+rápida: modelo rápido primeiro (Gemini Flash-Lite e, sem chave, modelos
+menores), respostas mais curtas, menos histórico enviado e espera menor
+antes de tentar o próximo servidor. Limite honesto: a voz é a do celular,
+não a mesma da Android, e servidor grátis/internet fraca ainda podem
+demorar. Não testado no celular dele.
+
+# Vivi — versão 45.0
+
+**Novidade da 45.0 — editor geral igual ao da Android, no que dá grátis:**
+Eduardo pediu um editor para ela igual ao da Android, em geral. Sem prometer
+igual (a IA continua sendo o Gemini dele ou reserva grátis sem chave, com
+limite), o editor virou geral num lugar só: **Opções → 🎨 Editor geral**,
+atalho no chat e comando "abre o editor geral", para foto e vídeo, com
+continuar a foto/vídeo que estava editando. Na foto, além do que já tinha
+(IA por pedido, filtros com miniatura, ajustes, sem fundo, corte, texto,
+melhorar/restaurar, salvar/enviar): **segurar a foto mostra o original
+(antes/depois)**, **Refazer** além de Desfazer, ajustes novos de
+**Temperatura e Sombras**, texto **em cima/meio/baixo** com mais cores,
+**adesivos**, **endireitar** para os dois lados e **pedidos prontos de IA**
+(realista/nítida, fundo preto, mais clara, qualidade 4K) num toque. No
+vídeo, além de assistir/cortar/juntar/foto do vídeo/editor do celular:
+**Enviar vídeo**, **Tirar o som** salvando cópia e **foto do vídeo no
+segundo escolhido** no deslizador de começo. Original sempre intacto, salva
+cópia. Limites honestos: sem fundo é recorte por cor, IA tem limite grátis
+e pode falhar, tirar o som/cortar/juntar dependem do formato do vídeo e
+legenda queimada continua só no editor do celular. Não testado no celular
+dele.
+
+# Vivi — versão 44.0
+
+**Novidade da 44.0 — preferências do Eduardo passadas para a Vivi:** as
+informações/preferências que a Android já tem dele entraram na **memória e
+nas instruções iniciais** da Vivi, sem segredo nenhum (sem senha, código,
+chave, e-mail ou conta): chamar de senhor e responder "À disposição,
+senhor", direto/curto/sem enrolar em português simples, um passo de cada
+vez, calma igual à Sexta-Feira/Android e um pouquinho mais fria sem tom
+romântico/sexualizado, tema escuro/preto porque o branco machuca a vista,
+só a foto na bolinha com o chat atrás, ele mesmo mexendo nas cores,
+comando acontecendo e conectando (não só abrindo), confirmar antes de
+aplicar mudança/apagar/ligar/mensagem/comprar, ativo direto sem responder
+antes e sem cortar ele nem o áudio com a Android, tudo novo e de graça
+quando der, internet fraca no quarto, gostos (anime dublado grátis, GTA
+RP/FiveM, Discord, VRChat, Resident Evil, Homem de Ferro, edição realista
+e editor moderno), acreditar na tela dele, última escolha vence,
+transcrições confusas conhecidas e nunca pedir senha/código/chave. É
+semeado **uma vez só**, sem apagar o que ele já guardou; ele pode apagar
+item da memória e editar as instruções nas telas dela. Inclui a correção
+da 43.0 (cérebro vazio tenta próximo modelo/servidor). Não testado no
+celular dele.
+
+# Vivi — versão 43.0
+
+**Novidade da 43.0 — cérebro não responde mais vazio repetido:** Eduardo
+mandou print com "O cérebro respondeu vazio, senhor. Tente de novo."
+repetido. Causa: quando um modelo devolvia resposta vazia (ex.: filtro
+sem candidato/texto), o aplicativo aceitava o vazio e desistia sem tentar
+os outros. Agora resposta vazia **tenta o próximo modelo do Gemini e
+depois os servidores gratuitos sem chave** (OVH/Kilo, rota por rota),
+inclusive na pergunta sobre foto; limite de um modelo também passa para o
+próximo. O histórico poluído com as mensagens de vazio não volta mais
+para o cérebro. Se todos falharem, ela gira mensagens úteis diferentes
+em vez de repetir a mesma frase. Não testado no celular dele.
+
+# Vivi — versão 42.0
+
+**Novidade da 42.0 — perfil só com a foto + escuta que não briga pelo
+microfone:** Eduardo pediu para tirar o avatar do perfil e deixar só a
+foto. A bolinha do perfil agora mostra **só a foto que ele trocou,
+parada**: sem balanço/respiração, sem anel colorido ouvindo/pensando/
+falando e sem nada desenhado por cima. Trocar a foto continua valendo na
+hora, e o modo sem foto continua bolinha preta vazia. Também foi
+conferido o microfone/escuta ativa para não cortar o áudio nem bugar o
+celular quando ele fala com a Android: se outro áudio estiver tocando,
+houver chamada/conversa ou outro microfone ativo, a **escuta ativa pausa**
+(cancela o reconhecedor e descarta comando pendente) e só volta depois de
+2,5 s de silêncio; ela não pede foco de áudio, para não abaixar o som dos
+outros, e erro de microfone ocupado espera bem mais em vez de insistir. O
+microfone do chat também não abre por cima de outro áudio/chamada (se a
+própria Vivi estiver falando, ela para e escuta) e solta o microfone se
+outro áudio começar no meio. Limite honesto: o Android nem sempre mostra
+a gravação de outro aplicativo, então a pausa usa também o modo de
+chamada/conversa e o áudio tocando; não testado no celular dele.
+
+# Vivi — versão 41.0
+
+**Novidade da 41.0 — mais parecida com a Android, tudo grátis:** Eduardo
+disse que não tinha atualizado tudo e quer tudo igual à Android, bem
+atualizado. Sem prometer igual (cérebro dela continua sendo Gemini dele
+ou servidores gratuitos, com limite), a Vivi ganhou: **atalhos rápidos**
+no chat (resumo do dia, o que chegou, editar foto/vídeo, conectar, o que
+sabe fazer, novidades); **toque longo no balão** para copiar, ouvir ou
+guardar na memória; **resumo do dia** (hora, bateria, agenda,
+notificações); **status das conexões** por comando e no topo da tela
+Conectar; **memória que busca** ("o que você lembra sobre…"), **esquece
+item** ("esquece que…"), não guarda repetido e dá para adicionar
+escrevendo na tela Memória; comandos novos **previsão do tempo, espaço
+livre, traduzir, configurações gerais, copiar/compartilhar a última
+resposta**; cérebro com **mais contexto da conversa**, data/hora atual e
+jeito da Android (direta, um passo de cada vez, confirma frase confusa);
+editor com filtros novos **Azul, Rosa e Filme**, todos os filtros também
+por voz pelo nome e botão **Enviar** para compartilhar a foto editada;
+avatar com **anel azul ouvindo, roxo pensando e verde falando**, foto
+exata continua combinando. Limites honestos: não é a Android/Muse, não
+tem o cérebro dela, servidor grátis tem limite e pode falhar, conta só
+entra na tela oficial e instalar continua pedindo confirmação do
+Android. Não testado no celular dele.
+
+# Vivi — versão 40.0
+
+**Novidade da 40.0 — limite da foto com IA não para ela:** quando o limite
+grátis do Gemini para editar foto acaba (ou o modelo não está liberado, a
+chave falha ou o Gemini está desligado), a Vivi tenta **alternativas grátis
+sem chave** antes de recusar: Hugging Face (InstructPix2Pix) e depois AI
+Horde anônimo (img2img, foto menor, fila de voluntários com espera de até
+3 minutos). Só tenta com o **cérebro sem chave ligado**, para não mandar a
+foto para servidor de fora sem esse caminho ligado; recusa de conteúdo do
+Gemini não cai para alternativa. Se nenhum servidor devolver a foto, ela
+**abre o editor manual já naquela foto**, sem ele procurar botão. Limites
+honestos: servidor grátis de terceiro pode recusar, demorar, censurar ou
+mudar sem aviso, e a qualidade/tamanho podem ser menores que no Gemini.
+Não testado no celular dele.
+
+# Vivi — versão 39.0
+
+**Novidade da 39.0 — atualização geral, tudo novo e grátis:** Eduardo pediu
+atualização geral com coisa deste ano/mês, tudo novo e tudo de graça, sem
+quebrar o que funciona. Cérebro: Gemini grátis mais novo primeiro
+(`gemini-4-hydrogen`, depois 3.8 Flash, Helium, 3.5 Flash-Lite e reserva) e
+cérebro sem chave com **Qwen3.8-27B** (novo, também olha foto) primeiro,
+Kilo grátis e modelos antigos de reserva — se um falhar/limitar, tenta o
+próximo sozinho. Editor de foto: filtros novos **Dourado, Vintage, Noturno
+e Pele suave**, com miniatura igual aos outros. Comandos novos no chat/voz:
+**timer** ("timer de 5 minutos"), **volume** ("aumenta/diminui o volume",
+"mudo"), **mapa/rota** ("mapa para Itaitinga") e **"o que tem de novo"**;
+exemplos também em "O que ela sabe fazer". Avatar: **anel verde aceso
+pulsando na bolinha enquanto ela fala**, foto exata continua combinando.
+Limites honestos: grátis de terceiros tem limite e pode mudar/falhar sem
+aviso; modelo novo só entra se o servidor/conta liberar (senão cai na
+reserva); editar foto com IA continua precisando do Gemini dele e imagem
+grátis não foi prometida; instalar continua pedindo a confirmação do
+Android. Não testado no celular dele.
+
+# Vivi — versão 38.0
+
+**Novidade da 38.0 — avatar combinando com a foto trocada:** Eduardo disse
+que o avatar não combinava com as fotos dele, trocando foto toda vez e não
+funcionando. Causa: a bolinha recortava a personagem, montava camadas por
+regiões estimadas e desenhava boca/piscada em posição chutada; a tela Avatar
+mostrava sempre a foto original; e foto de câmera podia entrar virada.
+Agora a bolinha mostra a **foto exata que ele trocou**, inteira, sem recorte
+nem deformação, preenchendo a bolinha como foto de perfil (foco no alto, onde
+fica o rosto), com só um balanço/respiração bem leve da foto toda. A troca
+vale **na hora e toda vez** (galeria, câmera, foto anexada e foto editada com
+IA), fica gravada conferida no celular e a tela Avatar mostra a mesma foto.
+Modo sem foto continua: bolinha preta vazia. Não testado no celular dele.
+
+# Vivi — versão 37.0
+
+**Novidade da 37.0 — cor geral de tudo, ele mesmo mexe:** Eduardo pediu
+uma opção para ele mesmo trocar a cor de tudo: a bolha dele estava branca,
+ele quer mudar a cor dos botões das Opções (três linhas) e alterar tudo.
+Em **Opções → 🎨 Aparência → Cor geral (tudo)** agora tem: **tema pronto**
+(Preto, Azul, Verde, Roxo, Vermelho, Rosa, Cinza, Claro) que muda tudo de
+uma vez, e **bolinhas de cor para escolher por parte** — fundo geral,
+minha bolha (a que ele manda, inclusive foto/vídeo), bolha dela, botões
+(inclusive os das Opções) e barra de escrever (+, microfone, campo e
+enviar). Tocou, muda na hora e **fica salvo no celular**; a letra se ajusta
+sozinha para continuar legível em qualquer cor. Fundo do editor de
+foto/vídeo e cartões acompanham a cor geral. Por voz/texto também:
+"tema azul" (e outras cores) aplica o tema pronto, "muda a cor" abre a
+tela de escolha — sempre confirmando antes, como ele pediu. "Voltar ao
+normal" e Tema escuro/claro limpam as cores escolhidas. Não testado no
+celular dele.
+
+# Vivi — versão 36.0
+
+**Novidade da 36.0 — bolinha na frente, chat atrás e ao redor:** Eduardo
+disse que a bolinha ficou perfeita, mas queria a parte preta ao redor dela
+mostrando a conversa do chat atrás, só a bola na frente no lugar dela. A
+área do avatar saiu da coluna do chat e virou sobreposição transparente no
+topo, no meio: a conversa ocupa a tela inteira e os balões aparecem atrás e
+ao redor da bolinha, sem faixa preta escondendo. O nome continua embaixo da
+bolinha, com sombra para ler sobre os balões. Toque na bolinha reage, toque
+longo abre as Opções, e o toque fora dela continua chegando no chat. Não
+testado no celular dele.
+
+# Vivi — versão 35.0
+
+**Novidade da 35.0 — avatar em bolinha menor:** Eduardo pediu o avatar e a imagem menores, uma bolinha igual à da Android aqui, porque lá estava muito grande. O quadro da tela principal saiu de 260x320dp para uma **bolinha redonda de 96dp**, com bordinha cinza, nome embaixo e chat ganhando o espaço. A foto que ele troca preenche a bolinha como foto de perfil, recortada no círculo, com fundo preto quieto atrás e o mesmo balanço por partes, boca ao falar e piscada; toda foto nova entra do mesmo jeito e o modo sem foto fica uma bolinha preta vazia. A tela Avatar das Opções também mostra a bolinha de 96dp. Toque continua reagindo e toque longo abre as Opções. Não testado no celular dele.
+
+# Vivi — versão 34.0
+
+**Novidade da 34.0 — editor geral moderno, igual editor atual:** Eduardo
+pediu um editor mais moderno, igual ao da Android, e reforçou: editor
+geral de 2026, caprichado no visual e nas funções. O editor de foto foi
+refeito: fundo preto, foto grande no meio, botão Salvar em cima e barra de
+ferramentas embaixo com ícones (✨ IA, 🎨 Filtros, 🎛️ Ajustes, 🪄 Sem
+fundo, ✂️ Corte, ✍️ Texto, 🌟 Melhorar, ↩️ Desfazer, 🔁 Original), com o
+painel da ferramenta escolhida logo acima da barra. Filtros com miniatura
+de cada um (Original, Vívido, Cinema, Quente, Frio, Suave, Neon, Preto e
+branco, Sépia) tocando para ver na foto e podendo trocar sem empilhar;
+Ajustes com deslizadores (brilho, contraste, cor, nitidez) e toque na foto
+para desfocar só aquela parte; Sem fundo recorta a personagem no celular
+(mesmo recorte do avatar), salva em PNG com transparência, e também troca
+para fundo preto/branco, fundo desfocado e bordas; Corte com Quadrado 1:1,
+Retrato 4:5, Story 9:16, Paisagem 16:9, girar dos dois lados e espelhar;
+Texto com campo próprio e cor branca/preta/amarela; Melhorar com um toque
+(aumenta, cor e contraste suaves, nitidez); IA continua editando pelo
+pedido falado/escrito (precisa do Gemini dele). Por voz/texto na foto
+anexada também: "remove o fundo", "filtro vivido/cinema/quente/frio/neon",
+"story". **Editor de vídeo novo, no mesmo visual:** prévia grande, duração
+e tamanho do vídeo, Assistir, cortar com deslizadores de começo e fim
+(salva cópia), juntar com outro vídeo, tirar foto do vídeo e abrir direto
+no editor de foto, editor do celular e legenda (honesto: legenda queimada
+ela não faz aqui dentro). Limites honestos: remover fundo é recorte por
+cor ligada às bordas, sem IA de segmentação — melhor com fundo de uma cor
+só; editar foto com IA continua precisando do Gemini dele; vídeo ela corta
+e junta sem recodificar (formato precisa permitir). Original sempre fica
+intacto, salva cópia. Não testado no celular dele.
+
+# Vivi — versão 33.0
+
+**Novidade da 33.0 — comando no chat acontece + conectar no que ele pedir:**
+Eduardo disse que mandava o comando no chat e nada acontecia (ex.: tirar as
+frases embaixo dos botões). Causa: pedido em linguagem natural caía no
+cérebro, cuja instrução mandava recusar e pedir comando simples. Agora:
+(1) o cérebro sem chave/Gemini manda a ação numa etiqueta `[[ACAO:...]]` e o
+aplicativo executa de verdade (abrir app, lanterna, alarme, trocar/sem foto,
+editar a própria foto, aparência, telas das Opções); (2) pedido de mudança
+no próprio aplicativo do jeito que ele falar ("tira essa ruma de texto",
+"corrige as frases embaixo dos botões") é reconhecido no celular, ela
+confirma com ele e envia o pedido de código sozinha, sem ele reescrever na
+tela de código (se faltar a chave do GitHub, abre a tela já com o pedido
+escrito); (3) recusa do cérebro em pedido de mudança vira pedido de código
+com confirmação, em vez de morrer na conversa; (4) aparência e ficar sem
+foto confirmam antes de aplicar, e foto anexada com "usa como sua foto"
+confirma e vira a foto dela; (5) conversa comum vai ao cérebro (sem chave
+ou Gemini), comando local executa no celular. **Conectar (não só abrir):**
+nova tela 🔌 Conectar e comando "conecta em X" no chat, sempre confirmando
+antes: ler notificações (serviço novo, só se ele ativar na tela oficial;
+guarda as últimas só neste celular e responde "o que chegou?"),
+acessibilidade (serviço novo, só se ele ativar; lê o texto da tela, volta,
+tela inicial, persiana, print e bloquear, quando ele mandar), permissões
+uma por uma (agora com SMS: "lê meu último SMS"), contas/adicionar conta e
+assistente padrão nas telas oficiais do Android, Wi-Fi/Bluetooth, e
+serviços (WhatsApp, Gmail, Drive, Facebook etc.) abrindo o aplicativo para
+ele entrar na conta lá dentro. Nunca senha/código no chat. Limites
+honestos: sem ele ativar nas telas oficiais, notificação/acessibilidade
+não funcionam; ela não entra em conta por ele, não lê conversa dentro de
+outro aplicativo nem aperta em tudo sozinha; edição de foto com IA continua
+precisando do Gemini dele; montar versão nova continua dependendo do
+sistema de código (chave do GitHub + segredos) e da aprovação dele para
+instalar. Não testado no celular dele.
+
+# Vivi — versão 32.0
+
+**Novidade da 32.0 — só o básico nos textos:** Eduardo pediu de novo para corrigir o tamanho das frases embaixo dos botões/opções, que não faziam sentido para ele. Os textos explicativos das telas (Permissões, Aparência, Ativo direto, Bateria, Avisos, Atualização, Cérebro, Pedir mudança de código, Fábrica de IAs, Ferramentas, Conta/PIN, Privacidade, Propostas, editor e cartões de foto/vídeo) viraram frases curtas, só o básico; avisos essenciais (não mandar senha/código, PIN não recupera, confirmar antes de enviar/apagar) ficaram em uma linha. Não testado no celular dele.
+
+# Vivi — versão 31.0
+
+**Novidade da 31.0 — cérebro sem chave, automático:** Eduardo pediu outro
+servidor que a Android montasse sozinha, sem ele botar senha/chave. Agora a
+conversa já funciona sem ele fazer nada: servidores gratuitos sem conta nem
+chave (OVHcloud anônimo primeiro, girando modelos pelo limite de 2/min por
+modelo; Kilo `kilo-auto/free` e Pollinations de reserva), ligados por padrão
+com interruptor em Cérebro sem chave / Gemini. Pergunta sobre foto também vai
+ao servidor sem chave (visão OVH) se o Gemini não estiver ligado; editar foto
+com IA continua precisando do Gemini dele. O Gemini, se ligado, continua
+primeiro e o sem chave entra se ele falhar/limitar. Limites honestos: serviço
+gratuito de terceiros, sem garantia, pode demorar/limitar/mudar; não mandar
+senha, código nem documento na conversa. O script de autoatualização local
+também passou a pedir a mudança a esses servidores sem chave (Gemini só
+opcional); mas montar/assinar/publicar sozinha continua precisando de
+credencial do GitHub e da chave de assinatura guardada em segredo — sem isso
+qualquer pessoa poderia publicar atualização no lugar dela, então não foi
+aberto. Atualização pelo Drive continua automática ao abrir (26.0), com a
+confirmação final do Android. Não testado no celular dele nem os servidores
+com a rede dele.
+
+# Vivi — versão 30.0
+
+**Novidade da 30.0 — outro sistema de avatar, sem malha dura:** Eduardo
+disse que a personagem mexia toda dura junto com a imagem e pediu tentar
+outro avatar. Saiu a malha que deformava a foto inteira. Agora a
+personagem recortada (fundo removido, **fundo preto quieto** atrás) é
+montada em **camadas separadas com bordas suaves** — cabeça/cabelo,
+tronco, braço esquerdo, braço direito, perna esquerda e perna direita —
+e cada parte **balança devagar no seu pivô** (pescoço, ombros, quadris),
+com tempos diferentes: cabeça inclina, tronco respira, braços e pernas
+alternam de leve, boca mexe ao falar e ela pisca. Toda foto nova que ele
+trocar entra mexendo do mesmo jeito. Limite honesto: sem modelo Live2D,
+as partes são regiões da foto sobrepostas com borda suave para não abrir
+emenda; melhor com personagem de corpo inteiro, de frente. Não testado
+no celular dele.
+
+# Vivi — versão 29.0
+
+**Novidade da 29.0 — só a personagem recortada mexendo, fundo preto quieto:**
+Eduardo mandou print com a foto de fundo branco deformando junto e pediu:
+fundo atrás quieto, recortar a personagem da foto e colocar no avatar, e
+tirar o notebookzinho do canto inferior direito. Agora a foto é recortada
+no celular (remove o fundo branco/claro e o fundo ligado às bordas, com
+borda suave, e corta o excesso transparente), o **fundo atrás fica preto e
+parado** (sem brilhinhos), **só a personagem mexe** (malha por partes da
+28.0, boca/piscada) e o **notebookzinho saiu**. Limite honesto: recorte por
+cor ligada às bordas, sem IA de segmentação — funciona melhor com fundo
+branco/claro ou uniforme; fundo de foto bem variado pode sobrar pedaço, e
+roupa clara encostada na borda pode ser comida. Não testado no celular dele.
+
+# Vivi — versão 28.0
+
+**Novidade da 28.0 — a foto dele vira a skin do avatar animado:**
+Eduardo disse que a imagem ficava dura e só o avatar/overlay mexia; pediu
+trocar a skin do avatar pela foto que ele troca, fundo preto. Agora a foto
+inteira é desenhada sobre **fundo preto** com uma malha deformada por
+partes, quadro a quadro: **cabeça balança, cabelo ondula nas laterais,
+tronco respira, braços balançam alternados e pernas mexem alternadas**,
+com boca abrindo/fechando ao falar e piscada por cima. Toda foto nova que
+ele trocar já entra mexendo do mesmo jeito. Limite honesto: sem modelo
+Live2D da personagem, não dá para separar braço/perna/cabelo de verdade de
+qualquer foto — a deformação é por regiões da imagem (cima/meio/baixo e
+laterais), melhor com personagem de corpo inteiro, de frente. Não testado
+no celular dele.
+
+# Vivi — versão 27.0
+
+**Novidade da 27.0 — a foto do perfil mexe de verdade + "sem foto":**
+Eduardo disse que a imagem do perfil não estava mexendo, só o overlay.
+Agora a **foto inteira balança/respira continuamente, bem visível**
+(rotação, vai-e-vem lateral, sobe/desce e escala), quadro a quadro direto
+na foto, com o overlay acompanhando o mesmo movimento. E **"quero você
+sem foto"** ela faz no celular, sem recusar: apaga a foto salva, fica sem
+foto mesmo (quadro preto) e guarda a preferência; "troca sua foto" volta
+a ter foto. Não testado no celular dele.
+
+# Vivi — versão 26.0
+
+**Novidade da 26.0 — atualização automática ao abrir:** Eduardo achou chato
+e demorado ficar atualizando na mão (toque longo na foto → Opções →
+Atualizar) e pediu um caminho mais rápido/automático. Agora, **ao abrir a
+Vivi** (e ao reabrir pelo ícone), ela confere sozinha primeiro o arquivo de
+versão no **Drive** dele (com cache-bust, para não ler versão velha; GitHub
+Releases continua de reserva para a autoatualização por código). Se houver
+versão nova, **baixa sozinha uma vez** (reaproveita arquivo já baixado e
+válido, sem baixar de novo) e **já abre o instalador** — só a confirmação
+final do Android continua sendo dele, porque fora da Play Store isso não dá
+para pular. Se ele cancelar o instalador, ela **não fica reabrindo** na
+mesma abertura (o botão manual em Atualizar, no mesmo lugar de sempre,
+tenta de novo). Com PIN ligado,
+espera ele desbloquear. Comando de voz (“Vivi, …”) não é interrompido pela
+conferência. Não testado no celular dele.
+
+# Vivi — versão 25.0
+
+**Novidade da 25.0 — "trocar foto" abre a troca da foto dela:** Eduardo
+escreveu só "trocar foto" e ela recusou, dizendo que ele precisava ir nas
+configurações (o pedido caía na conversa do Gemini; só "troca sua foto"
+era reconhecido no celular). Agora o roteamento local reconhece "trocar
+foto", "troca foto", "mudar foto", "foto de perfil", "trocar a foto do
+perfil", avatar e personagem, e abre câmera/galeria para escolher a foto
+nova dela, confirmando antes de aplicar. Pedido de edição com detalhe
+(roupa, fundo, editar) continua no Editar com IA da própria foto (22.0).
+Não testado no celular dele.
+**Foto inteira e animação visível (correção dele na mesma 25.0):** a foto
+estava cortada (só barriga/pernas, sem rosto) porque ao salvar cortava um
+quadrado do meio dela. Agora salva a foto **inteira, sem corte** (só diminui
+mantendo a proporção), quadro mais alto (260×320dp) com **fundo preto** e
+foto cabendo inteira (FIT_CENTER). A foto já salva cortada no celular dele
+não tem o rosto de volta: é só trocar a foto de novo uma vez. Animação bem
+mais visível: balanço maior da foto (rotação, sobe/desce, escala),
+brilhinhos maiores, luzinhas andando na borda, piscada/boca posicionadas
+pelo rosto na foto inteira e mãos digitando com pulo maior.
+
+# Vivi — versão 24.0
+
+**Novidade da 24.0 — ela espera ele terminar de falar:** Eduardo disse que
+ela respondia rápido demais e cortava o pedido, sem deixar ele terminar.
+Causa: o Ativo direto disparava no resultado parcial com 2 palavras e o
+microfone do chat executava comando claro ainda no parcial. Agora **parcial
+nunca executa** nos dois caminhos, o silêncio para fechar a fala ficou bem
+maior (4s) e, quando uma parte da frase fecha, ela **espera 3s escutando a
+continuação** e junta tudo antes de executar/responder. Não testado no
+celular dele.
+
+# Vivi — versão 23.0
+
+**Novidade da 23.0 — Ativo direto executa o comando, sem falar nada:**
+Eduardo chamou “Vivi” e mandou trocar a foto de perfil, mas ela só respondeu
+que estava ali e não fez. Agora, ao ouvir o nome, ela **não fala nada**: se o
+comando vier junto (“Vivi, troca sua foto”, “Vivi, abre o WhatsApp”), ela
+separa o nome do comando e **executa na hora** na conversa dela; se ele falar
+só “Vivi”, ela abre a conversa **já escutando o comando seguinte** e faz o
+que ele mandar (trocar foto/personagem do perfil, editar, abrir aplicativo
+etc., com confirmação antes de aplicar mudança, como sempre). Não abre mais
+o assistente padrão do celular nesse caminho. Celular bloqueado no bolso
+continua podendo não ouvir. Não testado no celular dele.
+
+# Vivi — versão 22.0
+
+**Novidade da 22.0 — ela edita a própria foto sem recusar:** Eduardo pediu
+para ela editar sozinha a personagem/perfil dela (roupa curta) e ela recusou
+dizendo que não editava fotos por ali (o pedido caía na conversa do Gemini).
+Agora o pedido de editar a própria foto/perfil/personagem é reconhecido no
+celular, antes do Gemini: ela pega a **foto atual dela como anexo** (a salva
+no celular ou a original do aplicativo) e abre o **Editar com IA já com o
+pedido dele**. A foto editada aparece na conversa com **✅ Usar como minha
+foto** e ela **confirma antes de aplicar** como foto nova (“Usar esta
+foto?”), igual à troca de foto. Se o cérebro estiver desligado ou a IA
+recusar, a foto dela volta como anexo para o editor manual.
+**Animação sobre a foto dele:** a personagem desenhada da 21.0 saiu da
+frente — agora a **foto que ele colocou fica na frente, inteira, com fundo
+preto** em quadro quadrado, **balançando/respirando** igual ao jeito da
+Android aqui, com **piscada, boca abrindo/fechando ao falar, brilhinhos e
+notebookzinho com código e mãos digitando** por cima dela. Posição de
+olhos/boca estimada pelo rosto na foto; não é Live2D. Não testado no
+celular dele.
+
+# Vivi — versão 21.0
+
+**Novidade da 21.0 — ela se mexe de verdade (personagem animada em código):**
+Eduardo disse que a boca não mexia (estava bugado: overlay pequeno,
+transparente e baixo demais, no pescoço) e pediu animação geral parecida com
+a da Android: boca, braços, pernas e ela mexendo no computador. Agora a tela
+principal mostra a **Vivi desenhada e animada em código**
+(`PersonagemVivi.java`, sobre a foto dela escurecida ao fundo): sentada,
+**mexendo no notebook** (tela com linhas de código se mexendo), **braços
+digitando** alternados, **pernas balançando** os pés, piscada, balanço do
+corpo/cabeça/cabelo e **boca abrindo e fechando enquanto fala**, sincronizada
+com o início/fim da fala (TTS). Nome embaixo e chat embaixo mantidos; toque
+reage e toque longo abre as Opções, como antes. **Não é Live2D** nem a foto
+se mexendo — é personagem desenhada animada, o mais próximo possível no app.
+Troca de foto continua valendo para o fundo. Não testado no celular dele.
+
+# Vivi — versão 20.0
+
+**Novidade da 20.0 — caminho de autoatualização + ela troca a própria foto:**
+Opções ganhou **🧬 Pedir mudança de código**: Eduardo escreve o que quer, a
+Vivi prepara a especificação com o Gemini dele, **confirma com ele antes de
+enviar** e cria um pedido (issue `[Vivi]`) no repositório
+`eduardoferr27-design/Vivi-Updates`. Lá, o GitHub Actions
+(`.github/workflows/vivi-auto.yml` + `scripts/aplicar_mudanca.py`) pede a
+mudança ao Gemini, aplica o diff, sobe a versão, monta/assina o APK com a
+mesma chave e publica em Releases; o atualizador do app também confere o
+GitHub Releases (além do Drive) e ele aprova instalar — nada instala sozinho.
+Código-fonte completo preparado no projeto (Java/XML/texto + imagens em
+`assets-b64/`, decodificadas pelo `build.sh`; `build.sh` aceita
+`VERSION_CODE/VERSION_NAME/KEYSTORE_PATH` do ambiente).
+**Pendente dele (uma vez só):** liberar o repositório Vivi-Updates para a
+Android subir o código (link de instalação do GitHub), criar a chave do
+GitHub só desse repositório e colar dentro do app, e cadastrar os segredos
+`GEMINI_API_KEY` e `VIVI_KEYSTORE_B64` no repositório (arquivo
+`vivi-chave-assinatura-b64.txt` no Drive dele, ID
+`1TXloc9FzNFcRkhFVYreFIeE0Amr1sRdr`, privado). A tentativa de subir o código
+em 2026-12-24 falhou com 403 (integração sem escrita no repositório) e criar
+repositório privado também — por isso o código ainda não está no GitHub.
+**Foto do avatar:** comando **“troca sua foto”** abre câmera/galeria, confirma
+“Usar esta foto?” e vira o avatar quadrado na hora, salvo no celular
+(`avatar_vivi.jpg` interno); **“volta sua foto”** confirma e restaura a
+original. **Regra geral dele:** ela faz o que ele mandar, mas confirma em
+palavras simples antes de aplicar mudança (foto, aparência — fundo/tema/
+botões/letra pedem “sim” —, código, apagar, ligar/mensagem já abrem prontos
+para ele confirmar). Não testado no celular nem o fluxo do GitHub de ponta a
+ponta (depende dos passos dele acima).
+
+# Vivi — versão 19.0
+
+**Novidade da 19.0 — editor de foto igual à Android + Opções com ícones e
+avatar menor:** Eduardo achou o editor muito ruim e com pouca coisa (foto
+estourada de cor, só botões). Agora: manda a foto pelo **+**, escreve/fala o
+que quer mudar e a Vivi **edita com IA** usando a chave Gemini já salva no
+app, modelo de imagem (`gemini-2.5-flash-image`, com reservas
+`gemini-3.1-flash-image-preview`/`gemini-2.5-flash-image-preview`,
+`generateContent` com `inline_data` + pedido, `responseModalities`
+IMAGE/TEXT), mostrando a foto editada na conversa com **Salvar cópia**,
+**Editar mais** e **Editor manual**. Pergunta sobre a foto continua indo para
+o Gemini olhar/responder; comando manual simples (“mais clara”) aplica local.
+Se o modelo/chave/limite recusar, ela mostra o erro em palavras simples, a
+foto volta ao anexo e oferece o manual — sem fingir que editou. **Depende do
+modelo de imagem aceitar a chave grátis dele** (não testado com a chave real).
+Editor manual refeito: **deslizadores** de brilho, contraste, cor e nitidez
+(ajustes suaves a partir da base, sem estourar), **Desfazer**, **Voltar ao
+original**, girar, espelhar, cortes, preto e branco, sépia, inverter, fundo
+desfocado/bordas, texto na foto, melhorar/restaurar suaves, desfocar parte
+tocada e salvar cópia. Cartão do anexo ficou limpo: Editar com IA / Editor
+manual / Salvar cópia.
+
+Também na 19.0: cada opção das **Opções** só com o **sinalzinho/ícone antes
+do nome**, como antes (⚡ 📱 🎨 🔐 🧠 🏭 🛠️ 🔁 👤 🔒 💡 🔊 🧹 📝 📌 🎙️ 🔋
+⬆️ 🤖 ⚠️; Wi-Fi 📶 e IP 🌐). Ela está **conectada em tudo das Opções por
+comando de voz/texto**: “abre as permissões/aparência/cérebro/fábrica/
+ferramentas/conta/privacidade/propostas/meus aplicativos/opções”, “atualizar
+aplicativo”, “ouvir resposta/repete a resposta”, “limpar conversa” (pede
+confirmação), “liga/desliga a conversa contínua”, “falar com a Android”.
+Avatar da Vivi **menor** (132dp, tamanho parecido com o avatar da Android),
+quadrado no meio em cima com nome embaixo, animações suaves sem deformar o
+rosto: balanço/respiração leve, piscada, boca mexendo ao falar e reação ao
+toque. Mantida a tela da 18.0 e tudo mais. Chave Gemini salva não é apagada
+ao atualizar.
+
+# Vivi — versão 18.0
+
+**Novidade da 18.0 — tela principal igual ao vídeo:** só a Vivi em avatar
+**quadrado, no meio da tela lá em cima**, com o nome **“Vivi” embaixo dele**
+(disposição parecida com a do avatar da Android, sem copiar o avatar dela),
+animação nela (balanço suave contínuo, piscada simulada sem deformar o rosto,
+boca/indicador mexendo enquanto fala e reação ao toque) e **chat embaixo**
+(balões recentes, campo, botão +, microfone e enviar). Saíram da tela
+principal os três pontinhos, as carinhas/expressões em texto e o restante
+visual. As opções antigas continuam acessíveis por **toque longo na foto**
+(permissões, atualização, Fábrica de IAs, editor, aparência e o resto), sem
+poluir a tela. Ela **responde falando sempre**, escrevendo ou falando no
+chat (TTS automático padrão); comandos **“para de falar”** e
+**“volta a falar”** ligam/desligam isso. Mantido tudo da 17.0.
+
+# Vivi — versão 17.0
+
+**Novidade da 17.0 — nome Vivi e editor de fotos/vídeos ampliado:** o
+aplicativo trocou o nome de Android 18 para só **Vivi** (rótulo na tela
+inicial, título, notificações, campo de texto e apresentação; mesmo pacote
+`com.eduardo.olaandroid`, atualiza por cima; foto continua a mesma). Frase de
+ativação principal **“Vivi”**; “Android 18”, “Sexta-Feira” e “Olá Android”
+ficam como reserva. Fotos/vídeos novos salvam nas pastas `Pictures/Vivi` e
+`Movies/Vivi`, sem apagar os antigos de `Android18`.
+
+Editor de foto no app (botões e por voz/texto na foto anexada): mais
+clara/escura, contraste, cor forte/fraca, nitidez, desfocar, preto e branco,
+sépia, inverter, girar, espelhar, cortes quadrado/16:9/4:5, fundo desfocado,
+borda preta/branca, escrever texto na foto, melhorar qualidade (ampliar +
+nitidez), restaurar simples e tocar numa parte para desfocar só ali; salva
+cópia sem apagar o original. Vídeo: cortar por segundos falados
+(“corta o vídeo dos 5 aos 20 segundos”) ou controles e juntar dois vídeos do
+mesmo formato, salvando cópia (MediaExtractor/MediaMuxer); assistir, pesquisar
+vídeo e editor do celular mantidos.
+
+**Da lista colada, NÃO entrou (sem fingir):** remover/trocar fundo e remover
+objetos de verdade por IA, restaurar/melhorar com IA de verdade, fundo de
+vídeo, melhorar áudio, animações e legenda queimada no vídeo — o celular, sem
+biblioteca/modelo pesado nem servidor pago, não faz isso aqui dentro; a tela
+explica e oferece desfocar a parte tocada (foto) e o editor do celular (vídeo).
+
+# Android 18 — versão 16.0
+
+Aplicativo original para Eduardo chamar a Android por voz falando **“Android 18”**
+(ou “Android dezoito”). Nome só **Android 18** (rótulo na tela inicial e título dentro;
+antes era “Sexta-Feira”, e antes “Olá Android”), pacote `com.eduardo.olaandroid`
+(mesmo, atualiza por cima). A foto que ele mandou em 2026-12-24
+(`~/workspace/user/files/15186_0_w7gy.png`, Android 18 loira realista) é o **ícone/foto
+principal** e o **fundo da tela** (escurecida atrás do conteúdo, cartões
+semitransparentes) e também aparece **inteira, sem cortar**, como foto principal na
+tela. Interruptor grande **“Ativo direto: escutar ‘Android 18’”** (parar/retomar).
+
+**Novidade da 16.0 — todas as permissões no aplicativo mesmo:** Eduardo mandou
+print das permissões no celular (só Microfone e Notificações) e pediu as
+permissões no aplicativo, todas que precisa. Declaradas no manifesto e na tela
+**🔐 Permissões** (estado + Permitir/Abrir ajuste; “Pedir as que faltam” pede em
+sequência uma por vez; texto diz que ele pode negar qualquer uma e o resto
+continua): microfone, notificações, **câmera**, **fotos** e **vídeos**
+(`READ_MEDIA_IMAGES/VIDEO`; `READ_EXTERNAL_STORAGE` só até Android 12),
+**contatos** (“liga para [nome]” e mensagem por nome acham o número e abrem
+discador/WhatsApp/SMS pronto para ele confirmar — nunca liga nem envia
+sozinha, por isso sem `CALL_PHONE`/`SEND_SMS`), **calendário ler/criar**
+(“o que eu tenho hoje”; “marca compromisso amanhã às 9 …” grava direto se
+permitido, senão abre o calendário pronto para salvar), **localização**
+(“onde estou” abre o mapa no lugar dele), **registro de chamadas** (“quem me
+ligou”), **alarmes exatos** (`SCHEDULE_EXACT_ALARM`, ajuste nas configurações;
+lembrete usa `setExactAndAllowWhileIdle` quando permitido), instalar
+atualização e exceção de bateria. Também “mostra minha última foto” e
+“quantas fotos/vídeos eu tenho”. Sem a permissão, o comando pede na hora e
+explica; negar não quebra o resto.
+
+Também na 16.0, **botão “+” ao lado do microfone** na conversa (microfone
+igual): tocar abre menuzinho 📷 Tirar foto / 🖼️ Foto da galeria / 🎬 Gravar
+vídeo / 🎞️ Vídeo da galeria. A foto/vídeo aparece em prévia acima do campo,
+ele escreve ou fala o que quer e envia junto; a foto aparece em balão na
+conversa (toque nela abre o editor) e, com o cérebro ligado, vai para o
+**Gemini olhar e responder sobre ela** (JPEG base64 `inline_data`, até
+1024px); sem cérebro, ela avisa e oferece a edição local. Na prévia da foto:
+mais clara/escura, girar, quadrado, preto e branco e salvar cópia — e por
+voz/texto (“deixa mais clara”) ela edita na hora antes de enviar. Vídeo
+aparece com miniatura, **▶️ Assistir** e **✂️ Editar** com o editor do
+celular; sem promessa de edição livre completa de vídeo nem de gerar imagem
+nova igual à Android. Histórico guarda só “[Foto enviada]”/“[Vídeo enviado]”
+com o pedido, não a mídia.
+
+**Novidade da 15.0 — ela muda a própria aparência e executa foto/vídeo:**
+por voz ou texto, na hora e salvo no celular: “fundo mais claro/escuro/
+normal” (passos de alpha/véu da foto), “tema escuro/claro” (claro com fundo
+claro e texto escuro legível), “botões menores/maiores” (microfone/enviar e
+gerais) e “letra maior/menor” (conversa), confirmando o que mudou; tela
+**🎨 Aparência** nos três pontinhos com deslizadores, tema e “Voltar ao
+normal”. Conversa sobre aparência sem comando claro continua indo ao Gemini.
+Também: “tira uma foto” abre a câmera, “selfie” pede a frontal, “edita uma
+foto” abre a galeria e editor simples no app (mais clara/escura, girar,
+cortar quadrado, preto e branco) salvando **cópia** na galeria sem apagar a
+original, “pesquisa vídeo de…” abre a busca no YouTube e “edita um vídeo”
+abre a escolha e o editor do celular se houver (senão explica e oferece a
+Play Store; sem prometer editor completo). Comando claro por voz executa já
+no resultado parcial do reconhecimento, sem esperar o Gemini, com vibração
+leve e confirmação curta falada; download/internet não têm garantia de
+tempo. “O que ela sabe fazer” atualizado com os exemplos novos.
+
+Também **🔐 Permissões** nos três pontinhos: cada permissão com nome simples,
+para que serve, estado (permitida/falta/não precisa/não usa) e botão
+Permitir/Abrir ajuste — microfone, notificações, câmera e fotos/vídeos (não
+precisa: abre a câmera/galeria do celular e ele escolhe), contatos,
+calendário e localização (**não usa, não pede e não estão no manifesto**),
+alarmes/lembretes, instalar atualização, exceção de bateria e automáticas
+(internet/vibrar/começar ao ligar). **“Pedir as que faltam”** pede uma por
+vez pelo sistema; texto simples explica que algumas só nas configurações.
+Manifesto só com permissões usadas (nenhuma nova na 15.0).
+
+**Novidade da 14.0 — foto de fundo um pouquinho mais clara:** Eduardo achou o
+fundo escuro demais; a foto de fundo subiu de alpha 0,28 para 0,48 e o véu
+preto caiu de 190 para 120 (de 255), em todas as telas (`molduraBase()`),
+mantendo texto e balões legíveis. Nada mais mudou da 13.0.
+
+**Novidade da 13.0 — atualização só nos três pontinhos e botões menores:**
+o botão “Atualizar aplicativo” **saiu do topo da conversa** (junto com barra de
+progresso/status ali). Atualização fica só nos três pontinhos: sem versão nova,
+o item é “⬆️ Atualizar aplicativo”; com versão nova, vira “⬆️ Atualizar
+aplicativo — versão nova!” (atualiza mesmo se a conferência terminar com o menu
+já aberto) e a tela de atualização mantém um toque, download único validado e
+reaproveitamento do arquivo já baixado. Botões menores: microfone e enviar da
+conversa 62→48dp (ainda fáceis de tocar), três pontinhos/voltar 56→48dp e
+botões gerais 62→52dp de altura com fonte 19→17sp, sem apertar o texto.
+Também alinhado `Config.VERSION_CODE/NAME` para 13/13.0 (estava 11/11.0,
+atrás do APK 12.0). Chave Gemini salva no celular não é apagada ao atualizar.
+
+**Correção urgente da 12.0 — conversa agora vai para o Gemini:** com a chave
+salva e o cérebro ligado, Eduardo perguntou “você consegue me entender” e ela
+respondeu o texto antigo “ainda não tenho cérebro de verdade aqui”. Causa:
+`pensar()` sempre devolvia uma resposta local (o retorno `null` que chamava o
+Gemini nunca acontecia). Agora, com o cérebro ligado, **só comando local claro**
+executa no celular (abrir app, alarme, lembrete, lanterna, câmera, pesquisa,
+configurações, hora/data/bateria/conta/memória/ferramentas próprias) e
+**qualquer outra conversa/pergunta vai para o Gemini**; se o Gemini falhar,
+aparece só o erro claro (sem internet/chave/limite), sem o texto antigo. Sem
+cérebro/chave, comportamento antigo mantido (respostas simples locais).
+Lanterna/alarme/bateria também só disparam como comando claro, não em conversa
+sobre o assunto. Roteamento testado em espelho da lógica: “você consegue me
+entender” → Gemini; “abre o WhatsApp” → local; “que horas são” → local.
+**Sem chave real para testar a API** — só compilação/assinatura/Drive/URL.
+
+**Novidade da 11.0 — Meus aplicativos nos três pontinhos:** menu ganhou
+**“📱 Meus aplicativos”** com **📶 Wi-Fi** (`com.eduardo.androidapp`) e
+**🌐 IP** (`com.eduardo.trocarip`); toque abre o aplicativo instalado e, se
+não estiver instalado, aviso simples com botão para baixar do Drive dele
+(Wi-Fi pelo link público; IP pela página do arquivo `TrocarIP.apk` no Drive).
+Sistema de trocar IP **não** foi mexido — Eduardo disse que depois atualizamos
+com calma. Nada mais mudou da 10.0.
+
+**Novidade da 10.0 — cérebro inteligente Gemini (chave grátis do Eduardo):**
+nos três pontinhos, **“🧠 Cérebro inteligente (Gemini)”**: botão **“Pegar chave
+grátis”** abre `https://aistudio.google.com/apikey`, campo para colar a chave
+(guardada **só neste celular**, em SharedPreferences privada; nunca enviada para
+nós/Drive, nunca no código/APK; na tela só aparecem os últimos 4), **“Salvar e
+testar chave”** (testa de verdade e, funcionando, já liga o cérebro), interruptor
+**“Usar o cérebro inteligente”** e **“Apagar chave deste celular”** com
+confirmação. Com chave válida e interruptor ligado, o que **não** é comando
+local vai para a API do Gemini (REST `generateContent`, header `x-goog-api-key`;
+modelos tentados nesta ordem: `gemini-3.5-flash-lite`, `gemini-3.8-flash`,
+`gemini-flash-latest` — o 2.5 saiu do grátis para projetos novos em dez/2026),
+com nome/personalidade/instruções/memória da assistente ativa e últimas ~12
+mensagens no prompt; resposta curta em português, escrita no balão e falada
+quando ele falou (balão “Pensando, senhor…” enquanto espera). Comandos locais
+continuam executando no celular. Erros em palavras simples: sem internet, chave
+errada/sem permissão, limite grátis do dia acabou (429) — volta às respostas
+simples e avisa. Texto na tela/Privacidade/Avisos: com o cérebro ligado a
+conversa vai para o Google; precisa internet; limite grátis por dia. **Sem
+chave real para testar a API** — só compilação/assinatura/Drive/URL conferidos.
+
+**Novidades da 9.0 (conferido contra o escopo colado do projeto Vivi):**
+**Fábrica de IAs** nos três pontinhos — criar novas assistentes com nome,
+personalidade/jeito de falar, instruções permanentes, **memória própria**,
+**histórico próprio** e **comandos próprios**; listar, usar (nome no topo da
+conversa muda), editar e apagar com confirmação; Android 18 continua a padrão.
+**Criar ferramentas:** comando próprio “quando eu falar X, faça Y” (abrir
+aplicativo, abrir site, pesquisar ou falar frase), pela tela ou falando na
+conversa, por assistente, com lista e apagar com confirmação. **Conta e PIN
+local opcional:** cadastro com nome e PIN de 4–6 números guardado só neste
+celular (hash SHA-256, sem conta na internet, sem recuperação), tela de
+bloqueio ao abrir se ativado, sair/bloquear, trocar PIN e desligar com o PIN.
+**Privacidade:** tela com o que fica no celular, confirmação antes de apagar
+memória (inclusive por voz/texto: pede “sim”), histórico, assistente e
+ferramenta; nunca liga, manda mensagem ou compra sozinha. **Propostas de
+melhoria:** ela sugere, ele aprova/recusa, decisão guardada como pedido para a
+próxima versão — o app **não se reescreve sozinho**. **Conversa contínua**
+(opcional nos três pontinhos): depois de responder por voz, ouve de novo.
+**O que continua faltando do escopo original, com honestidade:** cérebro de IA
+de verdade/servidor próprio (respostas seguem simples e locais, sem IA paga na
+internet), cadastro/login na internet e auto-modificação do código — mudança
+chega em nova versão com autorização dele.
+
+**Novidade da 8.0:** sistema de comandos — o que ele mandar por voz ou texto,
+ela executa o que o Android permite: abrir aplicativos pelo nome (lista ampliada:
+Mapas, Spotify, Netflix, Fotos/Galeria, Calendário, Relógio, Mensagens, Contatos,
+Telefone, Arquivos, Mercado Livre, Shopee, iFood, Uber, Calculadora, Tradutor e
+os de antes), criar **alarme** (“alarme às 7 da manhã”, “me acorda às 6 e meia”,
+intent oficial do relógio), **lembrete** guardado no app com notificação na hora
+(“me lembra daqui a 10 minutos de…”, “amanhã às 9…”), **lanterna** ligar/desligar,
+câmera, configurações de Wi-Fi/Bluetooth/som/brilho, **pesquisa** no Google e no
+YouTube, abrir site falado, hora/data/**bateria**, conta simples e memória.
+Responde falado e escrito o que fez (“Pronto, senhor, abri o WhatsApp”). **Nunca
+liga, manda mensagem ou compra sozinha:** ligar abre o discador (com o número, se
+ele falar o número) para ele confirmar; mensagem abre WhatsApp/SMS com o texto
+pronto para ele escolher quem recebe e enviar. Menu três pontinhos ganhou
+**“⚡ O que ela sabe fazer”**, lista de comandos com exemplos para tocar e testar.
+Nova permissão: `com.android.alarm.permission.SET_ALARM` (criar alarme).
+
+**Correção urgente do download da atualização (8.0):** o erro “Ocorreu um
+problema ao analisar o pacote” era porque o APK estava **privado** no Drive e o
+download dentro do app recebia a **página HTML de login do Google** (919 KB) em
+vez do APK — e a conferência antiga só olhava o tamanho. Agora: (1) a URL de
+download é a direta (`drive.usercontent.google.com/download?...&confirm=t`);
+(2) o `OlaAndroid.apk` ficou com **leitura pública por link** (só o APK do app
+dele, sem dados pessoais; `allowFileDiscovery: false`), sem o que o Drive não
+entrega o binário para download direto; (3) antes de abrir o instalador, o app
+**valida o arquivo** (cabeçalho ZIP `PK` + `AndroidManifest.xml` e `classes.dex`
+dentro), apaga arquivo inválido e **baixa de novo uma vez**, com erro claro se
+falhar de novo. Testado com `curl` em 2026-12-24: URL nova devolve
+`application/octet-stream`, 759.543 bytes, SHA-256 idêntico ao APK publicado.
+**Transição:** a URL antiga gravada na 7.0 ainda devolve HTML mesmo com o arquivo
+público, então **desta vez** ele baixa pelo link direto de download (abre no
+navegador e instala); da 8.0 em diante o botão de um toque volta a funcionar.
+
+**Novidade da 7.0:** tela limpa igual à conversa com a Android: só o chat
+visível (três pontinhos ⋮ no canto superior esquerdo, foto pequena + “Android 18”,
+balões ocupando a tela e, embaixo, só campo de texto, microfone e enviar; fundo
+preto com a foto escurecida discreta). Todas as opções foram para dentro do menu
+dos três pontinhos, em lista grande fácil de tocar: Avatar interativo, Ouvir
+resposta, Limpar conversa, Memória, Instruções permanentes, Ativo direto
+ligar/desligar, Exceção de bateria, Atualizar aplicativo, Falar com a Android de
+verdade e Avisos/limitações — cada uma abre sua tela própria com botão voltar
+(← e também o botão voltar do celular). Na época o botão aparecia no
+topo com versão nova; desde a 13.0 fica só nos três pontinhos.
+
+**Novidades da 6.0:** seção **Avatar** interativo sobre a foto inteira: respiração/
+balanço leve, piscada simulada só na expressão escrita (sem deformar o rosto),
+expressão em texto/ícone, toque por região aproximada (cabeça/cabelo, rosto,
+braço esquerdo/direito do lado da tela, mãos) com reação curta falada e escrita,
+vibração leve, pulso/inclinação da foto e frases que variam no toque repetido,
+sem tom sexualizado; botões de expressão **Feliz, Surpresa, Calma, Pensando**;
+e a expressão muda conforme palavras simples da conversa (oi, obrigado, triste,
+feliz, tchau, pergunta). Animação simples na foto, não pessoa 3D de verdade, e
+ela não se altera sozinha — mudança chega em nova versão, com autorização dele.
+**Atualização com um toque só:** “Atualizar aplicativo” baixa **uma vez** dentro
+do app, mostra progresso, abre o instalador do Android automaticamente ao
+terminar e, se a versão nova já foi baixada, reaproveita o arquivo sem baixar de
+novo nem pedir segundo toque no app. Fora da Play Store, o Android ainda pede a
+confirmação final de instalar por segurança (e, na primeira vez, permitir este
+app instalar) — isso não dá para pular, e está explicado na tela.
+
+**Novidade da 5.0:** a tela principal virou uma **conversa preta parecida com um
+aplicativo de chat** (visual próprio, não cópia do aplicativo da empresa): foto e
+nome no topo, balões de conversa, campo de texto embaixo, botão de microfone 🎤
+para falar, botão enviar ➤, botão **“🔊 Ouvir resposta”** (TTS pt-BR) e **“Limpar
+conversa”** com confirmação. **Histórico guardado no celular** (últimas 200
+mensagens, continua ao fechar/abrir), **memória local** (“lembra que …”, seção
+Memória para ver/apagar item a item) e **instruções permanentes editáveis**
+(seção própria, salvas no celular). Respostas simples locais e honestas:
+cumprimentos, hora/data, conta simples, guardar/consultar memória, abrir
+aplicativos pelo nome (WhatsApp, YouTube, Drive, Wi-Fi, IP, Chrome, Facebook,
+Instagram, Telegram, Play Store, Gmail, TikTok, câmera, configurações) e, para
+pergunta difícil, dizer que ainda não tem cérebro de verdade e oferecer o botão
+**“Falar com a Android de verdade”** (abre o assistente padrão/Muse). Sem
+servidor próprio, sem IA grátis prometida e sem pedir todas as permissões — só
+as necessárias. Ao tocar no microfone do chat, a escuta ativa pausa e volta
+sozinha depois.
+O arquivo no Drive continua chamando `OlaAndroid.apk`.
+
+## O que ele faz
+
+- **Ativo direto:** na primeira abertura pede permissão de **microfone** e
+  **notificação** e já começa escutando, sem precisar ligar interruptor. Só para se
+  ele parar no interruptor ou no botão **Parar** da notificação fixa
+  **“Android 18 escutando”** (estado salvo).
+- Serviço em primeiro plano `START_STICKY`, vigia por alarme a cada ~15 minutos e
+  vigia interno: se o Android matar, tenta religar; volta após reiniciar o celular
+  e após atualizar o app; ao abrir o app, confere e religa se estava ativo.
+- Seção **“Ficar ativo direto (bateria)”** com botão **“Permitir ficar sempre
+  ativo”**, que abre o ajuste oficial de exceção de otimização de bateria; sem
+  isso o Samsung pode dormir o app. A tela mostra se a bateria já está liberada.
+- Ciclos de reconhecimento mais longos e reinício rápido em erro/sem fala, com
+  recriação do reconhecedor em erro repetido, para travar menos e apitar menos.
+- Reconhecimento de fala do Android em **português (pt-BR)**, em ciclos, procurando
+  principalmente **“android 18” / “android dezoito”** e variações: “olá android 18”,
+  “ei android dezoito”, “android 18 se ative”. **“Sexta-Feira” e “Olá Android”
+  continuam como reserva**
+  (“android se ative”, “ei android” etc.).
+- **Resposta o mais rápida possível (meta: cerca de 1 segundo, sem garantia):**
+  dispara já no **resultado parcial** do reconhecimento, sem esperar o fim da fala;
+  TTS **pré-inicializado e aquecido** na criação do serviço; vibração imediata e
+  abertura do assistente **na hora, sem esperar a fala terminar**; reinícios de ciclo
+  mais curtos. Depende do reconhecimento/internet/celular — pode passar de 1 segundo.
+- Ao ouvir a frase: **vibra**, fala **“À disposição, senhor”** (voz do Android em pt-BR,
+  se disponível) e tenta abrir o **assistente padrão** do celular
+  (`ACTION_ASSIST`, depois `ACTION_VOICE_COMMAND`). Como o Muse é o assistente padrão
+  do A14 dele, a intenção é abrir o Muse — mas o pacote do Muse não foi inventado no
+  código. Se o Android barrar a abertura em segundo plano, o app mostra a própria tela
+  com botão grande **“Abrir assistente”**.
+- Estado do interruptor **salvo**; após reiniciar o celular, tenta voltar a escutar se
+  estava ligado e a permissão de microfone continua concedida. Se o Android barrar o
+  serviço de microfone no boot, aparece notificação para tocar e abrir o app.
+- Mostra última frase ouvida e última fala entendida, para ele conferir se está ouvindo.
+- **Atualização igual aos outros apps:** ao entrar, consulta `ola-android-version.json`
+  no Drive; se houver versão maior, o item nos três pontinhos vira
+  **“⬆️ Atualizar aplicativo — versão nova!”** (nada no topo da conversa).
+  Na tela de atualização, um toque baixa
+  uma vez dentro do app e abre o instalador; nada instala sozinho, o Android
+  sempre pede a confirmação final dele.
+
+## Limitações honestas (também escritas na tela do app)
+
+- **Não é igual ao “Ok Google”**: aquilo usa peça especial de baixo consumo do celular
+  (wake word de hardware). App comum só escuta com o microfone ligado pelo interruptor,
+  com notificação fixa visível.
+- **Celular bloqueado no bolso pode não ouvir** — não prometer wake word com tela
+  bloqueada. Tela ligada e perto dele funciona melhor.
+- **Ativo direto gasta bateria**; o reconhecimento em ciclos pode fazer sons
+  curtos do sistema em alguns aparelhos e depende de internet/serviço do Google em
+  muitos celulares.
+- **Nós não gravamos nem enviamos nada.** Quem transforma fala em texto é o
+  reconhecimento do Android, que pode usar o serviço do Google.
+- Abrir o assistente a partir do serviço pode ser barrado pelas regras de abertura em
+  segundo plano do Android; nesse caso fica o botão “Abrir assistente” na tela.
+
+## Arquivos no Google Drive do Eduardo
+
+- `OlaAndroid.apk` — ID `1AAnXg1tRwtDdQ9_JVHXSDUkjRqECCRp2`, **leitura pública por link**
+  desde a 8.0 (necessário para o download direto entregar o APK binário; só o APK,
+  sem dados pessoais), 775.927 bytes, MD5 `2404fe528321545157777df530ace462` conferido após a 10.0 em 2026-12-24 (download direto testado com curl: octet-stream, SHA-256 `bd180b260fb7e2881c2aaf182838cd1b3592db61c1ac2c5038bf701452e935ba` idêntico).
+- `ola-android-version.json` — ID `1mUj8hVy5aXgA6Ogqi0C-juQ8RBcYkuJi`, leitura pública
+  por link (só o número da versão: `{"versionCode":10,"versionName":"10.0"}`).
+
+**Como publicar a próxima versão:** compilar, substituir primeiro o `OlaAndroid.apk`
+no Drive (mesmo ID acima; manter leitura por link, senão o download direto volta a entregar HTML) e **só depois** atualizar o
+`ola-android-version.json` (mesmo ID acima) com o número novo.
+
+## Como instalar (APK de teste)
+
+1. Abrir o Drive no celular e tocar em `OlaAndroid.apk`.
+2. Instalar; o Android pode avisar que é aplicativo de fora da Play Store e pedir
+   permissão de fonte desconhecida — só permitir se confiar neste arquivo.
+3. Abrir **Android 18**, permitir microfone e notificação (já começa escutando),
+   tocar em **“Permitir ficar sempre ativo”** e falar “Android 18”.
+
+## Para compilar de novo
+
+Requer JDK 17 e Android SDK com platform 34 e build-tools 34.0.0:
+
+```sh
+JAVA_HOME=/caminho/do/jdk ANDROID_SDK_ROOT=/caminho/do/sdk ./build.sh
+```
+
+Gera `OlaAndroid.apk` (versão 10.0, versionCode 10, minSdk 26, targetSdk 34) assinado com
+chave de depuração (teste), mesma chave dos outros apps dele. Não é versão de loja.
+Permissões: `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
+`FOREGROUND_SERVICE_MICROPHONE`, `RECEIVE_BOOT_COMPLETED`, `VIBRATE`,
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `REQUEST_INSTALL_PACKAGES` (abrir o instalador da atualização baixada uma vez) e `INTERNET`
+(consultar versão nova, reconhecer fala e, com o cérebro ligado, falar com o Gemini).
+
+**Não testado no celular do Eduardo** — só compilação, assinatura e conferência do Drive.

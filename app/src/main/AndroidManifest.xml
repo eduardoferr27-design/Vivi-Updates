@@ -24,7 +24,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- 75.0: brilho (acesso especial, fora da lista Permissões do app); 74.0: abaixar/aumentar o brilho do celular quando ele mandar (ele liga na tela oficial). -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
@@ -52,6 +55,9 @@
         <package android:name="com.zhiliaoapp.musically" />
             <package android:name="com.google.android.apps.maps" />
         <package android:name="com.spotify.music" />
+        <package android:name="com.discord" />
+        <package android:name="com.google.android.apps.docs.editors.docs" />
+        <package android:name="com.google.android.apps.docs.editors.sheets" />
         <package android:name="com.netflix.mediaclient" />
         <package android:name="com.google.android.apps.photos" />
         <package android:name="com.google.android.calendar" />
@@ -75,6 +81,15 @@
         <package android:name="com.google.android.apps.translate" />
         <package android:name="com.android.calculator2" />
         <package android:name="com.sec.android.app.popupcalculator" />
+        <!-- Programas inteligentes (52.0/53.0): abrir e compartilhar foto/pedido. -->
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <package android:name="ai.x.grok" />
+        <package android:name="com.x.grok" />
+        <package android:name="com.facebook.aura" />
+        <package android:name="com.opera.gx" />
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="image/*" /></intent>
+        <intent><action android:name="android.intent.action.SEND" /><data android:mimeType="text/plain" /></intent>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
@@ -98,7 +113,7 @@
     </queries>
     <application android:label="Vivi" android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:theme="@style/Theme.Vivi"
         android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
@@ -108,6 +123,24 @@
         </activity>
         <service android:name=".EscutaService" android:exported="false"
             android:foregroundServiceType="microphone" />
+        <!-- Ler notificações (33.0): só se Eduardo ativar nas configurações oficiais. -->
+        <service android:name=".NotificacoesVivi" android:exported="true"
+            android:label="Vivi (ler notificações)"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Acessibilidade (33.0): só se Eduardo ativar nas configurações oficiais. -->
+        <service android:name=".AcessibilidadeVivi" android:exported="true"
+            android:label="Vivi (ajudar na tela)"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice"
+                android:resource="@xml/acessibilidade_vivi" />
+        </service>
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -116,6 +149,8 @@
         </receiver>
         <receiver android:name=".VigiaReceiver" android:exported="false" />
         <receiver android:name=".LembreteReceiver" android:exported="false" />
+        <!-- Renovação geral diária meia-noite/1h (63.0). -->
+        <receiver android:name=".RenovacaoReceiver" android:exported="false" />
         <provider android:name=".ApkProvider"
             android:authorities="com.eduardo.olaandroid.apkprovider"
             android:exported="false" android:grantUriPermissions="true" />
