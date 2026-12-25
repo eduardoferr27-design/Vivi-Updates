@@ -1,3 +1,34 @@
+# Vivi — versão 86.0
+
+**Novidade da 86.0 — entender o que ele fala com foto ativa:**
+print dele de 2026-12-25 às 13:27. Com foto ativa, ele pediu
+"eu quero a roupa dela preta" e ela respondeu "Sem internet
+agora..."; ele corrigiu "Não precisa essa mensagem já falei
+deixa de mensagem sem" e ela repetiu a mesma mensagem; ele disse
+"Eu tô com internet" e ela repetiu de novo. Ele: "ela não está
+entendendo o que eu estou falando e eu quero que ela entenda".
+Correções: (1) foto ativa só vira edição se for pedido de
+mudança na foto — reclamação/correção ("não precisa essa
+mensagem", "deixa de mensagem", "tô com internet", "você não
+entendeu", "para") é conversa/correção: responde curto, guarda
+a lição e não repete a falha; (2) nunca dizer "sem internet"
+sem conferir a conectividade do celular
+(`ACCESS_NETWORK_STATE`): servidor de foto falhar/limitar não é
+falta de internet — online, ela diz curto "O servidor de foto
+falhou agora, senhor."; (3) rotas de foto em corrida (Gemini
+dele se ligado e reservas grátis sem chave, foto menor 768/512),
+primeira que devolver vence; roupa preta com IA falhando ganha
+aproximação local no celular, dita como aproximação; (4) "tô
+com internet" confere a conexão de verdade e tenta de novo o
+último pedido de edição uma vez; (5) nunca a mesma mensagem de
+falha igual em seguida. Memória/instruções semeadas uma vez
+(`entender_correcao_v86`), sem apagar o dele. Preservado: 85
+roteamento perfil/editor, 84 sem tempo/renovação/só quando
+mandar, 83 editar no chat sem menu, 82 montador, 81 sem
+Conectada, 80 sem botões, 79 permissões, 78 alerta em segundo
+plano. Não testado no celular dele; instalar continua pedindo a
+confirmação final do Android.
+
 # Vivi — versão 85.0
 
 **Novidade da 85.0 — roteamento: comando local/código antes da

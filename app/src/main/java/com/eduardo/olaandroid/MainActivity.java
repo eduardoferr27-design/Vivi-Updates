@@ -43,6 +43,10 @@ import android.util.Size;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -605,6 +609,17 @@ public class MainActivity extends Activity {
         + "ativo só por último. Última foto da galeria no perfil "
         + "é local e na hora, sem servidor. Criar/melhorar editor "
         + "é pedido de mudança, nunca edição da foto ativa.";
+    // 86.0: entender correcao com foto ativa; nunca "sem internet" falso.
+    private static final String KEY_ENTENDER86 = "entender_correcao_v86";
+    private static final String[] MEMORIA_ENTENDER86 = {
+        "Entender o que ele fala com foto ativa (print dele de 2026-12-25): foto ativa só vira edição se ele pedir mudança na foto. Reclamação ou correção ('não precisa essa mensagem', 'deixa de mensagem', 'tô com internet', 'você não entendeu', 'para') é conversa/correção: responder curto, guardar a lição e nunca repetir a mesma falha igual. Nunca dizer 'sem internet' sem conferir a conexão do celular: servidor de foto falhar ou limitar não é falta de internet; se ele está online, dizer curto que o servidor de foto falhou e tentar as outras rotas em corrida com foto menor. Se ele disser que está com internet, conferir de verdade e tentar de novo o último pedido de edição uma vez."
+    };
+    private static final String INSTRUCOES_ENTENDER86 =
+        "Com foto ativa, só edite se ele pedir mudança na foto. "
+        + "Correção ou reclamação é conversa: responda curto, "
+        + "aprenda e não repita a mesma falha. Nunca diga sem "
+        + "internet sem conferir a conexão; servidor falhar não "
+        + "é falta de internet.";
     private static final String INSTRUCOES_EDITAR_CHAT83 =
         "Editar foto/vídeo sem menu: quando ele mandar foto ou "
         + "vídeo e pedir uma mudança, faça direto e devolva no "
@@ -708,6 +723,11 @@ public class MainActivity extends Activity {
     private Bitmap fotoChatModificar;
     private boolean modoModificarFotoChat;
     private String ultimoPedidoFoto = "";
+    // 86.0: ultimo pedido de edicao p/ tentar de novo; falha nao repete.
+    private String ultimoPedidoEdicao86 = "";
+    private Bitmap fotoUltimoPedido86;
+    private String ultimaFalhaFoto86 = "";
+    private boolean jaTentouDeNovo86;
     private String programaPendenteNome;
     private String programaPendentePedido;
     private Bitmap programaPendenteFoto;
@@ -908,6 +928,7 @@ public class MainActivity extends Activity {
         semearEditarChat83();
         semearSemRenovacao84();
         semearRoteamento85();
+        semearEntender86();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -1836,6 +1857,149 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
+
+    // ---------- 86.0: entender correcao; conexao de verdade ----------
+    private boolean temInternet86() {
+        try {
+            ConnectivityManager cm = (ConnectivityManager)
+                    getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            Network rede = cm.getActiveNetwork();
+            if (rede != null) {
+                NetworkCapabilities cap =
+                        cm.getNetworkCapabilities(rede);
+                if (cap != null) return cap.hasCapability(
+                        NetworkCapabilities.NET_CAPABILITY_INTERNET);
+            }
+            NetworkInfo info = cm.getActiveNetworkInfo();
+            return info != null && info.isConnected();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean ehCorrecao86(String t) {
+        if (t == null || t.trim().isEmpty()) return false;
+        String x = t.trim();
+        return x.equals("para") || x.equals("pare") || x.equals("chega")
+                || contemAlgum(x, "nao precisa essa mensagem",
+                        "nao precisa de essa mensagem",
+                        "deixa de mensagem", "deixa de mandar mensagem",
+                        "para de mandar", "pare de mandar",
+                        "nao manda essa mensagem",
+                        "nao quero essa mensagem",
+                        "voce nao entendeu", "nao entendeu",
+                        "nao esta entendendo", "nao ta entendendo",
+                        "entende o que eu", "to com internet",
+                        "tou com internet", "estou com internet",
+                        "tenho internet", "tem internet sim",
+                        "internet esta funcionando",
+                        "nao e isso", "nao era isso", "voce errou",
+                        "ta errado", "esta errado");
+    }
+
+    private boolean ehPedidoEdicaoFoto86(String t, String original) {
+        if (t == null || ehCorrecao86(t)) return false;
+        if (acaoEdicaoDoTexto(t, original) != null) return true;
+        boolean alvo = contemAlgum(t, "roupa", "cabelo", "fundo",
+                "pele", "olho", "olhos", "boca", "vestido", "blusa",
+                "camisa", "calca", "chapeu", "foto", "imagem", "ela",
+                "dele", "dela", "nele", "nela");
+        boolean cor = contemAlgum(t, "preta", "preto", "branca",
+                "branco", "vermelha", "vermelho", "azul", "verde",
+                "rosa", "amarela", "amarelo", "roxa", "roxo",
+                "loira", "loiro", "morena", "moreno", "ruiva", "ruivo");
+        boolean acao = contemAlgum(t, "muda", "mudar", "troca",
+                "trocar", "coloca", "coloque", "tira", "tirar",
+                "remove", "deixa", "deixe", "faz", "faca", "quero",
+                "queria", "poe", "bota", "pinta", "pintar",
+                "edita", "editar", "modifica", "modificar");
+        if (acao && (alvo || cor)) return true;
+        if (cor && contemAlgum(t, "roupa", "cabelo", "fundo",
+                "vestido", "blusa")) return true;
+        return contemAlgum(t, "mais clara", "mais escura",
+                "mais nitida", "sem fundo", "fundo preto",
+                "fundo branco", "preto e branco", "texto na foto",
+                "escreve na foto");
+    }
+
+    /** Correcao dele: curto, aprende, nunca repete a falha. */
+    private boolean responderCorrecao86(String txt, boolean porVoz) {
+        String t = normalizar(txt);
+        if (!ehCorrecao86(t)) return false;
+        adicionarMensagem(true, txt);
+        aprenderComCorrecao(txt, t);
+        boolean falaInternet = contemAlgum(t, "com internet",
+                "tenho internet", "tem internet sim",
+                "internet esta funcionando");
+        String msg;
+        if (falaInternet) {
+            if (!temInternet86()) {
+                msg = "Entendi, senhor. Conferi aqui e o celular "
+                        + "está sem conexão agora; quando voltar, "
+                        + "eu tento de novo.";
+                adicionarMensagem(false, msg);
+                falarResposta(msg);
+                return true;
+            }
+            if (!ultimoPedidoEdicao86.isEmpty()
+                    && fotoUltimoPedido86 != null
+                    && !jaTentouDeNovo86) {
+                jaTentouDeNovo86 = true;
+                msg = "Entendi, senhor, o senhor está com internet. "
+                        + "Vou tentar de novo agora.";
+                adicionarMensagem(false, msg);
+                falarResposta(msg);
+                editarFotoComIa(ultimoPedidoEdicao86,
+                        fotoUltimoPedido86);
+                return true;
+            }
+            msg = "Entendi, senhor, o senhor está com internet. "
+                    + "Manda a mudança que eu faço.";
+        } else if (t.trim().equals("para") || t.trim().equals("pare")
+                || t.trim().equals("chega")) {
+            modoModificarFotoChat = false;
+            modoModificarVideoChat = false;
+            msg = "Parei, senhor.";
+        } else {
+            msg = "Entendi, senhor. Não mando mais essa mensagem.";
+        }
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        return true;
+    }
+
+    /** Aproximacao local p/ roupa preta, so se a IA falhar. */
+    private Bitmap aproximacaoRoupa86(Bitmap foto, String pedido) {
+        String t = normalizar(pedido);
+        if (foto == null || !contemAlgum(t, "roupa", "vestido",
+                "blusa") || !contemAlgum(t, "preta", "preto"))
+            return null;
+        try {
+            Bitmap nova = foto.copy(Bitmap.Config.ARGB_8888, true);
+            int w = nova.getWidth(), h = nova.getHeight();
+            int[] px = new int[w * h];
+            nova.getPixels(px, 0, w, 0, 0, w, h);
+            float[] hsv = new float[3];
+            int mudou = 0;
+            for (int i = 0; i < px.length; i++) {
+                Color.colorToHSV(px[i], hsv);
+                boolean rosaVermelho = hsv[0] >= 300f || hsv[0] <= 20f;
+                if (rosaVermelho && hsv[1] > 0.35f && hsv[2] > 0.25f) {
+                    hsv[1] *= 0.12f;
+                    hsv[2] *= 0.38f;
+                    px[i] = Color.HSVToColor(Color.alpha(px[i]), hsv);
+                    mudou++;
+                }
+            }
+            if (mudou < px.length / 200) return null;
+            nova.setPixels(px, 0, w, 0, 0, w, h);
+            return nova;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** 64.0: ele só vai mandando; ela modifica a foto ativa do chat. */
     private boolean responderFotoChat(String txt, boolean porVoz) {
         if (!modoModificarFotoChat || fotoChatModificar == null
@@ -1856,6 +2020,15 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         if (ehComandoForaFoto(t) || t.equals("oi") || t.equals("ola")
                 || t.startsWith("bom dia") || t.startsWith("boa tarde")
                 || t.startsWith("boa noite")) return false;
+        // 86.0: so edita se for pedido de mudanca na foto; o resto
+        // e conversa/correcao e segue para pensar()/cerebro.
+        boolean pergunta86 = txt.contains("?") || t.startsWith("o que")
+                || t.startsWith("quem") || t.startsWith("onde")
+                || t.startsWith("quando") || t.startsWith("como")
+                || t.contains("o que voce ve");
+        if (!pergunta86 && !t.equals("salva")
+                && !t.startsWith("salva ")
+                && !ehPedidoEdicaoFoto86(t, txt)) return false;
         if (t.equals("salva") || t.startsWith("salva ")
                 || t.contains("salvar copia") || t.contains("guarda na galeria")) {
             adicionarMensagem(true, txt);
@@ -4772,6 +4945,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             falarResposta(desativar84);
             return;
         }
+        // 86.0: correcao/reclamacao nunca vira edicao da foto ativa.
+        if (responderCorrecao86(txt, porVoz)) return;
         // 85.0: comando local claro e pedido de mudanca no
         // aplicativo/editor vem ANTES da foto/video ativo ou
         // anexado (print dele: perfil e editor viraram edicao
@@ -5857,7 +6032,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: corrigi o roteamento — comando de perfil, brilho, abrir aplicativo e aparência, e pedido de mudança no aplicativo ou no editor, vêm antes da foto ativa; última foto do seu celular eu coloco no meu perfil na hora, sem internet nem servidor, e criar editor melhor vira pedido de mudança, nunca edição da foto ativa. Falha de servidor de foto agora é curta, sem repetir textão. Também agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: agora eu entendo correção com foto ativa — só edito se o senhor pedir mudança na foto; reclamação é conversa, respondo curto e não repito a mesma falha. Nunca digo sem internet sem conferir a conexão: se o servidor de foto falhar com o senhor online, digo isso e tento as outras rotas; se o senhor disser que está com internet, confiro e tento o último pedido de novo uma vez. Também corrigi o roteamento — comando de perfil, brilho, abrir aplicativo e aparência, e pedido de mudança no aplicativo ou no editor, vêm antes da foto ativa; última foto do seu celular eu coloco no meu perfil na hora, sem internet nem servidor, e criar editor melhor vira pedido de mudança, nunca edição da foto ativa. Falha de servidor de foto agora é curta, sem repetir textão. Também agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -9758,7 +9933,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                     }
                     if (textoVersao != null) textoVersao.setText("Versão atual: " + Config.VERSION_NAME
                             + (avisar ? (finalRemota == null
-                            ? ". Não deu para conferir agora (sem internet?)."
+                            ? ". Não deu para conferir agora."
                             : ". Você já está na versão mais nova.") : ""));
                 }
             });
@@ -10792,6 +10967,31 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         prefs().edit().putBoolean(KEY_ROTEAMENTO85, true).apply();
     }
 
+
+    private void semearEntender86() {
+        if (prefs().getBoolean(KEY_ENTENDER86, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_ENTENDER86) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        if (inst == null || inst.trim().isEmpty()) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    INSTRUCOES_ENTENDER86).apply();
+        } else if (!inst.contains("Nunca diga sem")) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    inst.trim() + "\n" + INSTRUCOES_ENTENDER86).apply();
+        }
+        prefs().edit().putBoolean(KEY_ENTENDER86, true).apply();
+    }
+
     private String servidorDelaUrl() {
         String u = prefs().getString(KEY_SERVIDOR_URL, "");
         if (u != null) {
@@ -11381,7 +11581,10 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         boolean correcao = contemAlgum(t, "nao e assim", "nao era isso",
                 "voce errou", "ta errado", "esta errado", "nao gostei",
                 "corrige isso", "faz do outro jeito", "nao faz assim",
-                "para de fazer isso");
+                "para de fazer isso", "nao precisa essa mensagem",
+                "deixa de mensagem", "voce nao entendeu",
+                "nao esta entendendo", "to com internet",
+                "estou com internet");
         if (!correcao || original == null || original.trim().isEmpty()) return;
         String licao = "Correção dele: " + original.trim()
                 + (ultimaResposta == null || ultimaResposta.isEmpty() ? ""
@@ -12221,7 +12424,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 }
                 con.disconnect();
             } catch (Exception e) {
-                msg = "Sem internet agora, senhor. Guardei o alerta "
+                msg = "Não consegui mandar agora, senhor. Guardei o alerta "
                         + "para a Android e mando quando voltar.";
                 passarErroParaAndroid("autoatualização/envio",
                         String.valueOf(e.getMessage()), pedido,
@@ -12821,6 +13024,13 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
 
     private void editarFotoComIa(String pedido, Bitmap foto,
             boolean propriaFoto) {
+        // 86.0: guarda p/ tentar de novo se ele corrigir.
+        if (pedido != null && !pedido.trim().isEmpty()
+                && !pedido.trim().equals(ultimoPedidoEdicao86)) {
+            jaTentouDeNovo86 = false;
+        }
+        ultimoPedidoEdicao86 = pedido == null ? "" : pedido.trim();
+        fotoUltimoPedido86 = foto;
         String pedidoCurto = pedido == null ? "" : pedido.trim();
         if (pedidoCurto.length() > 90)
             pedidoCurto = pedidoCurto.substring(0, 90) + "…";
@@ -12830,86 +13040,141 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 + " e manter o resto igual. Editando… já volto.");
         rolarConversa();
         new Thread(() -> {
-            Bitmap editada = null;
-            String textoIa = "";
-            String erro = null;
-            boolean tentarAlternativas = !cerebroLigado();
+            // 86.0: rotas em corrida, foto menor, primeira que
+            // devolver vence. So rotas que ele deixou ligadas:
+            // Gemini dele e/ou reservas gratis sem chave.
+            final Bitmap[] resultado = new Bitmap[1];
+            final String[] textoRota = new String[1];
+            final String[] erroRota = new String[1];
+            final int[] terminadas = new int[1];
+            int rotas = 0;
             if (cerebroLigado()) {
-                try {
-                    Object[] r = chamarGeminiEditarFoto(pedido, foto);
-                    editada = (Bitmap) r[0];
-                    textoIa = (String) r[1];
-                } catch (Exception e) {
-                    erro = e.getMessage();
-                    tentarAlternativas = deveTentarAlternativaFoto(erro);
-                }
+                rotas++;
+                new Thread(() -> {
+                    try {
+                        Object[] r = chamarGeminiEditarFoto(pedido,
+                                reduzirFoto(foto, 768));
+                        synchronized (resultado) {
+                            if (resultado[0] == null) {
+                                resultado[0] = (Bitmap) r[0];
+                                textoRota[0] = (String) r[1];
+                            }
+                        }
+                    } catch (Exception e) {
+                        synchronized (resultado) {
+                            if (erroRota[0] == null)
+                                erroRota[0] = e.getMessage();
+                        }
+                    } finally {
+                        synchronized (resultado) { terminadas[0]++; }
+                    }
+                }).start();
             }
-            // 40.0: limite do Gemini acabou (ou ele está desligado) ->
-            // tenta servidores grátis sem chave antes de recusar. Só com o
-            // cérebro sem chave ligado, para não mandar a foto para fora
-            // sem ele ter deixado esse caminho ligado.
-            if (editada == null && tentarAlternativas
-                    && cerebroSemChaveLigado()) {
-                try {
-                    editada = editarFotoAlternativasSemChave(pedido, foto);
-                    textoIa = "Usei um servidor grátis sem chave, senhor.";
-                    erro = null;
-                } catch (Exception e) {
-                    String erroAlt = e.getMessage();
-                    // 85.0: falha curta, sem textao repetido.
-                    erro = erroAlt != null
-                            && erroAlt.contains("sem internet")
-                            ? "Sem internet agora, senhor."
-                            : "Não consegui editar no servidor agora, "
-                                    + "senhor.";
+            if (cerebroSemChaveLigado()) {
+                rotas++;
+                new Thread(() -> {
+                    try {
+                        Bitmap r = editarFotoAlternativasSemChave(
+                                pedido, reduzirFoto(foto, 512));
+                        synchronized (resultado) {
+                            if (resultado[0] == null && r != null) {
+                                resultado[0] = r;
+                                textoRota[0] = "Usei um servidor "
+                                        + "grátis sem chave, senhor.";
+                            }
+                        }
+                    } catch (Exception e) {
+                        synchronized (resultado) {
+                            if (erroRota[0] == null)
+                                erroRota[0] = e.getMessage();
+                        }
+                    } finally {
+                        synchronized (resultado) { terminadas[0]++; }
+                    }
+                }).start();
+            }
+            long limite = System.currentTimeMillis() + 60000;
+            while (System.currentTimeMillis() < limite) {
+                synchronized (resultado) {
+                    if (resultado[0] != null
+                            || terminadas[0] >= rotas) break;
                 }
-            } else if (editada == null && tentarAlternativas
-                    && !cerebroSemChaveLigado()) {
-                erro = (erro == null || erro.isEmpty()
-                        ? "O cérebro sem chave está desligado, senhor."
-                        : erro + " O cérebro sem chave está desligado, "
-                                + "então não tentei os servidores grátis.");
+                try { Thread.sleep(200); }
+                catch (InterruptedException e) { break; }
+            }
+            Bitmap editada;
+            String textoIa;
+            String erro;
+            synchronized (resultado) {
+                editada = resultado[0];
+                textoIa = textoRota[0] == null ? "" : textoRota[0];
+                erro = erroRota[0];
+            }
+            boolean aproximacao = false;
+            if (editada == null) {
+                Bitmap local = aproximacaoRoupa86(foto, pedido);
+                if (local != null) {
+                    editada = local;
+                    aproximacao = true;
+                }
             }
             final Bitmap fEditada = editada;
             final String fTexto = textoIa == null ? "" : textoIa.trim();
-            final String fErro = erro;
+            final boolean fAproximacao = aproximacao;
+            final boolean online86 = temInternet86();
             runOnUiThread(() -> {
                 if (areaConversa != null && areaConversa.getChildCount() > 0) {
                     areaConversa.removeViewAt(areaConversa.getChildCount() - 1);
                 }
                 if (fEditada != null) {
-                    // 64.0: resultado vira a foto ativa da próxima mudança.
+                    ultimaFalhaFoto86 = "";
                     if (modoModificarFotoChat) {
                         fotoChatModificar = fEditada;
                         ultimaFotoPedido = fEditada;
                     }
                     desenharBalaoFotoVivi(fEditada, propriaFoto);
-                    String msg = "Pronto, senhor, editei a foto aqui "
-                            + "no chat. Ela ficou ativa: é só mandar a "
-                            + "próxima mudança, ou dizer salva para "
-                            + "guardar cópia."
-                            + (fTexto.isEmpty() ? "" : " " + fTexto);
+                    String msg = fAproximacao
+                            ? "O servidor de foto falhou agora, "
+                                    + "senhor, então fiz uma "
+                                    + "aproximação aqui no celular. "
+                                    + "A foto continua ativa."
+                            : "Pronto, senhor, editei a foto aqui "
+                                    + "no chat. Ela ficou ativa: é só "
+                                    + "mandar a próxima mudança, ou "
+                                    + "dizer salva para guardar cópia."
+                                    + (fTexto.isEmpty() ? ""
+                                            : " " + fTexto);
                     adicionarMensagem(false, msg);
-                    falarResposta("Pronto, senhor, editei a foto.");
-                    // Confirma antes de aplicar como foto nova dela.
-                    if (propriaFoto) confirmarUsarComoFotoDela(fEditada);
+                    falarResposta(fAproximacao
+                            ? "Fiz uma aproximação no celular, senhor."
+                            : "Pronto, senhor, editei a foto.");
+                    if (propriaFoto && !fAproximacao)
+                        confirmarUsarComoFotoDela(fEditada);
                 } else {
-                    // 83.0: nao deu no servidor -> foto continua ativa
-                    // no chat, sem abrir menu/editor.
                     fotoChatModificar = foto;
                     ultimaFotoPedido = foto;
                     modoModificarFotoChat = true;
-                    String base85 = (fErro == null || fErro.isEmpty()
-                            ? "Não consegui editar agora, senhor."
-                            : fErro);
-                    // 85.0: sem repetir a mesma falha igual.
-                    String msg = base85.equals(ultimaResposta)
-                            ? "Ainda não deu, senhor. A foto continua "
-                                    + "ativa aqui."
-                            : base85 + " A foto continua ativa; manda "
-                                    + "de novo ou uma mudança do celular "
-                                    + "— mais clara, contraste, cor ou "
-                                    + "fundo preto.";
+                    // 86.0: nunca "sem internet" sem conferir, e
+                    // nunca a mesma falha igual em seguida.
+                    String base = !online86
+                            ? "Conferi, senhor: o celular está sem "
+                                    + "conexão agora."
+                            : "O servidor de foto falhou agora, senhor.";
+                    String msg;
+                    if (base.equals(ultimaFalhaFoto86)) {
+                        msg = online86
+                                ? "Ainda não deu no servidor, senhor. "
+                                        + "Tentei outro caminho; a foto "
+                                        + "continua ativa aqui."
+                                : "Ainda sem conexão aqui, senhor. "
+                                        + "A foto continua ativa.";
+                    } else {
+                        msg = base + " A foto continua ativa; "
+                                + "manda de novo ou uma mudança do "
+                                + "celular — mais clara, contraste, "
+                                + "cor ou fundo preto.";
+                    }
+                    ultimaFalhaFoto86 = base;
                     adicionarMensagem(false, msg);
                     falarResposta(msg);
                 }
@@ -13173,9 +13438,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             return new JSONObject(resposta);
         } catch (java.net.UnknownHostException | java.net.ConnectException
                  | java.net.SocketTimeoutException e) {
-            throw new Exception("Sem internet agora, senhor. A edição com IA "
-                    + "precisa de internet; o editor manual continua "
-                    + "funcionando sem limite.");
+            throw new Exception("A conexão com o servidor de foto "
+                    + "falhou agora, senhor.");
         } finally {
             if (con != null) con.disconnect();
         }
@@ -13375,7 +13639,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             return t;
         } catch (java.net.UnknownHostException | java.net.ConnectException
                  | java.net.SocketTimeoutException e) {
-            throw new Exception("Sem internet agora, senhor. O cérebro precisa de "
+            throw new Exception("A conexão com o cérebro falhou agora, senhor. Ele precisa de "
                     + "internet; os comandos do celular continuam funcionando.");
         } finally {
             if (con != null) con.disconnect();
