@@ -1,0 +1,25 @@
+name: Comecar Vivi 2
+on:
+  push:
+    paths:
+      - ".github/workflows/comecar2.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  espalhar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar e espalhar o codigo da Vivi
+        run: |
+          curl -L --fail -o /tmp/vivi-codigo.zip "https://drive.usercontent.google.com/download?id=1I1xSMZXVP1WXO09I2z1rdf7MxeSZXw9_&export=download&confirm=t"
+          unzip -o /tmp/vivi-codigo.zip
+          rm -f .github/workflows/vivi-auto.yml
+      - name: Guardar tudo no repositorio
+        run: |
+          git config user.name "Vivi"
+          git config user.email "vivi@users.noreply.github.com"
+          git add -A
+          git commit -m "Codigo da Vivi" || echo "nada novo"
+          git push
