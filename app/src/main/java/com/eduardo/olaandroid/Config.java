@@ -16,8 +16,8 @@ final class Config {
     static final long VIGIA_INTERVALO_MS = 15 * 60 * 1000L;
     static final String KEY_ULTIMO_OUVIDO = "ultimo_ouvido";
     static final String KEY_ULTIMO_DISPARO = "ultimo_disparo";
-    static final int VERSION_CODE = 82;
-    static final String VERSION_NAME = "82.0";
+    static final int VERSION_CODE = 83;
+    static final String VERSION_NAME = "83.0";
     // Arquivo de versão no Drive do Eduardo (leitura pública por link, só o número da versão).
     static final String URL_VERSAO =
             "https://drive.google.com/uc?id=1mUj8hVy5aXgA6Ogqi0C-juQ8RBcYkuJi&export=download";

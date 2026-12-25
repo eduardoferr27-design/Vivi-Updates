@@ -1,3 +1,31 @@
+# Vivi — versão 83.0
+
+**Novidade da 83.0 — editar foto/vídeo direto no chat, sem menu:**
+Pedido dele na issue #22 do Vivi-Updates (2026-12-25): quando ele
+pedir para editar foto e vídeo, ela não abrir aplicativo, sistema
+nem menu de modificar — ir lá e fazer do jeito que ele quer. A
+montagem dela falhou com a mensagem genérica de segredos, então foi
+feito direto. Agora: o botão + abre direto o seletor de foto/vídeo
+(sem menu dela) e foto/vídeo compartilhado para a Vivi também cai
+direto no chat; ele só escreve ou fala o pedido, ela edita e
+devolve no próprio chat, sem pedir sim de novo e sem faixa de
+botões nem chips de ferramentas no resultado. A foto ou o vídeo
+editado vira o ativo para a próxima mudança, até ele mandar outro
+ou dizer "para de modificar"; "salva" guarda cópia da foto. No
+vídeo ela faz no celular, pelo pedido falado/escrito: cortar pelos
+segundos ("corta dos 5 aos 20"), tirar o som, tirar foto do vídeo
+no segundo pedido (a foto vira a ativa) e juntar outro vídeo; o
+resultado volta ao chat e continua ativo. Legenda queimada ela não
+faz aqui dentro: diz curto e oferece foto do vídeo com texto ou
+abrir o editor do celular só se ele pedir. Se os cérebros
+estiverem desligados ou o servidor de foto falhar, não abre editor:
+a foto continua ativa e ela oferece as mudanças locais (clara,
+contraste, cor, nitidez, fundo preto, girar, cortar). Editor
+separado continua existindo pelo ⋮, só não abre sozinho. Memória/
+instruções semeadas uma vez (`editar_chat_sem_menu_v83`), sem
+apagar o dele. Preservado: 82/81/80/79/78. Não testado no celular
+dele; instalar continua pedindo a confirmação final do Android.
+
 # Vivi — versão 82.0
 
 **Novidade da 82.0 — montador melhor, de graça, para mudança

@@ -569,6 +569,18 @@ public class MainActivity extends Activity {
         + "nem pagar. Nunca prometa que monto igual à Android nem "
         + "infinito; se não montar, diga o motivo real, tente se "
         + "corrigir uma vez e passe para a Android.";
+    // 83.0: editar foto/video direto no chat, sem abrir menu/editor.
+    private static final String KEY_EDITAR_CHAT83 = "editar_chat_sem_menu_v83";
+    private static final String[] MEMORIA_EDITAR_CHAT83 = {
+        "Editar foto e vídeo direto no chat, sem menu: ele pediu que, quando mandar editar uma foto ou um vídeo, eu não abra aplicativo, sistema nem menu de modificar; eu vou lá e faço do jeito que ele quer. Ele manda a foto ou o vídeo pelo + ou compartilhando para mim e só escreve ou fala o pedido; eu edito e devolvo no próprio chat, sem pedir sim de novo. A foto ou o vídeo editado vira o ativo para a próxima mudança, até ele mandar outro ou dizer para de modificar. No vídeo eu faço aqui no celular cortar pelos segundos que ele falar, tirar o som, tirar foto do vídeo no segundo pedido e juntar outro vídeo; legenda queimada eu não faço aqui dentro e digo curto, oferecendo o caminho mais perto sem travar. Editor separado só se ele pedir para abrir."
+    };
+    private static final String INSTRUCOES_EDITAR_CHAT83 =
+        "Editar foto/vídeo sem menu: quando ele mandar foto ou "
+        + "vídeo e pedir uma mudança, faça direto e devolva no "
+        + "chat, sem abrir menu nem editor e sem pedir sim de "
+        + "novo. A mídia editada continua ativa para a próxima "
+        + "mudança até ele mandar outra ou dizer para de "
+        + "modificar. Só abra editor se ele pedir.";
     // Fábrica de IAs / ferramentas / conta local (9.0) — tudo só neste celular.
     private static final String KEY_ASSISTENTES = "fabrica_assistentes_v9";
     private static final String KEY_ASSISTENTE_ATIVA = "fabrica_ativa_v9";
@@ -669,6 +681,9 @@ public class MainActivity extends Activity {
     private String programaPendentePedido;
     private Bitmap programaPendenteFoto;
     private Uri anexoVideoUri;
+    // 83.0: video ativo para modificar no chat, igual a foto ativa.
+    private Uri videoChatModificar;
+    private boolean modoModificarVideoChat;
     private Uri videoParaJuntar;
     private Uri anexoCameraUri;
     private LinearLayout areaAnexo;
@@ -859,6 +874,7 @@ public class MainActivity extends Activity {
         semearChat80();
         semearPerfil81();
         semearMontador82();
+        semearEditarChat83();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -877,6 +893,7 @@ public class MainActivity extends Activity {
         new Handler(Looper.getMainLooper()).postDelayed(
                 this::pedirPermissoesIguaisAndroidAutomaticas, 1800);
         processarIntentVoz(getIntent());
+        processarCompartilhado(getIntent());
     }
 
     @Override
@@ -890,6 +907,76 @@ public class MainActivity extends Activity {
             verificarAtualizacao(false);
         }
         processarIntentVoz(intent);
+        processarCompartilhado(intent);
+    }
+
+    /** 83.0: foto/video compartilhado para ela cai direto no chat ativo. */
+    private void processarCompartilhado(Intent intent) {
+        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return;
+        String tipo = intent.getType();
+        Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        String pedido = intent.getStringExtra(Intent.EXTRA_TEXT);
+        intent.setAction(null);
+        intent.removeExtra(Intent.EXTRA_STREAM);
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        if (uri == null || tipo == null) return;
+        if (prefs().getBoolean(KEY_LOGIN_ATIVO, false) && !sessaoDesbloqueada) return;
+        try {
+            getContentResolver().takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        } catch (Exception ignored) {}
+        if (!"chat".equals(telaAtual)) mostrarTela("chat");
+        if (tipo.startsWith("image/")) {
+            Bitmap foto = lerFotoReduzida(uri);
+            if (foto == null) return;
+            ativarFotoChat(foto, "Foto para modificar");
+        } else if (tipo.startsWith("video/")) {
+            ativarVideoChat(uri, "Vídeo para modificar");
+        } else {
+            return;
+        }
+        if (pedido != null && !pedido.trim().isEmpty()) {
+            String p = pedido.trim();
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    () -> responder(p, false), 350);
+        }
+    }
+
+    private void ativarFotoChat(Bitmap foto, String legenda) {
+        fotoChatModificar = foto;
+        ultimaFotoPedido = foto;
+        modoModificarFotoChat = true;
+        modoModificarVideoChat = false;
+        anexoFoto = null;
+        anexoVideoUri = null;
+        mostrarTela("chat");
+        desenharAnexoPendente();
+        desenharBalaoFoto(foto, legenda);
+        guardarNoHistorico(true, "[Foto para modificar no chat]");
+        String msg = "Recebi, senhor. É só mandar a mudança por texto "
+                + "ou voz que eu edito aqui no chat, sem abrir menu. "
+                + "Quando terminar, diga 'para de modificar'.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+    }
+
+    private void ativarVideoChat(Uri uri, String legenda) {
+        videoChatModificar = uri;
+        modoModificarVideoChat = true;
+        modoModificarFotoChat = false;
+        anexoFoto = null;
+        anexoVideoUri = null;
+        mostrarTela("chat");
+        desenharAnexoPendente();
+        desenharBalaoVideo(uri, legenda);
+        guardarNoHistorico(true, "[Vídeo para modificar no chat]");
+        String msg = "Recebi, senhor. É só mandar o que quer — por "
+                + "exemplo corta dos 5 aos 20 segundos, tira o som ou "
+                + "tira foto no segundo 3 — que eu faço aqui no chat, "
+                + "sem abrir menu. Quando terminar, diga "
+                + "'para de modificar'.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
     }
 
     /**
@@ -1534,48 +1621,18 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
 
     // ---------- Anexo foto/vídeo (16.0): botão + ao lado do microfone ----------
     private void menuAnexo() {
-        String[] opcoes = {"✨  Mandar foto para modificar",
-                "📷  Tirar foto", "🖼️  Foto da galeria",
-                "🎬  Gravar vídeo", "🎞️  Vídeo da galeria"};
-        new AlertDialog.Builder(this)
-                .setTitle("Enviar para ela")
-                .setItems(opcoes, (d, qual) -> {
-                    try {
-                        if (qual == 0) {
-                            escolherFotoParaModificar();
-                        } else if (qual == 1) {
-                            anexoCameraUri = criarMidiaPendente(false);
-                            Intent i = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                            if (anexoCameraUri != null) {
-                                i.putExtra(MediaStore.EXTRA_OUTPUT, anexoCameraUri);
-                                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                            }
-                            startActivityForResult(i, 53);
-                        } else if (qual == 2) {
-                            Intent i = new Intent(Intent.ACTION_PICK,
-                                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
-                            i.setType("image/*");
-                            startActivityForResult(i, 51);
-                        } else if (qual == 3) {
-                            anexoCameraUri = criarMidiaPendente(true);
-                            Intent i = new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
-                            if (anexoCameraUri != null) {
-                                i.putExtra(MediaStore.EXTRA_OUTPUT, anexoCameraUri);
-                                i.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                            }
-                            startActivityForResult(i, 54);
-                        } else {
-                            Intent i = new Intent(Intent.ACTION_PICK,
-                                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
-                            i.setType("video/*");
-                            startActivityForResult(i, 52);
-                        }
-                    } catch (Exception e) {
-                        Toast.makeText(this, "Não consegui abrir, senhor.",
-                                Toast.LENGTH_LONG).show();
-                    }
-                })
-                .show();
+        // 83.0: + abre direto o seletor de foto/video, sem menu dela.
+        try {
+            Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+            i.setType("*/*");
+            i.putExtra(Intent.EXTRA_MIME_TYPES,
+                    new String[]{"image/*", "video/*"});
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            startActivityForResult(i, 58);
+        } catch (Exception e) {
+            Toast.makeText(this, "Não consegui abrir, senhor.",
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     /** 64.0: opção do + que ele pediu — foto fica no chat para modificar. */
@@ -1640,6 +1697,17 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         if (ehComandoForaFoto(t) || t.equals("oi") || t.equals("ola")
                 || t.startsWith("bom dia") || t.startsWith("boa tarde")
                 || t.startsWith("boa noite")) return false;
+        if (t.equals("salva") || t.startsWith("salva ")
+                || t.contains("salvar copia") || t.contains("guarda na galeria")) {
+            adicionarMensagem(true, txt);
+            fotoEditando = fotoChatModificar;
+            salvarFotoEditada();
+            String msg = "Salvando cópia na galeria, senhor. A foto "
+                    + "continua ativa aqui para a próxima mudança.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
         boolean pergunta = txt.contains("?") || t.startsWith("o que")
                 || t.startsWith("quem") || t.startsWith("onde")
                 || t.startsWith("quando") || t.startsWith("como")
@@ -1671,16 +1739,127 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             return true;
         }
         if (!cerebroLigado() && !cerebroSemChaveLigado()) {
-            String msg = "Os cérebros estão desligados, senhor. "
-                    + "Abri o editor manual já nesta foto do chat.";
+            String msg = "Os cérebros estão desligados, senhor, mas "
+                    + "não vou abrir menu. Manda uma mudança daqui do "
+                    + "celular — mais clara, mais escura, contraste, "
+                    + "cor, nitidez, fundo preto, preto e branco, "
+                    + "girar, espelhar ou cortar — que eu faço na hora.";
             adicionarMensagem(false, msg);
             falarResposta(msg);
-            prepararEditorFoto(fotoChatModificar);
-            mostrarTela("editor_foto");
             return true;
         }
         editarFotoComIa(txt, fotoChatModificar);
         return true;
+    }
+
+    /** 83.0: ele so manda; ela modifica o video ativo do chat. */
+    private boolean responderVideoChat(String txt, boolean porVoz) {
+        if (!modoModificarVideoChat || videoChatModificar == null
+                || txt == null || txt.trim().isEmpty()) return false;
+        String t = normalizar(txt);
+        if (t.contains("para de modificar") || t.contains("sai do video")
+                || t.contains("termina o video")
+                || t.contains("acabou o video")
+                || t.contains("encerra o video")) {
+            modoModificarVideoChat = false;
+            adicionarMensagem(true, txt);
+            String msg = "Pronto, senhor, parei de modificar esse "
+                    + "vídeo. Ele continua aqui no chat.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
+        if (ehComandoForaFoto(t) || t.equals("oi") || t.equals("ola")
+                || t.startsWith("bom dia") || t.startsWith("boa tarde")
+                || t.startsWith("boa noite")) return false;
+        adicionarMensagem(true, txt);
+        registrarUsoTempo();
+        guardarNoHistorico(true, "[Mudança no vídeo do chat] " + txt);
+        Uri video = videoChatModificar;
+        java.util.List<Integer> nums = numerosDoTexto(t);
+        String msg;
+        if ((t.contains("corta") || t.contains("cortar")
+                || t.contains("recorta")) && nums.size() >= 2) {
+            cortarVideo(video, nums.get(0), nums.get(1));
+            msg = "Cortando aqui mesmo, senhor, dos " + nums.get(0)
+                    + " aos " + nums.get(1) + " segundos, sem abrir "
+                    + "menu. Já devolvo o vídeo editado aqui no chat.";
+        } else if (t.contains("tira o som") || t.contains("sem som")
+                || t.contains("mudo") || t.contains("remove o audio")
+                || t.contains("tira o audio")) {
+            tirarSomVideo(video);
+            msg = "Tirando o som aqui mesmo, senhor, sem abrir menu. "
+                    + "Já devolvo o vídeo editado aqui no chat.";
+        } else if (t.contains("foto do video") || t.contains("foto dele")
+                || t.contains("quadro") || t.contains("print do video")) {
+            int seg = nums.isEmpty() ? 0 : nums.get(0);
+            Bitmap quadro = quadroVideo(video, seg);
+            if (quadro == null) {
+                msg = "Não consegui tirar foto desse vídeo aqui, "
+                        + "senhor. Manda outro segundo que eu tento "
+                        + "neste mesmo vídeo.";
+            } else {
+                desenharBalaoFotoVivi(quadro);
+                fotoChatModificar = quadro;
+                ultimaFotoPedido = quadro;
+                modoModificarFotoChat = true;
+                modoModificarVideoChat = false;
+                msg = "Pronto, senhor, tirei a foto do segundo " + seg
+                        + " aqui no chat. Agora ela ficou ativa: é só "
+                        + "mandar a mudança nela.";
+            }
+        } else if (t.contains("junta") || t.contains("juntar")) {
+            videoParaJuntar = video;
+            try {
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.setType("video/*");
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(i, 55);
+                msg = "Escolhe o outro vídeo, senhor, que eu junto "
+                        + "aqui e devolvo no chat, sem abrir menu.";
+            } catch (Exception e) {
+                msg = "Não consegui abrir a escolha do outro vídeo, senhor.";
+            }
+        } else if (t.contains("legenda") || t.contains("escreve no video")
+                || t.contains("texto no video")) {
+            msg = "Legenda queimada no vídeo eu não faço aqui dentro, "
+                    + "senhor, e não vou abrir menu sem o senhor pedir. "
+                    + "O caminho mais perto: eu tiro uma foto do vídeo "
+                    + "e escrevo nela aqui no chat, ou o senhor diz "
+                    + "'abre o editor' que eu abro o do celular.";
+        } else if (t.contains("abre o editor")
+                || t.contains("editor do celular")) {
+            editarVideo(video);
+            msg = "Abri o editor do celular porque o senhor pediu, senhor.";
+        } else if (t.contains("assistir") || t.contains("abre o video")
+                || t.contains("toca o video")) {
+            assistirVideo(video);
+            msg = "Pronto, senhor, abri o vídeo para assistir.";
+        } else if (t.contains("salva") || t.contains("salvar")) {
+            msg = "Esse vídeo já está guardado, senhor, e continua "
+                    + "ativo aqui. É só mandar a próxima mudança.";
+        } else {
+            msg = "Me diz a mudança neste vídeo, senhor, que eu faço "
+                    + "aqui sem abrir menu: corta dos X aos Y segundos, "
+                    + "tira o som, tira foto no segundo X ou junta "
+                    + "outro vídeo.";
+        }
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        return true;
+    }
+
+    private Bitmap quadroVideo(Uri uri, int segundo) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(this, uri);
+            return r.getFrameAtTime(Math.max(0, segundo) * 1000000L,
+                    MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            try { r.release(); } catch (Exception ignored) {}
+        }
     }
 
     private Uri criarMidiaPendente(boolean video) {
@@ -1783,69 +1962,13 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 ? "✨  Foto pronta, senhor" : "🎞️  Vídeo pronto, senhor",
                 17, Color.WHITE, true));
         textos.addView(texto(anexoFoto != null
-                ? "Escreva ou fale o pedido e envie ➤  Eu edito e mostro aqui."
-                : "Escreva o que quer, ou toque numa ferramenta.",
+                ? "Escreva ou fale o pedido e envie ➤  Eu edito aqui, sem menu."
+                : "Escreva ou fale o pedido e envie ➤  Eu edito aqui, sem menu.",
                 14, Color.rgb(203, 196, 230), false));
         linha.addView(textos, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         faixa.addView(linha);
-        HorizontalScrollView rolagem = new HorizontalScrollView(this);
-        rolagem.setHorizontalScrollBarEnabled(false);
-        LinearLayout chips = new LinearLayout(this);
-        chips.setOrientation(LinearLayout.HORIZONTAL);
-        if (anexoFoto != null) {
-            Button prontos = chipAnexo("✨ Pedidos prontos", true);
-            prontos.setOnClickListener(v -> pedidosProntosFoto());
-            chips.addView(prontos);
-            Button ajuda = chipAnexo("🤖 Pedir ajuda", false);
-            ajuda.setOnClickListener(v -> escolherProgramaAjuda(anexoFoto,
-                    campoTexto == null ? ""
-                            : campoTexto.getText().toString().trim()));
-            chips.addView(ajuda);
-            Button ferramentas = chipAnexo("🎨 Ferramentas", false);
-            ferramentas.setOnClickListener(v -> {
-                prepararEditorFoto(anexoFoto);
-                mostrarTela("editor_foto");
-            });
-            chips.addView(ferramentas);
-            Button salvar = chipAnexo("💾 Salvar cópia", false);
-            salvar.setOnClickListener(v -> {
-                fotoEditando = anexoFoto;
-                salvarFotoEditada();
-            });
-            chips.addView(salvar);
-        } else {
-            Button editorVideo = chipAnexo("🎬 Editor de vídeo", true);
-            editorVideo.setOnClickListener(v -> {
-                videoEditandoUri = anexoVideoUri;
-                mostrarTela("editor_video");
-            });
-            chips.addView(editorVideo);
-            Button assistir = chipAnexo("▶️ Assistir", false);
-            assistir.setOnClickListener(v -> assistirVideo(anexoVideoUri));
-            chips.addView(assistir);
-            Button cortar = chipAnexo("✂️ Cortar", false);
-            cortar.setOnClickListener(v -> pedirCorteVideo(anexoVideoUri));
-            chips.addView(cortar);
-            Button juntar = chipAnexo("🎞️ Juntar outro", false);
-            juntar.setOnClickListener(v -> {
-                videoParaJuntar = anexoVideoUri;
-                Intent i = new Intent(Intent.ACTION_PICK,
-                        MediaStore.Video.Media.EXTERNAL_CONTENT_URI);
-                i.setType("video/*");
-                startActivityForResult(i, 55);
-            });
-            chips.addView(juntar);
-        }
-        Button tirar = chipAnexo("✖ Tirar", false);
-        tirar.setOnClickListener(v -> {
-            anexoFoto = null;
-            anexoVideoUri = null;
-            desenharAnexoPendente();
-        });
-        chips.addView(tirar);
-        rolagem.addView(chips);
-        faixa.addView(rolagem);
+        // 83.0: sem fileira de botoes/menu; ele so manda o pedido.
         aplicarVisualModerno(faixa);
         areaAnexo.addView(faixa);
     }
@@ -1976,6 +2099,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
     }
 
     private void salvarVideoTemp(File temp, String aviso) {
+        Uri destinoSalvo = null;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues valores = new ContentValues();
@@ -1987,6 +2111,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 valores.put(MediaStore.Video.Media.IS_PENDING, 1);
                 Uri destino = getContentResolver().insert(
                         MediaStore.Video.Media.EXTERNAL_CONTENT_URI, valores);
+                destinoSalvo = destino;
                 if (destino == null) throw new Exception("sem destino");
                 OutputStream saida = getContentResolver().openOutputStream(destino);
                 FileInputStream entrada = new FileInputStream(temp);
@@ -1999,9 +2124,24 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 valores.put(MediaStore.Video.Media.IS_PENDING, 0);
                 getContentResolver().update(destino, valores, null, null);
             }
+            final Uri prontoUri = destinoSalvo;
             runOnUiThread(() -> {
                 Toast.makeText(this, aviso, Toast.LENGTH_LONG).show();
-                adicionarMensagem(false, aviso);
+                if (prontoUri != null) {
+                    // 83.0: resultado volta ao chat e vira o ativo.
+                    videoChatModificar = prontoUri;
+                    modoModificarVideoChat = true;
+                    modoModificarFotoChat = false;
+                    if (!"chat".equals(telaAtual)) mostrarTela("chat");
+                    desenharBalaoVideo(prontoUri, "Vídeo editado");
+                    String msg = aviso + " Ele ficou ativo aqui: é só "
+                            + "mandar a próxima mudança, ou dizer "
+                            + "'para de modificar'.";
+                    adicionarMensagem(false, msg);
+                    falarResposta("Pronto, senhor, editei o vídeo aqui no chat.");
+                } else {
+                    adicionarMensagem(false, aviso);
+                }
             });
         } catch (Exception e) {
             runOnUiThread(() -> Toast.makeText(this,
@@ -2073,8 +2213,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Não consegui cortar esse vídeo aqui, senhor. "
-                        + "O formato dele pode não permitir. Use Editar "
-                        + "com editor do celular.", Toast.LENGTH_LONG).show());
+                        + "O formato dele pode não permitir. Manda "
+                        + "outro pedido que eu tento neste mesmo vídeo.", Toast.LENGTH_LONG).show());
                 try { temp.delete(); } catch (Exception ignored) {}
             } finally {
                 try { ext.release(); } catch (Exception ignored) {}
@@ -2147,8 +2287,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Não consegui juntar esses vídeos aqui, senhor. "
-                        + "Eles precisam ter o mesmo formato. Use Editar "
-                        + "com editor do celular.", Toast.LENGTH_LONG).show());
+                        + "Eles precisam ter o mesmo formato.", Toast.LENGTH_LONG).show());
                 try { temp.delete(); } catch (Exception ignored) {}
             } finally {
                 if (mux != null) try { mux.release(); } catch (Exception ignored) {}
@@ -2169,12 +2308,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         imagem.setImageBitmap(foto);
         imagem.setScaleType(ImageView.ScaleType.FIT_CENTER);
         imagem.setAdjustViewBounds(true);
-        imagem.setContentDescription("Foto enviada. Toque para editar.");
-        final Bitmap fotoFinal = foto;
-        imagem.setOnClickListener(v -> {
-            prepararEditorFoto(fotoFinal);
-            mostrarTela("editor_foto");
-        });
+        imagem.setContentDescription("Foto enviada para modificar no chat.");
         GradientDrawable molduraFoto = new GradientDrawable();
         molduraFoto.setColor(Color.rgb(26, 22, 40));
         molduraFoto.setCornerRadius(dp(18));
@@ -2272,50 +2406,12 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         balao.addView(texto("✨  Pronto, senhor. Ficou do jeito que "
                 + "o senhor queria?", 15,
                 Color.WHITE, true));
-        HorizontalScrollView rolagemAcoes = new HorizontalScrollView(this);
-        rolagemAcoes.setHorizontalScrollBarEnabled(false);
-        LinearLayout acoes = new LinearLayout(this);
-        acoes.setOrientation(LinearLayout.HORIZONTAL);
         if (propriaFoto) {
             Button usar = chipAnexo("✅ Usar como minha foto", true);
             usar.setOnClickListener(v -> confirmarUsarComoFotoDela(foto));
-            acoes.addView(usar);
+            balao.addView(usar);
         }
-        Button salvar = chipAnexo("💾 Salvar cópia", !propriaFoto);
-        salvar.setOnClickListener(v -> {
-            fotoEditando = foto;
-            salvarFotoEditada();
-        });
-        acoes.addView(salvar);
-        Button mais = chipAnexo("✨ Editar mais", false);
-        mais.setOnClickListener(v -> {
-            // 64.0: vira a foto ativa do chat; ele só manda a mudança.
-            fotoChatModificar = foto;
-            ultimaFotoPedido = foto;
-            modoModificarFotoChat = true;
-            anexoFoto = null;
-            anexoVideoUri = null;
-            desenharAnexoPendente();
-            String msg = "Pronto, senhor. Agora é só mandar a mudança "
-                    + "por texto ou voz que eu modifico esta foto aqui "
-                    + "do chat.";
-            adicionarMensagem(false, msg);
-            falarResposta(msg);
-            rolarConversa();
-        });
-        acoes.addView(mais);
-        Button ajuda = chipAnexo("🤖 Programas", false);
-        ajuda.setOnClickListener(v -> escolherProgramaAjuda(foto,
-                ultimoPedidoFoto));
-        acoes.addView(ajuda);
-        Button manual = chipAnexo("🎨 Ferramentas", false);
-        manual.setOnClickListener(v -> {
-            prepararEditorFoto(foto);
-            mostrarTela("editor_foto");
-        });
-        acoes.addView(manual);
-        rolagemAcoes.addView(acoes);
-        balao.addView(rolagemAcoes);
+        // 83.0: sem botoes/menu; ele so manda a proxima mudanca.
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2351,12 +2447,6 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         Button assistir = botao("▶️  Assistir vídeo", false);
         assistir.setOnClickListener(v -> assistirVideo(uri));
         balao.addView(assistir);
-        Button editar = botao("🎬  Editor de vídeo", false);
-        editar.setOnClickListener(v -> {
-            videoEditandoUri = uri;
-            mostrarTela("editor_video");
-        });
-        balao.addView(editar);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2426,6 +2516,19 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
 
     private void responderComAnexo(String txt, boolean porVoz) {
         String t = normalizar(txt);
+        if (t.contains("para de modificar") || t.contains("tira o anexo")
+                || t.contains("cancela a foto") || t.contains("cancela o video")) {
+            anexoFoto = null;
+            anexoVideoUri = null;
+            modoModificarFotoChat = false;
+            modoModificarVideoChat = false;
+            desenharAnexoPendente();
+            adicionarMensagem(true, txt);
+            String msg = "Pronto, senhor, parei de modificar.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return;
+        }
         if (anexoFoto != null) {
             ultimaFotoPedido = anexoFoto;
             if (!txt.trim().isEmpty()) ultimoPedidoFoto = txt.trim();
@@ -2448,10 +2551,17 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 desenharAnexoPendente();
                 desenharBalaoFoto(original, txt);
                 guardarNoHistorico(true, "[Foto enviada] " + txt);
-                if (nova != null) desenharBalaoFotoVivi(nova);
+                if (nova != null) {
+                    desenharBalaoFotoVivi(nova);
+                    fotoChatModificar = nova;
+                    ultimaFotoPedido = nova;
+                    modoModificarFotoChat = true;
+                }
                 String msg = nova == null
                         ? "Não consegui fazer essa edição, senhor."
-                        : "Pronto, senhor, editei do jeito pedido.";
+                        : "Pronto, senhor, editei do jeito pedido. Ela "
+                                + "ficou ativa: é só mandar a próxima "
+                                + "mudança.";
                 adicionarMensagem(false, msg);
                 falarResposta(msg);
                 return;
@@ -2488,13 +2598,19 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                     || t.contains("o que tem nessa foto")
                     || t.contains("o que tem nesta foto");
             if (!pergunta && !cerebroLigado() && !cerebroSemChaveLigado()) {
-                String msg = "Os cérebros estão desligados, senhor. "
-                        + "Abri o editor manual já nesta foto, sem limite.";
+                fotoChatModificar = anexoFoto;
+                ultimaFotoPedido = anexoFoto;
+                modoModificarFotoChat = true;
+                anexoFoto = null;
+                desenharAnexoPendente();
+                String msg = "Os cérebros estão desligados, senhor, "
+                        + "mas não vou abrir menu. A foto ficou ativa "
+                        + "aqui: manda mais clara, contraste, cor, "
+                        + "nitidez, fundo preto, preto e branco, girar, "
+                        + "espelhar ou cortar que eu faço na hora.";
                 adicionarMensagem(true, txt);
                 adicionarMensagem(false, msg);
                 falarResposta(msg);
-                prepararEditorFoto(anexoFoto);
-                mostrarTela("editor_foto");
                 return;
             }
             anexoFoto = null;
@@ -2505,6 +2621,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             guardarNoHistorico(true, "[Foto enviada] " + pedido);
             reagirExpressaoAoTexto(pedido);
             if (!pergunta) {
+                fotoChatModificar = foto;
+                modoModificarFotoChat = true;
                 editarFotoComIa(pedido, foto);
             } else if (cerebroLigado() || cerebroSemChaveLigado()) {
                 perguntarGeminiFoto(pedido, foto, porVoz);
@@ -2518,35 +2636,24 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             }
             return;
         }
-        // Vídeo anexado
+        // Vídeo anexado: 83.0 vira o ativo e ela faz direto no chat.
         Uri video = anexoVideoUri;
         anexoVideoUri = null;
         desenharAnexoPendente();
+        videoChatModificar = video;
+        modoModificarVideoChat = true;
+        modoModificarFotoChat = false;
         desenharBalaoVideo(video, txt);
-        guardarNoHistorico(true, "[Vídeo enviado] " + txt);
-        String msg;
-        java.util.List<Integer> nums = numerosDoTexto(t);
-        if ((t.contains("corta") || t.contains("cortar"))
-                && nums.size() >= 2) {
-            cortarVideo(video, nums.get(0), nums.get(1));
-            msg = "Cortando o vídeo dos " + nums.get(0) + " aos "
-                    + nums.get(1) + " segundos, senhor. A cópia cortada "
-                    + "vai para a galeria; o original fica intacto.";
-        } else if (t.contains("assistir") || t.contains("abre") || t.contains("toca")) {
-            assistirVideo(video);
-            msg = "Pronto, senhor, abri o vídeo para assistir.";
-        } else if (t.contains("edita") || t.contains("editar")
-                || t.contains("corta") || t.contains("cortar")) {
-            editarVideo(video);
-            msg = "Abri o editor de vídeo do celular, senhor. Edição livre "
-                    + "completa aqui dentro eu não faço.";
-        } else {
-            msg = "Recebi o vídeo, senhor. Toque em Assistir para ver, ou em "
-                    + "Editar vídeo para abrir o editor do celular. "
-                    + "Eu não consigo assistir nem editar livre aqui dentro.";
+        if (txt.trim().isEmpty()) {
+            String msg = "Recebi o vídeo, senhor. É só mandar o que "
+                    + "quer — corta dos X aos Y segundos, tira o som "
+                    + "ou tira foto no segundo X — que eu faço aqui, "
+                    + "sem abrir menu.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return;
         }
-        adicionarMensagem(false, msg);
-        falarResposta(msg);
+        responderVideoChat(txt, porVoz);
     }
 
     private void guardarNoHistorico(boolean meu, String txt) {
@@ -4505,6 +4612,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             responderComAnexo(txt, porVoz);
             return;
         }
+        // 83.0: video ativo no chat — ele só manda a mudança.
+        if (responderVideoChat(txt, porVoz)) return;
         // 64.0: foto ativa no chat — ele só manda a mudança.
         if (responderFotoChat(txt, porVoz)) return;
         adicionarMensagem(true, txt);
@@ -5570,7 +5679,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Também minha renovação agora é geral, para tudo junto — chat, cérebro, editor de foto/vídeo, ligação, ajudante, programas e ferramentas — só da meia-noite à 1h da manhã, quando eu reinicio renovada com os contadores do dia zerados; fora dessa uma hora eu não digo 'não pode usar' pelo meu tempo, e se um servidor grátis limitar eu tento a reserva. Todo dia à meia-noite eu reinicio e confiro tudo sozinha, e à 1h confirmo renovada. Continuo avisando no chat quanto tempo falta; é só perguntar 'quanto tempo falta'. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -5909,23 +6018,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                         Toast.LENGTH_LONG).show();
                 return;
             }
-            // 64.0: a foto fica no chat e vira a foto ativa para
-            // modificar; ele só vai mandando as mudanças.
-            fotoChatModificar = foto;
-            ultimaFotoPedido = foto;
-            modoModificarFotoChat = true;
-            anexoFoto = null;
-            anexoVideoUri = null;
-            mostrarTela("chat");
-            desenharAnexoPendente();
-            desenharBalaoFoto(foto, "Foto para modificar");
-            guardarNoHistorico(true, "[Foto para modificar no chat]");
-            String msg = "Recebi, senhor. A foto ficou aqui no chat. "
-                    + "Agora é só o senhor ir mandando as mudanças, por "
-                    + "texto ou voz, que eu modifico esta mesma foto. "
-                    + "Quando terminar, diga 'para de modificar'.";
-            adicionarMensagem(false, msg);
-            falarResposta(msg);
+            ativarFotoChat(foto, "Foto para modificar");
             return;
         }
         if (requestCode == 51 || requestCode == 53) {
@@ -5942,12 +6035,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                         Toast.LENGTH_LONG).show();
                 return;
             }
-            anexoFoto = foto;
-            anexoVideoUri = null;
-            mostrarTela("chat");
-            desenharAnexoPendente();
-            Toast.makeText(this, "Foto pronta, senhor. Escreva ou fale o que "
-                    + "quer e toque em enviar.", Toast.LENGTH_LONG).show();
+            ativarFotoChat(foto, "Foto para modificar");
             return;
         }
         if (requestCode == 52 || requestCode == 54) {
@@ -5959,12 +6047,24 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                         Toast.LENGTH_LONG).show();
                 return;
             }
-            anexoVideoUri = uriVideo;
-            anexoFoto = null;
-            mostrarTela("chat");
-            desenharAnexoPendente();
-            Toast.makeText(this, "Vídeo pronto, senhor. Escreva ou fale o que "
-                    + "quer e toque em enviar.", Toast.LENGTH_LONG).show();
+            ativarVideoChat(uriVideo, "Vídeo para modificar");
+            return;
+        }
+        if (requestCode == 58) {
+            Uri uri = data == null ? null : data.getData();
+            if (uri == null) return;
+            String tipo = getContentResolver().getType(uri);
+            if (tipo != null && tipo.startsWith("video/")) {
+                ativarVideoChat(uri, "Vídeo para modificar");
+            } else {
+                Bitmap foto = lerFotoReduzida(uri);
+                if (foto == null) {
+                    Toast.makeText(this, "Não consegui abrir isso, senhor.",
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                ativarFotoChat(foto, "Foto para modificar");
+            }
             return;
         }
         if (requestCode == 55) {
@@ -6803,7 +6903,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(this,
                         "Não consegui tirar o som desse vídeo aqui, senhor. "
-                        + "Tente o editor do celular.",
+                        + "Manda outro pedido que eu tento neste mesmo vídeo.",
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -10479,6 +10579,30 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         prefs().edit().putBoolean(KEY_MONTADOR82, true).apply();
     }
 
+    private void semearEditarChat83() {
+        if (prefs().getBoolean(KEY_EDITAR_CHAT83, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_EDITAR_CHAT83) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        if (inst == null || inst.trim().isEmpty()) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    INSTRUCOES_EDITAR_CHAT83).apply();
+        } else if (!inst.contains("Editar foto/vídeo sem menu")) {
+            prefs().edit().putString(KEY_INSTRUCOES,
+                    inst.trim() + "\n" + INSTRUCOES_EDITAR_CHAT83).apply();
+        }
+        prefs().edit().putBoolean(KEY_EDITAR_CHAT83, true).apply();
+    }
+
     private String servidorDelaUrl() {
         String u = prefs().getString(KEY_SERVIDOR_URL, "");
         if (u != null) {
@@ -12563,28 +12687,30 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                         ultimaFotoPedido = fEditada;
                     }
                     desenharBalaoFotoVivi(fEditada, propriaFoto);
-                    String msg = "Pronto, senhor, editei a foto. "
-                            + "Toque em Salvar cópia para guardar na galeria, "
-                            + "ou peça outra mudança."
+                    String msg = "Pronto, senhor, editei a foto aqui "
+                            + "no chat. Ela ficou ativa: é só mandar a "
+                            + "próxima mudança, ou dizer salva para "
+                            + "guardar cópia."
                             + (fTexto.isEmpty() ? "" : " " + fTexto);
                     adicionarMensagem(false, msg);
                     falarResposta("Pronto, senhor, editei a foto.");
                     // Confirma antes de aplicar como foto nova dela.
                     if (propriaFoto) confirmarUsarComoFotoDela(fEditada);
                 } else {
-                    // 40.0: não deu em nenhum servidor -> cai no editor
-                    // manual já aberto nesta foto, sem ele procurar botão.
-                    anexoFoto = foto;
-                    desenharAnexoPendente();
+                    // 83.0: nao deu no servidor -> foto continua ativa
+                    // no chat, sem abrir menu/editor.
+                    fotoChatModificar = foto;
+                    ultimaFotoPedido = foto;
+                    modoModificarFotoChat = true;
                     String msg = (fErro == null || fErro.isEmpty()
                             ? "A IA não devolveu a foto editada, senhor."
                             : fErro)
-                            + " Abri o editor manual já nesta foto, "
-                            + "sem limite.";
+                            + " Não vou abrir menu: a foto continua "
+                            + "ativa aqui. Manda de novo ou uma mudança "
+                            + "daqui do celular — mais clara, contraste, "
+                            + "cor, nitidez, fundo preto, girar ou cortar.";
                     adicionarMensagem(false, msg);
                     falarResposta(msg);
-                    prepararEditorFoto(foto);
-                    mostrarTela("editor_foto");
                 }
             });
         }).start();
