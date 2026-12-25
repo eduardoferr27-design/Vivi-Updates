@@ -30,9 +30,9 @@ prompt = (
     "começando com a/ e b/, sem explicação e sem cercas de código."
 )
 corpo = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.2}}).encode()
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 65536}}).encode()
 ultimo = None
-for modelo in ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest"):
+for modelo in ("gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"):
     req = urllib.request.Request(
         f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent",
         data=corpo, headers={"Content-Type": "application/json", "x-goog-api-key": chave})
@@ -42,14 +42,20 @@ for modelo in ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-flash-latest
         texto = dados["candidates"][0]["content"]["parts"][0]["text"]
         break
     except Exception as e:
-        ultimo = e
+        detalhe = ""
+        try:
+            detalhe = e.read().decode()[:500]
+        except Exception:
+            pass
+        ultimo = f"{modelo}: {e} {detalhe}"
+        print(ultimo)
 else:
     print(f"Gemini não respondeu: {ultimo}"); sys.exit(3)
 
 texto = texto.strip()
 texto = re.sub(r"^```(?:diff)?\s*|\s*```$", "", texto)
 open("/tmp/mudanca.diff", "w", encoding="utf-8").write(texto + "\n")
-r = subprocess.run(["git", "apply", "--whitespace=nowarn", "/tmp/mudanca.diff"])
+r = subprocess.run(["git", "apply", "--3way", "--whitespace=nowarn", "/tmp/mudanca.diff"])
 if r.returncode != 0:
     r = subprocess.run(["patch", "-p1", "--forward", "-i", "/tmp/mudanca.diff"])
 if r.returncode != 0:
