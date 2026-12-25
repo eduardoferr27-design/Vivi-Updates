@@ -1,3 +1,38 @@
+# Vivi — versão 95.0
+
+**Novidade da 95.0 — conectada no aplicativo Anime nosso:**
+pedido dele de 2026-12-25 às 14:38: "A Vivi pode ficar
+conectada nesse aplicativo também?" e "quando eu pedir para
+ela atualizar o aplicativo anime, eu quero que ela atualize
+o aplicativo anime." Feito direto, comando local no celular,
+sem servidor e antes de foto ativa, cérebro e pedido de
+código: "abre o Anime" abre o aplicativo Anime nosso
+(`com.eduardo.anime`) na hora; "procura/busca/abre [nome] no
+Anime" abre `eduardoanime://buscar?q=NOME` já buscando esse
+nome (se o link não abrir, abre o Anime direto e diz para
+procurar na busca dele); "atualiza o Anime / atualiza o
+aplicativo Anime" abre `eduardoanime://atualizar` na hora —
+atualiza o Anime, nunca ela mesma, só confirmar instalar se
+aparecer; "o que saiu de anime / anime novo dublado" ela
+responde curto e oferece abrir o Anime; mudança no Anime
+(muda/melhora/coloca/tira/arruma... no Anime) ela registra e
+passa para a Android pelo alerta existente
+(`[Vivi bug para Android]` no Vivi-Updates), dizendo curto
+que passou, sem virar atualização dela. "Você está conectada
+no Anime" ela confirma curto. Anime também entrou em Meus
+aplicativos e na lista de abrir aplicativo pelo nome.
+Memória/instruções semeadas uma vez (`conectada_anime_v95`),
+sem apagar o dele: Anime é nosso, grátis, sem anúncio e sem
+taxa, sem prometer episódio pirata nem que tudo está
+dublado. Preservado: 94 divisão celular/servidor, 93 só
+áudio, 92 sem resumo, 91 modificador, 90 carta, 89 memória,
+88 apagar conversa, 87 entender rápido, 86 correção, 85
+perfil/editor, 84 só quando mandar/sem tempo, 83 editar sem
+menu, 82 montador, 81 sem Conectada, 80 sem botões, 79
+permissões, 78 alerta em segundo plano. Não testado no
+celular dele; instalar continua pedindo a confirmação final
+do Android.
+
 # Vivi — versão 94.0
 
 **Novidade da 94.0 — divisão celular x servidor na cabeça

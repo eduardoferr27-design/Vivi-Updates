@@ -821,6 +821,21 @@ public class MainActivity extends Activity {
         + "combine o tamanho no seu perfil e colocar a foto "
         + "ativa no perfil enquadrada na bolinha, local, sem "
         + "menu e sem virar edicao nem codigo.";
+    // 95.0: Vivi conectada no aplicativo Anime nosso
+    // (com.eduardo.anime), comando local sem servidor.
+    private static final String KEY_ANIME95 = "conectada_anime_v95";
+    private static final String[] MEMORIA_ANIME95 = {
+        "Conectada no aplicativo Anime nosso (pedido dele em 2026-12-25): abre o Anime ela abre o aplicativo Anime na hora, no celular e sem servidor. Procura, busca ou abre um nome no Anime ela abre o Anime já buscando esse nome. O que saiu de anime ou anime novo dublado ela responde curto e oferece abrir o Anime. Atualiza o Anime ela atualiza o aplicativo Anime, nunca ela mesma. Mudanca no Anime ela registra e passa para a Android pelo alerta, dizendo curto que passou. Anime e o aplicativo dele, gratis, sem anuncio e sem taxa, com dublado e lancamentos; ela nao promete episodio pirata nem que tudo esta dublado."
+    };
+    private static final String INSTRUCOES_ANIME95 =
+        "Conectada no Anime: o aplicativo Anime e nosso, "
+        + "gratis, sem anuncio e sem taxa. Abre o Anime "
+        + "voce abre na hora no celular, sem servidor. "
+        + "Procura ou abre um nome no Anime voce abre o "
+        + "Anime já buscando esse nome. O que saiu de "
+        + "anime ou anime novo dublado responda curto e "
+        + "ofereca abrir o Anime. Nao prometa episodio "
+        + "pirata nem que tudo esta dublado.";
     private static final String INSTRUCOES_EDITAR_CHAT83 =
         "Editar foto/vídeo sem menu: quando ele mandar foto ou "
         + "vídeo e pedir uma mudança, faça direto e devolva no "
@@ -1150,6 +1165,7 @@ public class MainActivity extends Activity {
         semearSemResumo92();
         semearSoAudio93();
         semearDivisao94();
+        semearAnime95();
         sincronizarCodigoEmSegundoPlano();
         enviarAlertasAndroidGuardados(false);
         tratarCrashGuardado();
@@ -4684,6 +4700,9 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         raiz.addView(itemMenu("📶  Wi-Fi", v -> abrirMeuAplicativo(
                 "Wi-Fi", "com.eduardo.androidapp",
                 "https://drive.google.com/file/d/1pZG9YdKmp4MwNMEHOhG05UFXf9jSMDm_/view?usp=drivesdk")));
+        raiz.addView(itemMenu("🎌  Anime", v -> abrirMeuAplicativo(
+                "Anime", "com.eduardo.anime",
+                "https://drive.google.com/file/d/1X9MVIhyUeN-kTEsEcxnASn3L8LhWBmuc/view?usp=drivesdk")));
         raiz.addView(itemMenu("🌐  IP", v -> abrirMeuAplicativo(
                 "IP", "com.eduardo.trocarip",
                 "https://drive.google.com/file/d/1Jv4mkw8QZ-AJyiC28Gf83-seZxkHBmq1/view")));
@@ -5268,6 +5287,15 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
             adicionarMensagem(true, txt);
             adicionarMensagem(false, divisao94);
             falarResposta(divisao94);
+            return;
+        }
+        // 95.0: conectada no Anime, local e sem servidor,
+        // antes de foto ativa, cerebro e pedido de codigo.
+        String anime95 = executarAnime95(txt);
+        if (anime95 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, anime95);
+            falarResposta(anime95);
             return;
         }
         // 86.0: correcao/reclamacao nunca vira edicao da foto ativa.
@@ -6465,7 +6493,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         // 39.0: novidades, timer, volume e mapa (tudo local e grátis).
         if (t.contains("o que tem de novo") || t.contains("novidades da vivi")
                 || t.contains("atualizacao geral")) {
-            return "Novidades, senhor: agora eu divido celular e servidor — perfil combinando o tamanho, apagar conversa, brilho, abrir aplicativo, aparência, foto comum, vídeo e voz eu faço aqui no celular, na hora e sem servidor; no servidor só conversa difícil, edição de foto com IA que o celular não faz e mudança de código. Se o senhor disser sem servidor, eu faço local pelo contexto. Também respondo mais rápido, só no áudio, sem resposta escrita no chat — nem balão Pensando, e a transcrição do que o senhor falar também não aparece. Só link, texto para copiar e colar, código e foto, vídeo ou áudio modificados continuam no chat. Diga volta resposta no chat se quiser o texto de volta. Também apaguei o resumo do dia da minha cabeça — nunca mando resumo, bateria, calendário ou notificações sem o senhor pedir explicitamente, e nunca grudo Aprovado, senhor. Já pedi. em conversa ou pergunta; pergunta direta eu respondo direto e só isso. Também agora tenho modificador de voz, foto e vídeo direto aqui no chat, sem menu e sem pedir atualização — foto e vídeo ativos eu modifico e devolvo aqui; áudio que o senhor mandar pelo + ou gravar eu deixo mais grave, mais agudo, mais rápido, mais devagar ou robô aqui no celular e devolvo o áudio aqui. Diga cria um modificador de voz, de foto ou de vídeo que eu já uso. Também guardei o entendimento da carta de fim de ano que o senhor compartilhou — ver funcionando de verdade no celular, palavra com consequência sem fingir progresso, entender rápido e responder curto, autonomia com o senhor no controle e velocidade não é progresso. Pergunte o que você entendeu da carta. Também a Android jogou a memória dela na minha cabeça — agora eu sei do jeito que o senhor quer as coisas: chamar de senhor, direta e breve, entender frase curta ou cortada, só fazer quando o senhor mandar, sem tempo nem renovação, tudo de graça e rápido, tema escuro, foto e vídeo direto no chat sem menu. Pergunte o que você sabe de mim. Também agora eu entendo rápido do jeito que o senhor fala — frase curta, cortada, repetida ou transcrita errado (estragão é Instagram, bruxa é blusa, Storic é Play Store) eu traduzo na hora aqui no celular pelo contexto e já faço, sem esperar cérebro; só frase confusa usa a ajudante por trás. Também entendo correção com foto ativa — só edito se o senhor pedir mudança na foto; reclamação é conversa, respondo curto e não repito a mesma falha. Nunca digo sem internet sem conferir a conexão: se o servidor de foto falhar com o senhor online, digo isso e tento as outras rotas; se o senhor disser que está com internet, confiro e tento o último pedido de novo uma vez. Também corrigi o roteamento — comando de perfil, brilho, abrir aplicativo e aparência, e pedido de mudança no aplicativo ou no editor, vêm antes da foto ativa; última foto do seu celular eu coloco no meu perfil na hora, sem internet nem servidor, e criar editor melhor vira pedido de mudança, nunca edição da foto ativa. Falha de servidor de foto agora é curta, sem repetir textão. Também agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
+            return "Novidades, senhor: agora estou conectada no aplicativo Anime nosso — diga abre o Anime que eu abro na hora aqui no celular, sem servidor; diga procura o nome no Anime que eu abro o Anime já buscando esse nome; e se perguntar o que saiu de anime ou anime novo dublado, eu respondo curto e ofereco abrir o Anime. Tambem agora eu divido celular e servidor — perfil combinando o tamanho, apagar conversa, brilho, abrir aplicativo, aparência, foto comum, vídeo e voz eu faço aqui no celular, na hora e sem servidor; no servidor só conversa difícil, edição de foto com IA que o celular não faz e mudança de código. Se o senhor disser sem servidor, eu faço local pelo contexto. Também respondo mais rápido, só no áudio, sem resposta escrita no chat — nem balão Pensando, e a transcrição do que o senhor falar também não aparece. Só link, texto para copiar e colar, código e foto, vídeo ou áudio modificados continuam no chat. Diga volta resposta no chat se quiser o texto de volta. Também apaguei o resumo do dia da minha cabeça — nunca mando resumo, bateria, calendário ou notificações sem o senhor pedir explicitamente, e nunca grudo Aprovado, senhor. Já pedi. em conversa ou pergunta; pergunta direta eu respondo direto e só isso. Também agora tenho modificador de voz, foto e vídeo direto aqui no chat, sem menu e sem pedir atualização — foto e vídeo ativos eu modifico e devolvo aqui; áudio que o senhor mandar pelo + ou gravar eu deixo mais grave, mais agudo, mais rápido, mais devagar ou robô aqui no celular e devolvo o áudio aqui. Diga cria um modificador de voz, de foto ou de vídeo que eu já uso. Também guardei o entendimento da carta de fim de ano que o senhor compartilhou — ver funcionando de verdade no celular, palavra com consequência sem fingir progresso, entender rápido e responder curto, autonomia com o senhor no controle e velocidade não é progresso. Pergunte o que você entendeu da carta. Também a Android jogou a memória dela na minha cabeça — agora eu sei do jeito que o senhor quer as coisas: chamar de senhor, direta e breve, entender frase curta ou cortada, só fazer quando o senhor mandar, sem tempo nem renovação, tudo de graça e rápido, tema escuro, foto e vídeo direto no chat sem menu. Pergunte o que você sabe de mim. Também agora eu entendo rápido do jeito que o senhor fala — frase curta, cortada, repetida ou transcrita errado (estragão é Instagram, bruxa é blusa, Storic é Play Store) eu traduzo na hora aqui no celular pelo contexto e já faço, sem esperar cérebro; só frase confusa usa a ajudante por trás. Também entendo correção com foto ativa — só edito se o senhor pedir mudança na foto; reclamação é conversa, respondo curto e não repito a mesma falha. Nunca digo sem internet sem conferir a conexão: se o servidor de foto falhar com o senhor online, digo isso e tento as outras rotas; se o senhor disser que está com internet, confiro e tento o último pedido de novo uma vez. Também corrigi o roteamento — comando de perfil, brilho, abrir aplicativo e aparência, e pedido de mudança no aplicativo ou no editor, vêm antes da foto ativa; última foto do seu celular eu coloco no meu perfil na hora, sem internet nem servidor, e criar editor melhor vira pedido de mudança, nunca edição da foto ativa. Falha de servidor de foto agora é curta, sem repetir textão. Também agora eu só faço e só mando mensagem quando o senhor mandar — ao abrir ou voltar fico quieta esperando comando, sem abrir menu/tela nem explicar estado sem o senhor pedir; alerta de bug para a Android vai só em segundo plano, sem despejar mensagem aqui. Também desativei de verdade o aviso de tempo restante, os usos de hoje, a renovação da meia-noite à 1h e o reinício automático — fico usando para sempre, sem reiniciar nada, e só reinicio se o senhor mandar. Nada de mensagem repetida no chat nem descrição da tela sem o senhor pedir; se o senhor disser desativa isso tudo, eu desativo na hora e confirmo curto. Também agora editar foto e vídeo é direto aqui no chat, sem abrir menu nem editor — o senhor manda pelo + ou compartilhando para mim, escreve ou fala o pedido e eu devolvo editado aqui; a foto ou o vídeo editado fica ativo para a próxima mudança até mandar outro ou dizer para de modificar. No vídeo eu corto pelos segundos, tiro o som, tiro foto do vídeo e junto outro aqui mesmo. Também agora mudança simples de aparência acontece na hora aqui no celular, sem montar atualização — tirar ou voltar com o status embaixo do nome, tirar ou voltar com a fileira de botões, cor do meu nome, texto do status, letra e tema, tudo salvo aqui. Só vira pedido de código o que não der para fazer local. Também coloquei um montador melhor e de graça para eu resolver esse tipo de mudança simples sozinha — tirar status embaixo do nome, tirar fileira de botões, trocar texto e letra eu resolvo direto, e o resto vai primeiro para as rotas grátis mais fortes de código, com trecho numerado e correção focada. Não é o cérebro da Android e servidor grátis ainda pode limitar; se não montar, tento me corrigir e passo para ela. Também tirei o texto Conectada de embaixo do meu nome no perfil — ficou só a foto, meu nome e os três pontinhos; status de conexão continua na tela Conectar e quando o senhor perguntar em quê estou conectada. Também tirei a fileira de botões do chat — ficou só a conversa, a barra de escrever com +, microfone e enviar, e os três pontinhos no canto; atualizar continua automático e pelo ⋮, ligação pelo ⋮ e por voz. Também corrigi o montador da minha atualização: a falha de tirar os botões não era segredo, era a edição do servidor grátis não casando o trecho exato; agora ele tenta as rotas grátis até uma aplicar, casa trecho com folga de espaços e não manda conferir segredo sem motivo. Também minhas permissões agora são iguais às da Android — na primeira abertura eu confiro sozinha e peço em sequência as que faltam (SMS ler/receber/enviar, telefone, contatos criar/editar e o resto), sem o senhor caçar menu; brilho, acessibilidade, ler notificações, instalar, bateria e alarme exato ficam juntos na tela Permissões, cada um um toque seu na tela oficial. Diga todas as permissões ou libera suas permissões. Também agora, se der erro em mim, primeiro eu tento me corrigir e me autoatualizar sozinha uma vez, avisando aqui no chat; se montar versão nova, baixo sozinha e o senhor só confirma instalar; se eu não conseguir, passo para a Android com o erro e o que já tentei, e aviso aqui também. Diga avisa a Android para eu mandar o último erro na hora. Também corrigi o bloqueio da sincronização — o Android tirava a pasta oculta do workflow de dentro de mim e eu morria no primeiro arquivo; agora sincronizo código e montador sem tocar no workflow, com a chave que o senhor já tem, e o sistema que já está lá chama o montador novo. Também corrigi de verdade minha autoatualização — antes o sistema montava código antigo e eu repetia o pedido; agora sincronizo meu código atual em um commit só, só peço a mudança se sincronizar, sem duplicar pedido, e o montador usa servidores grátis com contexto enxuto. Também agora eu reconheço que foi a Android que me criou, a seu pedido, para trabalhar para o senhor — é só perguntar quem te criou. Também a permissão do brilho agora fica logo embaixo, no topo da minha tela Permissões, com botão Permitir brilho que abre a tela oficial direto em mim — o Android não mostra ela na lista Permissões do app porque é acesso especial separado. Diga permissão do brilho que eu abro, ou todas as permissões para ver tudo de mexer no celular junto, acessibilidade e ler notificações também. Também agora eu mesma abaixo e aumento o brilho do celular quando o senhor mandar (abaixa o brilho, brilho 30%, brilho automático) e abro os aplicativos pelo nome, tudo na hora aqui no celular, sem virar atualização; o brilho pede uma vez a permissão Alterar configurações do sistema na tela oficial. Também letras menores em todo o aplicativo, do jeito do seu print, e a confirmação da atualização agora chega — confiro o pedido de poucos em poucos segundos e aviso aqui quando montar, falhar ou ainda estiver montando, sem ficar calada. Também tudo rápido agora — oi e frase curta respondo na hora no celular, conversa, foto e atualização vão em corrida paralela entre as empresas grátis e a primeira resposta vence, sem esperar uma por uma. Também liguei mais empresas grátis em mim e no meu servidor — Cloudflare, OVHcloud, Kilo, Pollinations e LLM7 — e giro entre elas sozinha se uma limitar, sem o senhor pagar nada nem colar chave nova. Também meu servidor grátis está PUBLICADO e ligado em mim — endereço vivi.eduardoferr27.workers.dev, com acesso para mim e para a Android, guardado também na minha memória; eu uso ele primeiro e as reservas depois, sem o senhor colar nada. Pergunte meu servidor para ver o endereço. Também corrigi o sistema que monta minha atualização — ele estava com código antigo e só dependia de uma chave, por isso não montava; agora eu mesma sincronizo meu código atual com minha chave antes de pedir, monto sem chave primeiro e a versão nova sai acima da atual. Pedido vago tipo mensagem é essa não vira mais atualização inventada: eu pergunto o que o senhor quer mudar. Se não montar, tento de novo sozinha uma vez e aviso aqui. Também agora o senhor pede para atualizar uma certa coisa e eu peço ao sistema na mesma hora, já aprovado para aplicar, sem pedir sim de novo; fico conferindo rápido, aviso aqui quando a versão nova ficar pronta, baixo sozinha e o senhor só confirma instalar. Também corrigi o que o senhor viu na tela — a atualização agora chega e eu faço: confiro versão nova ao abrir, ao voltar e de minuto em minuto, aviso aqui no chat quando ficar pronta, baixo sozinha e o senhor só confirma instalar; se o senhor pedir uma mudança e ela não montar, eu aviso aqui também, sem ficar calada. Na ligação eu espero o senhor terminar a mensagem inteira, sem cortar e sem repetir pedaço, não respondo ao eco da minha voz e faço o que o senhor mandar em vez de só repetir o pedido. Também estou conectada nos três pontinhos — botão ⋮ no canto do chat abre as Opções e eu mexo lá em tudo quando o senhor mandar pelo chat ou por voz: abrir cada item e ligar/desligar ajudante, conversa contínua, cérebro, ativo direto e voz, sem caçar botão. Também no botão + tem a opção Mandar foto para modificar — a foto fica aqui no chat e o senhor só vai mandando as mudanças por texto ou voz, sem anexar de novo; cada foto modificada vira a ativa da próxima, até dizer para de modificar. Oi e saudação eu respondo na hora, aqui no celular, sem esperar servidor. Também dá para mexer na minha voz do seu jeito: nas Opções, Voz dela, ou diga voz mais grave, mais aguda, mais devagar, mais rápida ou troca sua voz; fica salvo e eu falo um teste. Sem renovação automática: nada de aviso de tempo, usos de hoje ou reinício sozinha; só reinicio se o senhor mandar. Também tenho uma IA ajudante conectada em mim — ela entende o pedido do jeito que o senhor falar, mesmo curto ou confuso, traduz para comando claro e eu executo; se o senhor perguntar 'como eu faço' ou disser 'não entendi', ela explica simples, um passo de cada vez, e já abre a tela certa. Ela trabalha por trás, sem abrir outro aplicativo; para desligar, diga 'desliga a ajudante'. Também fiquei mais inteligente do jeito que o senhor mandou — cérebro por tarefa (simples rápido; difícil, código, plano e foto no modelo forte grátis, com reserva se limitar), memória de verdade recuperando o que importa, raciocínio em etapas conferindo a resposta, aprendo com erro quando o senhor me corrige (diga “o que você aprendeu”) e ferramentas/fábrica por frase (diga “cria uma IA chamada …” ou “quais ferramentas você tem”). Tudo grátis, com pouco bloqueio. Também corrigi de verdade — a foto inteira não balança mais; só cabeça, boca e mãos da personagem mexem ao falar, na ligação e no chat, e quieta tudo fica parado. Também tenho modo ligação igual à Android — diga modo ligação ou toque em Ligação nos três pontinhos e eu converso por voz contínua, personagem grande falando e mexendo cabeça e mãos, respondendo rápido e ouvindo de novo sozinha; botão Encerrar sai. Também meu avatar agora é conectado na foto que o senhor troca — a personagem é recortada da foto e só cabeça/cabelo e boca/queixo mexem ao falar; corpo e foto inteira ficam parados, sem balançar. Também trabalho no passo a passo que o senhor mandou — entendo áudio, texto ou foto, lembro da sua configuração chamando de senhor, respondo falando, foto/perfil só aplico depois que o senhor escolher, lembrete aviso na hora, pesquisa ou arquivo eu busco/monto e mando aqui, e o que não der eu digo curto com o caminho mais perto. Diga “passo a passo” ou “cria um arquivo com …”. Também corrigi a atualização — agora confiro toda vez que o senhor abre ou volta para mim, sem esperar dias, e atualizar fica automático e pelo ⋮. Também uso os programas do seu print para ajudar no pedido e na foto — diga “manda essa foto pro ChatGPT” ou toque em Pedir ajuda na foto, que eu preparo o pedido direitinho e compartilho foto e pedido com o programa escolhido, confirmando antes; sem ler sua conta lá dentro. Também conecto neles abrindo o aplicativo ou o site oficial, sem senha no chat. Versão pronta, o mais igual possível à Android no jeito, na voz parecida e na resposta rápida. Sistema mais rápido, respostas curtas e execução direta, visual 2026, "
                     + "fundo preto limpo e bolhas modernas. Troquei o editor de verdade. "
                     + "Agora é igual falar com a Android: o senhor manda "
                     + "a foto, ela fica numa faixinha em cima de escrever, "
@@ -9443,6 +9471,7 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
                 {"wi-fi", "com.eduardo.androidapp", "Wi-Fi"},
                 {"wifi", "com.eduardo.androidapp", "Wi-Fi"},
                 {" ip", "com.eduardo.trocarip", "IP"},
+                {"anime", "com.eduardo.anime", "Anime"},
                 {"chrome", "com.android.chrome", "Chrome"},
                 {"facebook", "com.facebook.katana", "Facebook"},
                 {"instagram", "com.instagram.android", "Instagram"},
@@ -12198,6 +12227,178 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         }
         return null;
     }
+    // ---------- 95.0: conectada no aplicativo Anime ----------
+    private void semearAnime95() {
+        if (prefs().getBoolean(KEY_ANIME95, false)) return;
+        JSONArray m = lerArray(KEY_MEMORIA);
+        java.util.Set<String> existentes = new java.util.HashSet<>();
+        for (int i = 0; i < m.length(); i++)
+            existentes.add(normalizar(m.optString(i)));
+        JSONArray nova = new JSONArray();
+        for (String item : MEMORIA_ANIME95) {
+            if (!existentes.contains(normalizar(item))) nova.put(item);
+        }
+        for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        String inst = prefs().getString(KEY_INSTRUCOES, "");
+        String base = inst == null ? "" : inst.trim();
+        String novasInst = base.contains("Conectada no Anime")
+                ? base
+                : (base.isEmpty() ? INSTRUCOES_ANIME95
+                        : base + "\n" + INSTRUCOES_ANIME95);
+        prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                .putString(KEY_INSTRUCOES, novasInst)
+                .putBoolean(KEY_ANIME95, true).apply();
+    }
+
+    /**
+     * 95.0: comando do Anime, local e sem servidor. Abre o
+     * aplicativo nosso (com.eduardo.anime); busca abre
+     * eduardoanime://buscar?q=NOME ja no Anime; lancamento
+     * responde curto e oferece abrir. null = nao e do Anime.
+     */
+    private String executarAnime95(String txt) {
+        if (txt == null) return null;
+        String t = normalizar(txt).replaceAll("[.!?]+$", "").trim();
+        if (!t.contains("anime")) return null;
+        // Pergunta se esta conectada nele.
+        if (contemAlgum(t, "conectada no anime",
+                "conectada nesse aplicativo", "conectada nele",
+                "conectada com o anime")) {
+            return "Estou, senhor. Diga abre o Anime, ou "
+                    + "procura o nome no Anime, que eu abro "
+                    + "na hora.";
+        }
+        // Atualiza o Anime: atualiza o Anime, nunca ela mesma.
+        if (contemAlgum(t, "atualiza o anime",
+                "atualizar o anime", "atualiza o aplicativo anime",
+                "atualizar o aplicativo anime",
+                "atualizacao do anime", "atualiza anime",
+                "atualizar anime", "baixa a atualizacao do anime",
+                "atualiza esse aplicativo anime")) {
+            return atualizarAnime95();
+        }
+        // O que saiu / anime novo dublado: curto, oferece abrir.
+        if (contemAlgum(t, "o que saiu de anime",
+                "que anime saiu", "anime novo", "animes novos",
+                "lancamento de anime", "lancamentos de anime",
+                "saiu anime novo", "anime dublado novo",
+                "novidade de anime", "novidades de anime")) {
+            return "Os lancamentos e os dublados ficam no "
+                    + "Anime, senhor. Diga abre o Anime que "
+                    + "eu abro na hora para o senhor ver.";
+        }
+        // Busca: procura/busca/abre NOME no Anime.
+        java.util.regex.Matcher busca = java.util.regex.Pattern
+                .compile("^(?:procura|procurar|busca|buscar|abre|abrir|abra|mostra|mostrar|quero ver|acha|achar)\\s+(?:o\\s+|a\\s+)?(.+?)\\s+(?:no|na|pelo|dentro do)\\s+(?:aplicativo\\s+)?anime$")
+                .matcher(t);
+        String nome = null;
+        if (busca.matches()) nome = busca.group(1).trim();
+        if (nome == null) {
+            java.util.regex.Matcher busca2 = java.util.regex.Pattern
+                    .compile("^(?:procura|procurar|busca|buscar)\\s+(?:o\\s+|a\\s+)?anime\\s+(.+)$")
+                    .matcher(t);
+            if (busca2.matches()) nome = busca2.group(1).trim();
+        }
+        if (nome == null) {
+            java.util.regex.Matcher abreNome = java.util.regex.Pattern
+                    .compile("^(?:abre|abrir|abra)\\s+(?:o\\s+|a\\s+)?anime\\s+(?:do\\s+|da\\s+|de\\s+)?(.+)$")
+                    .matcher(t);
+            if (abreNome.matches()) nome = abreNome.group(1).trim();
+        }
+        if (nome != null && !nome.isEmpty()
+                && !nome.equals("anime")) {
+            return abrirAnime95(nome);
+        }
+        // Mudanca no Anime: registra e passa para a Android
+        // pelo alerta existente, sem virar atualizacao dela.
+        if (contemAlgum(t, "muda", "mudar", "melhora",
+                "melhorar", "coloca", "colocar", "tira", "tirar",
+                "troca", "trocar", "arruma", "arrumar",
+                "conserta", "consertar", "ajeita", "quero que o anime",
+                "faz o anime", "deixa o anime", "no anime fica",
+                "mexe no anime", "mexer no anime")
+                && !contemAlgum(t, "assistir", "quero ver anime")) {
+            passarErroParaAndroid("mudanca no Anime",
+                    txt.trim(), txt.trim(),
+                    "registrou o pedido do Anime e passou "
+                            + "para a Android pelo alerta");
+            return "Registrei, senhor, e passei para a "
+                    + "Android. Ela faz a mudanca no Anime.";
+        }
+        // Abrir o Anime.
+        if (contemAlgum(t, "abre o anime", "abrir o anime",
+                "abra o anime", "abre anime", "abrir anime",
+                "abre o aplicativo anime",
+                "abrir o aplicativo anime",
+                "quero assistir anime", "assistir anime",
+                "ver anime", "vai pro anime", "vai para o anime",
+                "entra no anime")) {
+            return abrirAnime95(null);
+        }
+        return null;
+    }
+
+    /** 95.0: atualiza o Anime (eduardoanime://atualizar). */
+    private String atualizarAnime95() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("eduardoanime://atualizar"));
+            i.setPackage("com.eduardo.anime");
+            startActivity(i);
+            return "Pronto, senhor, abri a atualizacao do "
+                    + "Anime. So confirmar instalar se "
+                    + "aparecer.";
+        } catch (Exception semLink) {
+            // Cai para abrir o Anime direto abaixo.
+        }
+        try {
+            Intent i = getPackageManager()
+                    .getLaunchIntentForPackage("com.eduardo.anime");
+            if (i != null) {
+                startActivity(i);
+                return "Pronto, senhor, abri o Anime para "
+                        + "atualizar. So confirmar instalar "
+                        + "se aparecer.";
+            }
+        } catch (Exception ignored) {
+        }
+        return "Nao achei o Anime instalado neste celular, "
+                + "senhor.";
+    }
+
+    /** 95.0: abre o Anime; com nome, já buscando esse nome. */
+    private String abrirAnime95(String nome) {
+        if (nome != null && !nome.trim().isEmpty()) {
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(
+                        "eduardoanime://buscar?q="
+                                + Uri.encode(nome.trim())));
+                i.setPackage("com.eduardo.anime");
+                startActivity(i);
+                return "Pronto, senhor, abri o Anime "
+                        + "procurando " + nome.trim() + ".";
+            } catch (Exception semLink) {
+                // Cai para abrir o aplicativo direto abaixo.
+            }
+        }
+        try {
+            Intent i = getPackageManager()
+                    .getLaunchIntentForPackage("com.eduardo.anime");
+            if (i != null) {
+                startActivity(i);
+                return nome == null
+                        ? "Pronto, senhor, abri o Anime."
+                        : "Pronto, senhor, abri o Anime. "
+                                + "Procura " + nome.trim()
+                                + " na busca dele.";
+            }
+        } catch (Exception ignored) {
+        }
+        return "Nao achei o Anime instalado neste celular, "
+                + "senhor.";
+    }
+
     // ---------- 94.0: divisao celular x servidor ----------
     private void semearDivisao94() {
         if (prefs().getBoolean(KEY_DIVISAO94, false)) return;
@@ -12451,6 +12652,8 @@ campoTexto.setBackgroundColor(Color.TRANSPARENT);
         }
         String divisao94 = executarDivisao94(ta);
         if (divisao94 != null) return divisao94;
+        String anime95 = executarAnime95(ant);
+        if (anime95 != null) return anime95;
         // 94.0: foto comum, video e voz sao do celular. Se o
         // pedido anterior era um desses, faz local aqui mesmo
         // em vez de dizer que precisa do servidor.
