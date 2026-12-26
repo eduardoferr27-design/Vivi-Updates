@@ -6993,9 +6993,10 @@ public class MainActivity extends Activity {
         destrava125();
         adicionarMensagem(true, txt);
         String msg = "Fazendo, senhor: destravei, liguei o "
-                + "caminho rapido e mandei a atualizacao de "
-                + "velocidade. Conferindo agora; se aparecer "
-                + "instalar, o senhor confirma.";
+                + "caminho rapido. Conferindo versao nova; "
+                + "se nao houver, envio o pedido de "
+                + "velocidade e so confirmo com o numero "
+                + "dele aceito.";
         atualizarElaMesma124();
         adicionarMensagem(false, msg);
         falarResposta(msg);
@@ -7056,6 +7057,64 @@ public class MainActivity extends Activity {
         if (txt == null) return false;
         String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
                 .replaceAll(" +", " ").trim();
+        // 138.0 (print 15906): falsa confirmacao. "Eu nao quero
+        // que voce faca isso" casava "quero que voce faca" da
+        // continuidade e ela atualizava contra a ordem dele;
+        // "voce consegue atualizar voce" (pergunta) virava comando
+        // e "pronto, ja foi atualizado" sem mudar nada; reclamacao
+        // de resposta falsa caia no audio. Negacao, pergunta e
+        // reclamacao nunca executam nem afirmam atualizacao.
+        if (contemAlgum(t, "nao quero que voce faca",
+                "nao quero que faca", "nao faca isso",
+                "nao faz isso", "nao atualiza", "nao atualizar",
+                "nao atualize", "para de atualizar",
+                "nao quero atualizacao")) {
+            prefs().edit().remove("pedido_codigo_pendente_v128")
+                    .remove("ultimo_atualizar_sistema_v120")
+                    .remove("ultimo_atualizar_sistema_ms_v120")
+                    .apply();
+            adicionarMensagem(true, txt);
+            String msg138 = "Nao faco, senhor. Nao atualizei "
+                    + "nada e cancelei o pedido pendente.";
+            adicionarMensagem(false, msg138);
+            falarResposta(msg138);
+            return true;
+        }
+        if (contemAlgum(t, "resposta falsa", "sua mentirosa",
+                "voce e mentirosa", "ta mentindo",
+                "esta mentindo", "nao ta atualizando",
+                "nao esta atualizando", "nao atualizou nada",
+                "falando que ta atualizando")) {
+            adicionarMensagem(true, txt);
+            String msg138 = "O senhor tem razao: eu nao tinha "
+                    + "atualizado nada, so conferi a versao. "
+                    + "Estou na " + Config.VERSION_NAME
+                    + ". Nao digo mais que atualizei sem prova: "
+                    + "so confirmo com numero do pedido aceito "
+                    + "ou versao nova montada. Manda corrigir "
+                    + "que eu envio o pedido de verdade.";
+            adicionarMensagem(false, msg138);
+            falarResposta(msg138);
+            return true;
+        }
+        if (contemAlgum(t, "voce consegue atualizar",
+                "consegue atualizar voce", "consegue se atualizar",
+                "voce pode atualizar voce", "da para atualizar voce",
+                "voce sabe atualizar")
+                && !contemAlgum(t, "entao atualiza", "atualiza ai",
+                        "atualiza agora", "pode atualizar")) {
+            adicionarMensagem(true, txt);
+            String msg138 = "Consigo conferir se ha versao nova "
+                    + "e baixar para o senhor confirmar instalar. "
+                    + "Mudanca de codigo eu envio como pedido e "
+                    + "so confirmo quando ele for aceito e a "
+                    + "versao nova montar e passar nos testes. "
+                    + "Nao reescrevo meu APK aqui no celular e "
+                    + "nao digo que atualizei sem prova.";
+            adicionarMensagem(false, msg138);
+            falarResposta(msg138);
+            return true;
+        }
         boolean verbo = contemAlgum(t, "atualiza", "atualizar",
                 "atualize", "atualizacao", "atualizada",
                 "atualizado", "moderniza", "modernizar",
@@ -7133,7 +7192,9 @@ public class MainActivity extends Activity {
         boolean querCodigo128 = contemAlgum(t, "sistema",
                 "codigo", "programacao", "geral", "global",
                 "auditoria", "autonomia", "evolucao",
-                "mais moderno", "mais moderna", "as quatro");
+                "mais moderno", "mais moderna", "as quatro",
+                "corrija", "corrigir", "corrige", "seus erros",
+                "seu erro", "conserta", "arruma");
         if (querCodigo128) prefs().edit()
                 .putString("pedido_codigo_pendente_v128", txt.trim())
                 .apply();
@@ -7142,8 +7203,13 @@ public class MainActivity extends Activity {
                 .putLong("ultimo_atualizar_sistema_ms_v120",
                         System.currentTimeMillis()).apply();
         adicionarMensagem(true, original122);
-        String msg = "Atualizando eu mesma, senhor. "
-                + "Conferindo agora.";
+        String msg = querCodigo128
+                ? "Conferindo se ha versao nova, senhor. Se nao "
+                        + "houver, envio seu pedido de correcao "
+                        + "de verdade e so confirmo com o numero "
+                        + "dele aceito."
+                : "Conferindo se ha versao nova, senhor. "
+                        + "Ainda nao atualizei nada.";
         adicionarMensagem(false, msg);
         falarResposta(msg);
         atualizarElaMesma124();
@@ -9008,7 +9074,7 @@ public class MainActivity extends Activity {
         if (ultimoEnvio88 != null
                 && normalizar(ultimoEnvio88).equals(normalizar(pedido))
                 && agora88 - ultimoEnvioMs88 < 60L * 1000L) {
-            return "Já pedi, senhor.";
+            return "Esse pedido ja esta em envio, senhor. Ainda nao confirmo: espero o numero dele aceito.";
         }
         prefs().edit()
                 .putString("pedido_codigo_envio_texto_v88", pedido)
@@ -9023,9 +9089,12 @@ public class MainActivity extends Activity {
         }
         mostrarTela("chat");
         enviarPedidoCodigo(pedido, null);
-        // 88.0: uma confirmacao curta so; o sucesso em segundo
-        // plano nao despeja outra aprovacao igual no chat.
-        return "Aprovado, senhor. Já pedi.";
+        // 138.0: nunca "ja pedi" antes de o GitHub aceitar.
+        // A confirmacao com prova (numero do pedido) vem no
+        // retorno de enviarPedidoCodigo; falha vem com erro.
+        return "Pedido guardado, senhor. Enviando agora; "
+                + "so confirmo quando ele for aceito, com o "
+                + "numero dele. Ainda nao atualizou nada.";
     }
 
     /**
@@ -13636,8 +13705,7 @@ return "";
                     if (comando124) {
                         String pendente128 = prefs().getString(
                                 "pedido_codigo_pendente_v128", "");
-                        if (finalRemota != null
-                                && pendente128 != null
+                        if (pendente128 != null
                                 && !pendente128.trim().isEmpty()) {
                             // 128: nao ha versao nova pronta e ele
                             // pediu sistema/codigo: ela mesma faz
@@ -13660,9 +13728,14 @@ return "";
                                         "conferencia de atualizacao falhou");
                             String msg124 = finalRemota == null
                                     ? "Nao consegui conferir agora, "
-                                            + "senhor. Confira a "
+                                            + "senhor. Nao atualizei "
+                                            + "nada. Confira a "
                                             + "internet e manda de novo."
-                                    : "Pronto, já foi atualizado, senhor.";
+                                    : "Conferi, senhor: estou na "
+                                            + Config.VERSION_NAME
+                                            + ", a mais nova que achei. "
+                                            + "Nao mudei codigo nenhum "
+                                            + "agora.";
                             adicionarMensagem(false, msg124);
                             falarResposta(msg124);
                         }
@@ -18151,7 +18224,15 @@ return "";
                     prefs().edit().remove("fila_codigo_v134")
                             .remove("fila_codigo_tentativas_v134")
                             .apply();
-                    msg = "Aprovado, senhor. Já pedi.";
+                    int numero138 = prefs().getInt(
+                            "pedido_codigo_issue_v66", 0);
+                    msg = "Pedido enviado de verdade, senhor"
+                            + (numero138 > 0
+                                    ? ": numero " + numero138 : "")
+                            + ". Ainda nao atualizou: aviso quando "
+                            + "a versao nova montar, passar nos "
+                            + "testes e ficar pronta para o senhor "
+                            + "confirmar instalar.";
                 } else if (codigo == 401 || codigo == 403) {
                     msg = "O GitHub recusou a chave, senhor (erro "
                             + codigo + "). Guardei na minha fila; "
@@ -18180,9 +18261,9 @@ return "";
             final String fMsg = msg;
             runOnUiThread(() -> {
                 if (resultado != null) resultado.setText(fMsg);
-                // 88.0: sucesso nao repete a aprovacao ja dada;
-                // falha continua avisando uma vez, curto.
-                else if (!fMsg.startsWith("Aprovado")) {
+                // 138.0: sucesso avisa com a prova (numero);
+                // falha avisa com o erro verdadeiro.
+                else {
                     adicionarMensagem(false, fMsg);
                     falarResposta(fMsg);
                 }
