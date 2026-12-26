@@ -6992,11 +6992,10 @@ public class MainActivity extends Activity {
                         txt.trim()).apply();
         destrava125();
         adicionarMensagem(true, txt);
-        String msg = "Fazendo, senhor: destravei, liguei o "
-                + "caminho rapido. Conferindo versao nova; "
-                + "se nao houver, envio o pedido de "
-                + "velocidade e so confirmo com o numero "
-                + "dele aceito.";
+        String msg = esperando139(txt) + " Destravei e liguei "
+                + "o caminho rapido; conferindo versao nova e, "
+                + "se nao houver, envio o pedido e so confirmo "
+                + "com o numero dele aceito.";
         atualizarElaMesma124();
         adicionarMensagem(false, msg);
         falarResposta(msg);
@@ -7204,12 +7203,13 @@ public class MainActivity extends Activity {
                         System.currentTimeMillis()).apply();
         adicionarMensagem(true, original122);
         String msg = querCodigo128
-                ? "Conferindo se ha versao nova, senhor. Se nao "
-                        + "houver, envio seu pedido de correcao "
-                        + "de verdade e so confirmo com o numero "
+                ? esperando139(txt) + " Conferindo se ha versao "
+                        + "nova; se nao houver, envio o pedido de "
+                        + "verdade e so confirmo com o numero "
                         + "dele aceito."
-                : "Conferindo se ha versao nova, senhor. "
-                        + "Ainda nao atualizei nada.";
+                : esperando139(txt)
+                        + " Conferindo se ha versao nova; "
+                        + "ainda nao atualizei nada.";
         adicionarMensagem(false, msg);
         falarResposta(msg);
         atualizarElaMesma124();
@@ -9063,6 +9063,78 @@ public class MainActivity extends Activity {
                 .matcher(t).find();
     }
 
+
+    /** 139.0 (pedido dele, print 15908): mensagem de atualizacao
+     *  NOMEIA o que ele pediu, em toda etapa (aprovado/enviando,
+     *  esperando resposta/montagem, testando, pronta ou falha).
+     *  Exemplo dele: "atualizacao do microfone nao foi ativa
+     *  ainda. estou esperando resposta." Nunca so "pedido"
+     *  generico quando da para saber o assunto; sem assunto
+     *  conhecido, cita o pedido dele curto. */
+    private String nomeAtualizacao139(String pedido) {
+        String t = normalizar(pedido == null ? "" : pedido);
+        // Foto no chat sem ir para o perfil (print 15908).
+        if (t.contains("foto") && t.contains("perfil"))
+            return "Atualização da foto no chat sem ir para o perfil";
+        String[][] assuntos = {
+            {"microfone", "Atualização do microfone"},
+            {"avatar", "Atualização do avatar"},
+            {"velocidade", "Atualização da velocidade e da resposta"},
+            {"mais rapida", "Atualização da velocidade e da resposta"},
+            {"mais rapido", "Atualização da velocidade e da resposta"},
+            {"resposta mais", "Atualização da velocidade e da resposta"},
+            {"audio", "Atualização do áudio"},
+            {"sua voz", "Atualização da sua voz"},
+            {"voz dela", "Atualização da voz dela"},
+            {"memoria", "Atualização da memória"},
+            {"central", "Atualização da Central 4"},
+            {"as quatro", "Atualização da Central 4"},
+            {"anime", "Atualização do Anime"},
+            {"editor", "Atualização do Editor"},
+            {"tema", "Atualização do tema"},
+            {"letra", "Atualização das letras"},
+            {"botao", "Atualização dos botões"},
+            {"botoes", "Atualização dos botões"},
+            {"conectada", "Atualização do status Conectada"},
+            {"permiss", "Atualização das permissões"},
+            {"autonomia", "Atualização da autonomia"},
+            {"evolucao", "Atualização da evolução permanente"},
+            {"auditoria", "Atualização da auditoria"},
+            {"seus erros", "Atualização para corrigir seus erros"},
+            {"corrija", "Atualização para corrigir seus erros"},
+            {"corrigir", "Atualização para corrigir seus erros"},
+            {"foto", "Atualização da foto"},
+            {"perfil", "Atualização da foto do perfil"},
+            {"sistema", "Atualização do sistema que o senhor pediu"},
+            {"codigo", "Atualização do código que o senhor pediu"},
+        };
+        // Assunto que aparece primeiro no pedido dele vence
+        // (estrategia de correcao anexada depois nao troca o nome).
+        String melhor = null;
+        int melhorPos = Integer.MAX_VALUE;
+        for (String[] a : assuntos) {
+            int pos = t.indexOf(a[0]);
+            if (pos >= 0 && pos < melhorPos) {
+                melhorPos = pos;
+                melhor = a[1];
+            }
+        }
+        if (melhor != null) return melhor;
+        String curto = (pedido == null ? "" : pedido)
+                .replaceAll("\\s+", " ").trim();
+        if (curto.length() > 60) curto = curto.substring(0, 60) + "...";
+        return curto.isEmpty()
+                ? "Atualização que o senhor pediu"
+                : "Atualização do que o senhor pediu (\"" + curto + "\")";
+    }
+
+    /** Etapa esperando, nomeando o pedido (exemplo do microfone). */
+    private String esperando139(String pedido) {
+        return nomeAtualizacao139(pedido)
+                + " ainda não foi ativada, senhor. "
+                + "Estou esperando a resposta.";
+    }
+
     /** Envia o pedido de código confirmado no chat, sem ele reescrever. */
     private String enviarCodigoDoChat(String pedido) {
         // 88.0: mesmo pedido nao duplica envio nem aprovacao.
@@ -9074,7 +9146,7 @@ public class MainActivity extends Activity {
         if (ultimoEnvio88 != null
                 && normalizar(ultimoEnvio88).equals(normalizar(pedido))
                 && agora88 - ultimoEnvioMs88 < 60L * 1000L) {
-            return "Esse pedido ja esta em envio, senhor. Ainda nao confirmo: espero o numero dele aceito.";
+            return esperando139(pedido) + " Esse pedido ja esta em envio; ainda nao confirmo, espero o numero dele aceito.";
         }
         prefs().edit()
                 .putString("pedido_codigo_envio_texto_v88", pedido)
@@ -9083,18 +9155,20 @@ public class MainActivity extends Activity {
         if (tokenGithub().isEmpty()) {
             pedidoCodigoPrefill = pedido;
             mostrarTela("mudanca_codigo");
-            return "Guardei o pedido já escrito aqui, senhor. Falta "
-                    + "só a chave do GitHub salva uma vez nesta tela "
-                    + "para eu conseguir enviar sozinha.";
+            return esperando139(pedido) + " Guardei o pedido já "
+                    + "escrito aqui; falta só a chave do GitHub "
+                    + "salva uma vez nesta tela para eu conseguir "
+                    + "enviar sozinha.";
         }
         mostrarTela("chat");
         enviarPedidoCodigo(pedido, null);
         // 138.0: nunca "ja pedi" antes de o GitHub aceitar.
         // A confirmacao com prova (numero do pedido) vem no
         // retorno de enviarPedidoCodigo; falha vem com erro.
-        return "Pedido guardado, senhor. Enviando agora; "
-                + "so confirmo quando ele for aceito, com o "
-                + "numero dele. Ainda nao atualizou nada.";
+        return esperando139(pedido) + " Pedido guardado, "
+                + "senhor. Enviando agora; so confirmo quando "
+                + "ele for aceito, com o numero dele. Ainda "
+                + "nao atualizou nada.";
     }
 
     /**
@@ -13659,6 +13733,13 @@ return "";
                 boolean comando124 = comandoAtualizar124;
                 comandoAtualizar124 = false;
                 if (finalRemota != null && finalRemota > Config.VERSION_CODE) {
+                    String pendenteNome139 = prefs().getString(
+                            "pedido_codigo_pendente_v128", "");
+                    if (pendenteNome139 == null
+                            || pendenteNome139.trim().isEmpty())
+                        pendenteNome139 = prefs().getString(
+                                "pedido_codigo_texto_v66", "");
+                    final String nomePronta139 = pendenteNome139;
                     prefs().edit().remove(
                             "pedido_codigo_pendente_v128").apply();
                     versaoRemota = finalRemota;
@@ -13669,7 +13750,11 @@ return "";
                         prefs().edit().putInt(
                                 "atualizacao_avisada_versao_v66",
                                 finalRemota).apply();
-                        String msg124 = "Achei a versao "
+                        String msg124 = (nomePronta139 == null
+                                || nomePronta139.trim().isEmpty()
+                                ? "Achei a versao "
+                                : nomeAtualizacao139(nomePronta139)
+                                        + " ficou pronta na versao ")
                                 + (finalNome == null
                                         || finalNome.isEmpty()
                                         ? finalRemota + ".0"
@@ -16646,10 +16731,19 @@ return "";
         iniciarVigiaAtualizacao();
         ultimaConferenciaAtualizacaoMs = 0L;
         verificarAtualizacao(false);
-        return "Pronto, senhor, já estou fazendo: confiro de minuto "
-                + "em minuto e aviso aqui no chat quando a "
-                + "atualização ficar pronta. Aí eu baixo sozinha e o "
-                + "senhor só confirma instalar. Conferindo agora também.";
+        String pedidoAviso139 = prefs().getString(
+                "pedido_codigo_texto_v66", "");
+        if (pedidoAviso139 == null || pedidoAviso139.trim().isEmpty())
+            pedidoAviso139 = prefs().getString(
+                    "pedido_codigo_pendente_v128", "");
+        return (pedidoAviso139 == null
+                || pedidoAviso139.trim().isEmpty()
+                ? "Pronto, senhor, já estou fazendo: "
+                : esperando139(pedidoAviso139) + " ")
+                + "confiro de minuto em minuto e aviso aqui no "
+                + "chat quando ficar pronta. Aí eu baixo sozinha "
+                + "e o senhor só confirma instalar. Conferindo "
+                + "agora também.";
     }
 
     private void iniciarVigiaAtualizacao() {
@@ -16662,6 +16756,8 @@ return "";
     private void avisarAtualizacaoProntaNoChat(int versao, String nome) {
         if (prefs().getInt("atualizacao_avisada_versao_v66", 0) == versao)
             return;
+        String pedidoPronto139 = prefs().getString(
+                "pedido_codigo_texto_v66", "");
         prefs().edit().putInt("atualizacao_avisada_versao_v66", versao)
                 .remove("pedido_codigo_issue_v66")
                 .remove("pedido_codigo_texto_v66")
@@ -16670,7 +16766,9 @@ return "";
         // ele tiver pedido o aviso explicitamente.
         if (!prefs().getBoolean("aviso_atualizacao_chat_v66", false))
             return;
-        String msg = "Senhor, a atualização ficou pronta: versão "
+        String msg = "Senhor, " + nomeAtualizacao139(pedidoPronto139)
+                .toLowerCase(java.util.Locale.ROOT)
+                + " ficou pronta: versão "
                 + (nome == null || nome.isEmpty() ? versao + ".0" : nome)
                 + ". Estou baixando sozinha; quando o instalador "
                 + "abrir, é só o senhor confirmar instalar.";
@@ -16861,7 +16959,8 @@ return "";
                         guardarNaFilaCodigo134(textoPedido,
                                 motivo.isEmpty()
                                         ? "montagem falhou" : motivo);
-                        String aviso134 = "A montagem falhou nas "
+                        String aviso134 = esperando139(textoPedido)
+                                + " A montagem falhou nas "
                                 + "minhas rodadas, senhor. Motivo: "
                                 + (motivo.isEmpty()
                                         ? "montagem falhou" : motivo)
@@ -18102,9 +18201,10 @@ return "";
                                 .equals(normalizar(pedido))
                         && System.currentTimeMillis() - pendenteMs
                                 < 30L * 60L * 1000L) {
-                    final String jaMsg = "Esse pedido já está "
-                            + "montando, senhor. Fico conferindo e "
-                            + "aviso aqui quando ficar pronta.";
+                    final String jaMsg = esperando139(pedido)
+                            + " Esse pedido já está montando e "
+                            + "testando, senhor. Fico conferindo "
+                            + "e aviso aqui quando ficar pronta.";
                     runOnUiThread(() -> {
                         if (resultado != null)
                             resultado.setText(jaMsg);
@@ -18135,7 +18235,7 @@ return "";
                     String erro = erroSincronizacaoCodigo == null
                             ? "" : erroSincronizacaoCodigo;
                     String erroMin = erro.toLowerCase();
-                    final String fMsg = "Não enviei ainda, senhor: "
+                    final String fMsg = esperando139(pedido) + " Não enviei ainda, senhor: "
                             + "não consegui sincronizar meu código "
                             + "atual no GitHub"
                             + (erro.isEmpty() ? "." : " (" + erro + ").")
@@ -18226,15 +18326,16 @@ return "";
                             .apply();
                     int numero138 = prefs().getInt(
                             "pedido_codigo_issue_v66", 0);
-                    msg = "Pedido enviado de verdade, senhor"
+                    msg = esperando139(pedido)
+                            + " Pedido enviado de verdade, senhor"
                             + (numero138 > 0
                                     ? ": numero " + numero138 : "")
-                            + ". Ainda nao atualizou: aviso quando "
-                            + "a versao nova montar, passar nos "
-                            + "testes e ficar pronta para o senhor "
-                            + "confirmar instalar.";
+                            + ". Ainda nao atualizou: estou "
+                            + "esperando a montagem e os testes; "
+                            + "aviso quando ficar pronta para o "
+                            + "senhor confirmar instalar.";
                 } else if (codigo == 401 || codigo == 403) {
-                    msg = "O GitHub recusou a chave, senhor (erro "
+                    msg = esperando139(pedido) + " O GitHub recusou a chave, senhor (erro "
                             + codigo + "). Guardei na minha fila; "
                             + "a chave precisa de Contents, Issues "
                             + "e Actions em Read and write no "
@@ -18243,7 +18344,7 @@ return "";
                     guardarNaFilaCodigo134(pedido,
                             "envio recusado erro " + codigo);
                 } else {
-                    msg = "Não consegui enviar agora, senhor (erro " + codigo
+                    msg = esperando139(pedido) + " Não consegui enviar agora, senhor (erro " + codigo
                             + "). Guardei na minha fila e tento "
                             + "de novo sozinha, sem mandar para "
                             + "a Android.";
@@ -18252,7 +18353,7 @@ return "";
                 }
                 con.disconnect();
             } catch (Exception e) {
-                msg = "Não consegui mandar agora, senhor. Guardei "
+                msg = esperando139(pedido) + " Não consegui mandar agora, senhor. Guardei "
                         + "na minha fila e mando sozinha quando "
                         + "a internet voltar, sem Android.";
                 guardarNaFilaCodigo134(pedido,
@@ -20793,8 +20894,10 @@ return "";
             prefs().edit().putString(KEY_MELHORIAS, d.toString()).apply();
         } catch (Exception ignored) {}
         Toast.makeText(this, "aprovado".equals(decisao)
-                ? "Aprovado, senhor. Fica como pedido para a próxima versão."
-                : "Recusado, senhor.", Toast.LENGTH_SHORT).show();
+                ? "Aprovado, senhor: " + proposta
+                        + ". Fica como pedido para a próxima versão."
+                : "Recusado, senhor: " + proposta + ".",
+                Toast.LENGTH_SHORT).show();
         mostrarTela("melhorias");
     }
 
