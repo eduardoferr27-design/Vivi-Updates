@@ -7024,6 +7024,12 @@ public class MainActivity extends Activity {
                                 "entender", "fazer o que eu quero",
                                 "responder", "em voce", "em tudo"));
         if (!pedido) return false;
+        // 143.0: mesmo assunto ja pendente/avizado = nao cria
+        // pedido novo nem repete o aviso (78, 79, 80 iguais).
+        if (pedidoMesmoAssuntoPendente143(txt)) {
+            adicionarMensagem(true, txt);
+            return true;
+        }
         // Pergunta comum sobre velocidade nao e comando.
         if (contemAlgum(t, "velocidade da luz",
                 "velocidade do som", "qual a velocidade",
@@ -7041,6 +7047,7 @@ public class MainActivity extends Activity {
                 + "o caminho rapido; conferindo versao nova e, "
                 + "se nao houver, envio o pedido e so confirmo "
                 + "com o numero dele aceito.";
+        registrarAvisoUmaVez143(txt);
         atualizarElaMesma124();
         adicionarMensagem(false, msg);
         falarResposta(msg);
@@ -7233,6 +7240,12 @@ public class MainActivity extends Activity {
         // pedido: se nao houver versao nova pronta, ela mesma
         // sincroniza o codigo e envia o pedido de mudanca
         // (pipeline Vivi-Updates), sem mandar para a Android.
+        // 143.0: mesmo assunto ja pendente/avizado = nao repete
+        // o aviso nem cria pedido novo; so a bolha dele.
+        if (pedidoMesmoAssuntoPendente143(txt)) {
+            adicionarMensagem(true, original122);
+            return true;
+        }
         boolean querCodigo128 = contemAlgum(t, "sistema",
                 "codigo", "programacao", "geral", "global",
                 "auditoria", "autonomia", "evolucao",
@@ -7255,6 +7268,7 @@ public class MainActivity extends Activity {
                 : esperando139(txt)
                         + " Conferindo se ha versao nova; "
                         + "ainda nao atualizei nada.";
+        registrarAvisoUmaVez143(txt);
         adicionarMensagem(false, msg);
         falarResposta(msg);
         atualizarElaMesma124();
@@ -8034,6 +8048,9 @@ public class MainActivity extends Activity {
         // verdadeira, antes do cerebro (print 15910: ela chamou
         // o pedido 76 de "versao 76" e nao sabia a fila).
         if (executarInfoPedidos140(txt)) return;
+        // 143.0: mensagem repetida/avisar uma vez antes de
+        // velocidade, enxuta e cerebro (print 15912).
+        if (executarAvisoUmaVez143(txt)) return;
         if (executarPrioridade132(txt)) return;
         guardarPedido132(txt);
         // 117.0: apagar chat e local direto, prioridade maxima,
@@ -9184,6 +9201,68 @@ public class MainActivity extends Activity {
                 + "Estou esperando a resposta.";
     }
 
+    // 143.0 (print 15912): ele mandou "Nao precisa voce mandar
+    // mensagem repetida so basta avisar uma vez" e ela respondeu
+    // a enxuta ("manda mensagem" casava acao fora) e seguiu
+    // criando pedido novo do mesmo assunto (velocidade 78, 79,
+    // 80), avisando igual toda vez. Agora: reclamacao de repetida
+    // e comando local prioritario, e pedido do mesmo assunto ja
+    // pendente/avizado nao cria pedido novo nem repete o aviso.
+    private boolean pedidoMesmoAssuntoPendente143(String pedido) {
+        if (pedido == null || pedido.trim().isEmpty()) return false;
+        String assunto = nomeAtualizacao139(pedido);
+        long agora = System.currentTimeMillis();
+        int numero = prefs().getInt("pedido_codigo_issue_v66", 0);
+        String texto = prefs().getString(
+                "pedido_codigo_texto_v66", "");
+        long ms = prefs().getLong("pedido_codigo_ms_v66", 0L);
+        if (numero > 0 && texto != null && !texto.trim().isEmpty()
+                && nomeAtualizacao139(texto).equals(assunto)
+                && agora - ms < 30L * 60L * 1000L) return true;
+        String avisoAssunto = prefs().getString(
+                "aviso_uma_vez_assunto_v143", "");
+        long avisoMs = prefs().getLong(
+                "aviso_uma_vez_ms_v143", 0L);
+        return assunto.equals(avisoAssunto)
+                && agora - avisoMs < 30L * 60L * 1000L;
+    }
+
+    private void registrarAvisoUmaVez143(String pedido) {
+        if (pedido == null || pedido.trim().isEmpty()) return;
+        prefs().edit()
+                .putString("aviso_uma_vez_assunto_v143",
+                        nomeAtualizacao139(pedido))
+                .putLong("aviso_uma_vez_ms_v143",
+                        System.currentTimeMillis())
+                .apply();
+    }
+
+    /** 143.0: "mensagem repetida / avisar uma vez" nunca vira
+     *  enxuta nem pedido de codigo: confirma uma vez e guarda. */
+    private boolean executarAvisoUmaVez143(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt);
+        boolean repetida = contemAlgum(t,
+                "mensagem repetida", "mensagens repetidas",
+                "avisar uma vez", "avisa uma vez",
+                "avisar so uma vez", "avisa so uma vez",
+                "so basta avisar", "basta avisar uma vez",
+                "nao precisa mandar mensagem",
+                "nao precisa voce mandar mensagem",
+                "para de repetir", "pare de repetir",
+                "nao repete a mensagem", "nao repita a mensagem",
+                "repetindo a mesma mensagem",
+                "mandando mensagem repetida");
+        if (!repetida) return false;
+        prefs().edit().putBoolean("aviso_uma_vez_v143", true).apply();
+        adicionarMensagem(true, txt);
+        String msg = "Entendido, senhor. Aviso uma vez so, "
+                + "sem repetir a mesma mensagem.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        return true;
+    }
+
 
     // ---------- 140.0: informacao correta de pedidos/fila ----------
     // Numero do pedido (ex.: 76) NAO e versao. Versao e a do
@@ -9388,6 +9467,9 @@ public class MainActivity extends Activity {
 
     /** Envia o pedido de código confirmado no chat, sem ele reescrever. */
     private String enviarCodigoDoChat(String pedido) {
+        // 143.0: mesmo assunto ja pendente/avizado nao cria
+        // pedido novo nem repete mensagem (avisar uma vez so).
+        if (pedidoMesmoAssuntoPendente143(pedido)) return "";
         // 88.0: mesmo pedido nao duplica envio nem aprovacao.
         long agora88 = System.currentTimeMillis();
         String ultimoEnvio88 = prefs().getString(
@@ -9397,7 +9479,7 @@ public class MainActivity extends Activity {
         if (ultimoEnvio88 != null
                 && normalizar(ultimoEnvio88).equals(normalizar(pedido))
                 && agora88 - ultimoEnvioMs88 < 60L * 1000L) {
-            return esperando139(pedido) + " Esse pedido ja esta em envio; ainda nao confirmo, espero o numero dele aceito.";
+            return ""; // 143.0: ja avisado, nao repete
         }
         prefs().edit()
                 .putString("pedido_codigo_envio_texto_v88", pedido)
@@ -9412,6 +9494,7 @@ public class MainActivity extends Activity {
                     + "enviar sozinha.";
         }
         mostrarTela("chat");
+        registrarAvisoUmaVez143(pedido);
         enviarPedidoCodigo(pedido, null);
         // 138.0: nunca "ja pedi" antes de o GitHub aceitar.
         // A confirmacao com prova (numero do pedido) vem no
@@ -14081,8 +14164,13 @@ return "";
                                                     pendente128.length())));
                             String r128 = enviarCodigoDoChat(
                                     pendente128.trim());
-                            adicionarMensagem(false, r128);
-                            falarResposta(r128);
+                            // 143.0: duplicado ja avisado = silencio,
+                            // sem mensagem repetida nem "certo".
+                            if (r128 != null
+                                    && !r128.trim().isEmpty()) {
+                                adicionarMensagem(false, r128);
+                                falarResposta(r128);
+                            }
                         } else {
                             if (finalRemota == null)
                                 registrarErro126(
@@ -16293,15 +16381,15 @@ return "";
                 || anexoVideoUri != null || modoModificarFotoChat
                 || modoModificarVideoChat;
         if (t.isEmpty()) {
+            // 143.0: texto vazio com foto/anexo nunca abre o
+            // Editor sozinho; a foto fica no chat (print 15912).
             if (!temAnexoMidia) return null;
-            boolean videoAnexo = anexoVideoUri != null
-                    || modoModificarVideoChat;
             anexoFoto = null; anexoVideoUri = null;
             modoModificarFotoChat = false;
             modoModificarVideoChat = false;
             desenharAnexoPendente();
-            return abrirEditor97(videoAnexo ? "video" : "foto",
-                    "Editar e so no Editor, senhor. Abri ele.");
+            return "A foto ficou so aqui no chat, senhor. "
+                    + "Nao abri o Editor.";
         }
         // Comandos do Editor e troca de foto do perfil: normais.
         if (t.contains("editor")) return null;
@@ -16493,6 +16581,19 @@ return "";
 
     /** 97.0: abre o Editor no link pedido; sem link, abre direto. */
     private String abrirEditor97(String host, String resposta) {
+        // 143.0: logo depois de botar foto no chat, nada abre o
+        // Editor por ela (print 15912: foto no chat e em seguida
+        // "abri o Editor" sem ele pedir). Atualizar o Editor
+        // continua permitido; abrir/editar ele pede de novo
+        // depois, falando ou pelo menu.
+        long fotoChatMs143 = prefs().getLong(
+                "foto_chat_ms_v143", 0L);
+        if (!"atualizar".equals(host) && fotoChatMs143 > 0
+                && System.currentTimeMillis() - fotoChatMs143
+                        < 30000L) {
+            return "A foto ficou so aqui no chat, senhor. "
+                    + "Nao abri o Editor.";
+        }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW,
                     Uri.parse("eduardoeditor://" + host));
@@ -17962,6 +18063,18 @@ return "";
      */
     private void fotoBotadaNoChat101(Bitmap foto) {
         if (foto == null) return;
+        // 143.0 (print 15912): foto botada no chat fica SO no
+        // chat e NAO abre o Editor. Limpa anexo/modo de edicao
+        // e arma a trava para nenhum caminho automatico (menu,
+        // eco, comando atrasado) abrir o Editor logo depois.
+        anexoFoto = null;
+        anexoVideoUri = null;
+        modoModificarFotoChat = false;
+        modoModificarVideoChat = false;
+        fotoChatModificar = null;
+        videoChatModificar = null;
+        prefs().edit().putLong("foto_chat_ms_v143",
+                System.currentTimeMillis()).apply();
         if (!"chat".equals(telaAtual)) mostrarTela("chat");
         desenharBalaoFoto(foto, "");
         guardarNoHistorico(true, "[Foto botada no chat]");
@@ -18474,9 +18587,13 @@ return "";
                         "pedido_codigo_texto_v66", "");
                 long pendenteMs = prefs().getLong(
                         "pedido_codigo_ms_v66", 0L);
+                // 143.0: mesmo assunto (nao so texto igual) ja
+                // montando = nao cria pedido novo nem avisa de novo.
                 if (pendente > 0 && pendenteTexto != null
-                        && normalizar(pendenteTexto)
+                        && (normalizar(pendenteTexto)
                                 .equals(normalizar(pedido))
+                            || nomeAtualizacao139(pendenteTexto)
+                                .equals(nomeAtualizacao139(pedido)))
                         && System.currentTimeMillis() - pendenteMs
                                 < 30L * 60L * 1000L) {
                     final String jaMsg = esperando139(pedido)
@@ -18605,14 +18722,30 @@ return "";
                             .apply();
                     int numero138 = prefs().getInt(
                             "pedido_codigo_issue_v66", 0);
-                    msg = esperando139(pedido)
+                    // 143.0: prova com numero avisa uma vez so por
+                    // assunto; rodada de autocorrecao nao repete.
+                    String assunto143 = nomeAtualizacao139(pedido);
+                    boolean provaJa143 = assunto143.equals(
+                            prefs().getString(
+                                    "aviso_prova_assunto_v143", ""))
+                            && System.currentTimeMillis()
+                                    - prefs().getLong(
+                                            "aviso_prova_ms_v143", 0L)
+                                    < 30L * 60L * 1000L;
+                    if (!provaJa143) prefs().edit()
+                            .putString("aviso_prova_assunto_v143",
+                                    assunto143)
+                            .putLong("aviso_prova_ms_v143",
+                                    System.currentTimeMillis())
+                            .apply();
+                    msg = provaJa143 ? "" : (esperando139(pedido)
                             + " Pedido enviado de verdade, senhor"
                             + (numero138 > 0
                                     ? ": numero " + numero138 : "")
                             + ". Ainda nao atualizou: estou "
                             + "esperando a montagem e os testes; "
                             + "aviso quando ficar pronta para o "
-                            + "senhor confirmar instalar.";
+                            + "senhor confirmar instalar.");
                 } else if (codigo == 401 || codigo == 403) {
                     msg = esperando139(pedido) + " O GitHub recusou a chave, senhor (erro "
                             + codigo + "). Guardei na minha fila; "
@@ -18643,7 +18776,8 @@ return "";
                 if (resultado != null) resultado.setText(fMsg);
                 // 138.0: sucesso avisa com a prova (numero);
                 // falha avisa com o erro verdadeiro.
-                else {
+                // 143.0: vazio = ja avisado uma vez, silencio.
+                else if (fMsg != null && !fMsg.trim().isEmpty()) {
                     adicionarMensagem(false, fMsg);
                     falarResposta(fMsg);
                 }
