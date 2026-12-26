@@ -31,7 +31,7 @@ e a correção repetia o mesmo prompt enorme.
 Servidores gratuitos sem chave primeiro; Gemini só se o
 segredo existir. Nenhum segredo é impresso.
 """
-import concurrent.futures, difflib, http.client, json, os, re, sys, time
+import concurrent.futures, difflib, http.client, json, os, re, subprocess, sys, time
 import unicodedata, urllib.request
 from sanitizar_prompt import sanitizar_prompt
 
@@ -588,7 +588,42 @@ def tentar_aplicar(texto):
     # área permitida. A edição automática aceita somente JSON validado.
     return False, "diff livre bloqueado por segurança; resposta JSON de edits obrigatória", ""
 
+def rodar_testes134():
+    # 134.0: o workflow que esta no repositorio e antigo e nao
+    # roda testes; o montador (que ela sincroniza) roda aqui.
+    # Se a edicao quebrar um contrato, reprova e a rodada de
+    # correcao tenta outra, em vez de falhar a montagem inteira.
+    if not os.path.isdir("tests"):
+        return ""
+    # Sem o contrato de assets embutidos: app/src/main/assets/
+    # codigo so existe depois do build.sh, nao no repositorio;
+    # inclui-lo reprovaria toda montagem.
+    arquivos_teste = sorted(
+        f"tests.{nome[:-3]}" for nome in os.listdir("tests")
+        if nome.startswith("test_") and nome.endswith(".py")
+        and "android_auth" not in nome)
+    if not arquivos_teste:
+        return ""
+    try:
+        r = subprocess.run(
+            [sys.executable, "-m", "unittest"] + arquivos_teste,
+            capture_output=True, text=True, timeout=180)
+    except Exception as e:
+        return f"testes nao rodaram: {e}"
+    if r.returncode == 0:
+        return ""
+    saida = (r.stderr or r.stdout or "").strip().splitlines()
+    return "testes reprovaram: " + " | ".join(saida[-4:])
+
+backup_receita = ler(MAIN) if os.path.exists(MAIN) else None
 ok = tentar_receitas()
+if ok:
+    erro_teste = rodar_testes134()
+    if erro_teste:
+        if backup_receita is not None:
+            gravar(MAIN, backup_receita)
+        print(f"Receita reprovada nos testes: {erro_teste}")
+        ok = False
 erro, perto, texto = "nenhum servidor devolveu diff", "", None
 rodada = 0
 while not ok and rodada < 3:
@@ -616,15 +651,31 @@ while not ok and rodada < 3:
             prompt = PROMPT_BASE + "\n\n" + prompt
     for candidato in candidatos(prompt):
         texto = candidato
+        backup_main = ler(MAIN) if os.path.exists(MAIN) else None
         ok, erro, perto = tentar_aplicar(candidato)
         if ok:
-            break
+            erro_teste = rodar_testes134()
+            if erro_teste:
+                if backup_main is not None:
+                    gravar(MAIN, backup_main)
+                ok, erro = False, erro_teste
+                print(f"Edicao reprovada nos testes ({erro}); "
+                      "revertida, proxima rota.")
+            else:
+                break
         print(f"Edição não aplicou ({erro}); próxima rota.")
     rodada += 1
     if not ok:
         print(f"Rodada {rodada} sem aplicar; "
               f"{'corrigindo focado' if rodada < 3 else 'desistindo'}.")
 if not ok:
+    # 134.0: motivo exato gravado, sem culpar segredo generico.
+    try:
+        with open("motivo_montagem.txt", "w",
+                  encoding="utf-8") as f:
+            f.write(f"Montagem falhou: {erro}\n")
+    except Exception:
+        pass
     print(f"::error::Montagem falhou: {erro}")
     print(f"A edição não aplicou em nenhuma rota: {erro}")
     sys.exit(4)

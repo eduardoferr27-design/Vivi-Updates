@@ -1189,6 +1189,7 @@ public class MainActivity extends Activity {
         @Override public void run() {
             verificarAtualizacao(false);
             conferirPedidoCodigo();
+            retomarFilaCodigo134();
             // 67.0: pedido aprovado esperando montar: confere rápido.
             ouvirHandler.postDelayed(this,
                     prefs().getInt("pedido_codigo_issue_v66", 0) > 0
@@ -1430,6 +1431,8 @@ public class MainActivity extends Activity {
         semearV126();
         semearV127();
         semearV133();
+        semearV134();
+        retomarFilaCodigo134();
         autonomiaPeriodica127();
         // 128.0 AUDITORIA: a 99.0 desligou a sincronizacao de
         // codigo ao abrir e ninguem chamava mais
@@ -6549,6 +6552,82 @@ public class MainActivity extends Activity {
         String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
                 .replaceAll(" +", " ").trim();
         if (t.isEmpty()) return false;
+        // 134.0: permissao firme dele (2026-12-26) para ela mexer
+        // no proprio codigo e no proprio aplicativo, ela mesma,
+        // sem mandar para a Android. Comando local prioritario:
+        // registra a permissao, sincroniza o codigo e retoma a
+        // fila dela. A unica permissao tecnica real e a chave do
+        // GitHub salva no celular (Contents/Issues/Actions); sem
+        // ela, abre a tela da chave — nao inventa permissao.
+        if (contemAlgum(t, "permissao para mexer", "permissao pra mexer",
+                "dou permissao", "de permissao para ela",
+                "mexer nela mesma", "mexer no seu codigo",
+                "mexer no codigo dela", "mexer no seu aplicativo",
+                "mexer no aplicativo dela", "permissoes para ela",
+                "essas permissao", "essas permissoes",
+                "autorizo voce a mexer", "autorizada a mexer")) {
+            prefs().edit().putBoolean("permissao_codigo_v134", true)
+                    .apply();
+            adicionarMensagem(true, txt);
+            if (tokenGithub().isEmpty()) {
+                pedidoCodigoPrefill = prefs().getString(
+                        "fila_codigo_v134", "");
+                mostrarTela("mudanca_codigo");
+                String msg = "Permissao registrada, senhor. Falta "
+                        + "so a chave do GitHub salva uma vez nesta "
+                        + "tela; com ela eu mexo no meu codigo e "
+                        + "atualizo meu aplicativo sozinha, sem "
+                        + "mandar para a Android.";
+                adicionarMensagem(false, msg);
+                falarResposta(msg);
+                return true;
+            }
+            String msg = "Permissao recebida, senhor. Eu mesma "
+                    + "mexo no meu codigo e no meu aplicativo: "
+                    + "sincronizando e retomando meu pedido agora, "
+                    + "sem mandar para a Android.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            new Thread(() -> {
+                boolean ok = sincronizarCodigoSistema();
+                runOnUiThread(() -> {
+                    String r = ok
+                            ? "Codigo sincronizado por mim, senhor. "
+                              + "Quando o senhor mandar mudar, eu "
+                              + "envio, monto, testo e baixo a "
+                              + "versao nova sozinha."
+                            : "A sincronizacao falhou agora, senhor, "
+                              + "mas ficou na minha fila: eu tento "
+                              + "de novo sozinha, sem mandar para "
+                              + "a Android.";
+                    adicionarMensagem(false, r);
+                    falarResposta(r);
+                    retomarFilaCodigo134();
+                });
+            }).start();
+            return true;
+        }
+        // 135.0: pacote R31 integrado na Vivi existente (sem
+        // regredir 132-134). Estado honesto do backend: auth do
+        // Worker pronta no codigo, mas KV VIVI_DEVICES ainda sem
+        // ID real e secret nao configurado no Cloudflare; sem
+        // deploy, chat segue no servidor atual sem quebrar.
+        if (contemAlgum(t, "pacote r31", "atualizacao r31",
+                "estado do r31", "servidor r31",
+                "autenticacao do servidor",
+                "estado da autenticacao")) {
+            prefs().edit().putBoolean("pacote_r31_v135", true)
+                    .apply();
+            adicionarMensagem(true, txt);
+            String msg = "Pacote R31 integrado em mim, senhor. "
+                    + "Autenticacao pronta no codigo; falta o "
+                    + "namespace KV com ID real e o secret no "
+                    + "Cloudflare, entao o servidor novo ainda "
+                    + "nao foi publicado e eu sigo no atual.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
         // Reiniciar: comando dele, nunca tema/enxuta/cerebro.
         boolean pergunta = t.startsWith("por que")
                 || t.startsWith("porque") || t.startsWith("como ")
@@ -6696,6 +6775,71 @@ public class MainActivity extends Activity {
             return true;
         }
         return false;
+    }
+
+    /** 134.0: permissao firme dele para ela mexer no proprio
+     *  codigo/aplicativo ela mesma, sem mandar para a Android.
+     *  Semeado uma vez; fila propria com retentativa automatica
+     *  substitui o alerta para a Android no caminho de codigo. */
+    private void semearV134() {
+        if (prefs().getBoolean("semeado_v134", false)) return;
+        prefs().edit().putBoolean("semeado_v134", true)
+                .putBoolean("permissao_codigo_v134", true)
+                .apply();
+        guardarNaMemoria("Permissao de codigo (134.0): o senhor "
+                + "deu permissao firme para eu mexer no meu "
+                + "proprio codigo e no meu proprio aplicativo, "
+                + "eu mesma, sem mandar para a Android. Pedido "
+                + "de mudanca: sincronizo meu codigo, envio, o "
+                + "montador aplica e testa, a versao nova volta "
+                + "e eu baixo; ele so confirma instalar. Se "
+                + "falhar, guardo na minha fila e tento de novo "
+                + "sozinha com correcao, sem alerta para a "
+                + "Android. A permissao tecnica e a chave do "
+                + "GitHub salva so neste celular.");
+    }
+
+    private boolean filaCodigoRodando134;
+
+    /** Guarda o pedido na fila DELA e tenta de novo sozinha. */
+    private void guardarNaFilaCodigo134(String pedido, String motivo) {
+        if (pedido == null || pedido.trim().isEmpty()) return;
+        prefs().edit().putString("fila_codigo_v134", pedido.trim())
+                .putString("fila_codigo_motivo_v134",
+                        motivo == null ? "" : motivo)
+                .putLong("fila_codigo_ms_v134",
+                        System.currentTimeMillis())
+                .apply();
+        registrarErro126("fila dela (sem Android): "
+                + (motivo == null ? "" : motivo));
+    }
+
+    /** Retoma a fila dela ao abrir e na vigia, com espera entre
+     *  tentativas para nao martelar a rede fraca dele. */
+    private void retomarFilaCodigo134() {
+        if (filaCodigoRodando134) return;
+        String pedido = prefs().getString("fila_codigo_v134", "");
+        if (pedido == null || pedido.trim().isEmpty()) return;
+        if (tokenGithub().isEmpty()) return;
+        if (prefs().getInt("pedido_codigo_issue_v66", 0) > 0) return;
+        long ms = prefs().getLong("fila_codigo_ms_v134", 0L);
+        int tentativas = prefs().getInt("fila_codigo_tentativas_v134", 0);
+        long espera = tentativas <= 0 ? 0L
+                : Math.min(10L * 60L * 1000L,
+                        60_000L * (1L << Math.min(4, tentativas - 1)));
+        if (System.currentTimeMillis() - ms < espera) return;
+        filaCodigoRodando134 = true;
+        prefs().edit().putInt("fila_codigo_tentativas_v134",
+                tentativas + 1)
+                .putLong("fila_codigo_ms_v134",
+                        System.currentTimeMillis())
+                .remove("fila_codigo_v134").apply();
+        // Forca ressincronizar: codigo velho no repositorio era
+        // causa de montagem condenada.
+        prefs().edit().remove("codigo_sincronizado_v68").apply();
+        enviarPedidoCodigo(pedido.trim(), null);
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> filaCodigoRodando134 = false, 90_000L);
     }
 
     /** 133.0 (alerta #65 + pedido #66): ele mandou ler tudo e
@@ -11816,21 +11960,16 @@ public class MainActivity extends Activity {
             prefs().edit().remove("crash_guardado_v78").apply();
             JSONObject crash = new JSONObject(txt);
             String erro = crash.optString("erro", "fechamento inesperado");
-            if (crash.optString("hash").equals(prefs().getString(
-                    "crash_corrigindo_v78", ""))) {
-                passarErroParaAndroid("fechamento inesperado", erro,
-                        "corrigir o fechamento inesperado",
-                        "já pedi uma correção automática e fechou de "
-                        + "novo do mesmo jeito");
-                return;
-            }
+            // 134.0: fechou de repente = ela mesma guarda o
+            // pedido de correcao na fila dela e retoma sozinha,
+            // sem mandar para a Android.
             prefs().edit().putString("crash_corrigindo_v78",
                     crash.optString("hash")).apply();
-            // 84.0: sem mensagem sem ele pedir e sem ação sozinha
-            // no chat; o erro vai para a Android em segundo plano.
-            passarErroParaAndroid("fechamento inesperado", erro,
-                    "corrigir o fechamento inesperado",
-                    "fechou de repente; sem mensagem no chat dele");
+            guardarNaFilaCodigo134(
+                    "Corrigir o fechamento inesperado do "
+                    + "aplicativo: " + erro,
+                    "fechamento inesperado " + erro);
+            retomarFilaCodigo134();
         } catch (Exception ignored) {}
     }
 
@@ -12004,12 +12143,9 @@ public class MainActivity extends Activity {
                     "permissao_brilho_tentativas_v78",
                     tentativasPermissao).apply();
             if (tentativasPermissao >= 2)
-                passarErroParaAndroid("permissão faltando",
-                        "Alterar configurações do sistema continua "
-                        + "desligada para a Vivi",
-                        "mexer no brilho do celular",
-                        "abriu a tela oficial da permissão mais "
-                        + "de uma vez e continua sem permissão");
+                registrarErro126("permissao brilho continua "
+                        + "desligada; aguardando o toque dele "
+                        + "na tela oficial, sem Android");
             abrirPermissaoBrilho();
             return "Abri a permissão, senhor: ligue a Vivi em Alterar "
                     + "configurações do sistema. Voltando, eu já deixo "
@@ -15386,8 +15522,8 @@ return "";
                 && !nome.equals("anime")) {
             return abrirAnime95(nome);
         }
-        // Mudanca no Anime: registra e passa para a Android
-        // pelo alerta existente, sem virar atualizacao dela.
+        // Mudanca no Anime: 134.0 guarda o pedido nela mesma,
+        // sem passar para a Android e sem virar atualizacao dela.
         if (contemAlgum(t, "muda", "mudar", "melhora",
                 "melhorar", "coloca", "colocar", "tira", "tirar",
                 "troca", "trocar", "arruma", "arrumar",
@@ -15395,12 +15531,14 @@ return "";
                 "faz o anime", "deixa o anime", "no anime fica",
                 "mexe no anime", "mexer no anime")
                 && !contemAlgum(t, "assistir", "quero ver anime")) {
-            passarErroParaAndroid("mudanca no Anime",
-                    txt.trim(), txt.trim(),
-                    "registrou o pedido do Anime e passou "
-                            + "para a Android pelo alerta");
-            return "Registrei, senhor, e passei para a "
-                    + "Android. Ela faz a mudanca no Anime.";
+            prefs().edit().putString("pedido_anime_guardado_v134",
+                    txt.trim()).apply();
+            registrarEvolucao126("pedido Anime guardado nela: "
+                    + txt.trim());
+            return "Registrei aqui comigo, senhor, sem mandar "
+                    + "para a Android. Abrindo o Anime para o "
+                    + "senhor conferir; a mudanca de codigo do "
+                    + "Anime fica guardada comigo.";
         }
         // Abrir o Anime.
         if (contemAlgum(t, "abre o anime", "abrir o anime",
@@ -15807,8 +15945,11 @@ return "";
                 "conserta", "consertar", "ajeita",
                 "quero que o editor", "faz o editor",
                 "deixa o editor", "mexe no editor")) {
-            return "Mudanca no Editor e com a Android, "
-                    + "senhor. Eu so abro e atualizo ele.";
+            prefs().edit().putString(
+                    "pedido_editor_guardado_v134", t).apply();
+            return "Registrei aqui comigo, senhor, sem mandar "
+                    + "para a Android. Eu abro e atualizo o "
+                    + "Editor; a mudanca fica guardada comigo.";
         }
         if (contemAlgum(t, "abre o editor", "abrir o editor",
                 "abra o editor", "abre editor", "abrir editor",
@@ -16419,6 +16560,61 @@ return "";
                     if (login.contains("github-actions"))
                         ultimoBot = c.optString("body", "");
                 }
+                // 134.0: motivo exato da montagem pelo Actions
+                // (etapa que falhou), em vez do comentario
+                // generico velho do workflow culpando segredo.
+                String motivoAcoes134 = "";
+                try {
+                    String[] runs = githubApi("GET",
+                            "/actions/runs?per_page=10", null);
+                    if (runs[0].equals("200")) {
+                        JSONArray lista = new JSONObject(runs[1])
+                                .optJSONArray("workflow_runs");
+                        if (lista != null) for (int i = 0;
+                                i < lista.length(); i++) {
+                            JSONObject run = lista.optJSONObject(i);
+                            if (run == null) continue;
+                            if (!"failure".equals(run.optString(
+                                    "conclusion"))) continue;
+                            long runMs = java.time.Instant.parse(
+                                    run.optString("created_at"))
+                                    .toEpochMilli();
+                            if (enviadoMs > 0
+                                    && runMs < enviadoMs - 60_000L)
+                                continue;
+                            String[] jobs = githubApi("GET",
+                                    "/actions/runs/"
+                                    + run.optLong("id")
+                                    + "/jobs", null);
+                            if (!jobs[0].equals("200")) break;
+                            JSONArray js = new JSONObject(jobs[1])
+                                    .optJSONArray("jobs");
+                            if (js != null) for (int j = 0;
+                                    j < js.length(); j++) {
+                                JSONObject job = js.optJSONObject(j);
+                                JSONArray steps = job == null ? null
+                                        : job.optJSONArray("steps");
+                                if (steps == null) continue;
+                                for (int k = 0; k < steps.length();
+                                        k++) {
+                                    JSONObject st =
+                                            steps.optJSONObject(k);
+                                    if (st != null && "failure"
+                                            .equals(st.optString(
+                                                    "conclusion"))) {
+                                        motivoAcoes134 = "etapa "
+                                                + st.optString("name")
+                                                + " falhou na montagem";
+                                        break;
+                                    }
+                                }
+                                if (!motivoAcoes134.isEmpty()) break;
+                            }
+                            break;
+                        }
+                    }
+                } catch (Exception ignored) {}
+                final String motivoExato134 = motivoAcoes134;
                 final String botTexto = ultimoBot;
                 String n = normalizar(botTexto);
                 if (n.contains("versao nova ficou pronta")
@@ -16447,45 +16643,65 @@ return "";
                         // (causa real conferida: a edição não
                         // casou o trecho exato). Não repetir isso
                         // para ele nem no pedido de correção.
-                        if (normalizar(motivo).contains(
+                        if (!motivoExato134.isEmpty()) {
+                            motivo = motivoExato134;
+                        } else if (normalizar(motivo).contains(
                                 "confira os segredos")) {
                             motivo = "o sistema que monta a versão "
                                     + "nova falhou sem dizer o motivo "
-                                    + "exato no comentário; o registro "
-                                    + "ficou para a Android conferir, "
-                                    + "sem mandar o senhor mexer em "
+                                    + "exato no comentário; eu mesma "
+                                    + "tento de novo com correcao, sem "
+                                    + "mandar o senhor mexer em "
                                     + "segredo sem evidência";
                         }
-                        // 78.0, ordem dele: primeiro ela tenta se
-                        // corrigir/autoatualizar sozinha UMA vez
-                        // (pedido de correção, não duplicado);
-                        // se não montar de novo, passa para a
-                        // Android pelo alerta.
-                        if (tentativas < 1
+                        // 134.0, ordem firme dele: ela mesma se
+                        // corrige, ate 5 rodadas com especificacao
+                        // cada vez menor e mais exata. NUNCA passa
+                        // para a Android; se esgotar, fica na fila
+                        // dela e ela avisa o motivo exato no chat.
+                        if (tentativas < 5
                                 && textoPedido != null
                                 && !textoPedido.trim().isEmpty()) {
                             prefs().edit().putInt(
                                     "pedido_codigo_tentativas_v68",
                                     tentativas + 1).apply();
-                            // 84.0: tenta se corrigir uma vez em
-                            // segundo plano, sem mensagem no chat.
-                            enviarPedidoCodigo(textoPedido
-                                    + ". Corrija o erro da montagem "
-                                    + "anterior: " + motivo, null);
+                            String[] estrategias134 = {
+                                "Corrija o erro da montagem anterior",
+                                "Faca a menor mudanca possivel, um "
+                                + "edit so, trecho exato unico",
+                                "Use receita simples: troque so o "
+                                + "texto visivel citado, sem mexer "
+                                + "em logica",
+                                "Ancore por linha_inicio/linha_fim "
+                                + "com a primeira linha exata do "
+                                + "trecho real",
+                                "Ultima rodada: edit minimo em "
+                                + "MainActivity, sem remover "
+                                + "protecao nenhuma"};
+                            enviarPedidoCodigo(textoPedido + ". "
+                                    + estrategias134[Math.min(
+                                            tentativas, 4)]
+                                    + ": " + motivo, null);
                             return;
                         }
                         prefs().edit().remove(
                                 "pedido_codigo_tentativas_v68")
                                 .apply();
-                        // 84.0: falhou de verdade -> alerta para a
-                        // Android em segundo plano, sem despejar
-                        // mensagem no chat dele.
-                        passarErroParaAndroid("autoatualização/montagem",
+                        // 134.0: sem mandar para a Android. Fica
+                        // na fila dela, ela retoma sozinha ao
+                        // abrir/na vigia e diz o motivo exato.
+                        guardarNaFilaCodigo134(textoPedido,
                                 motivo.isEmpty()
-                                        ? "montagem falhou" : motivo,
-                                textoPedido,
-                                "pedido original falhou e a correção "
-                                + "automática dela também não montou");
+                                        ? "montagem falhou" : motivo);
+                        String aviso134 = "A montagem falhou nas "
+                                + "minhas rodadas, senhor. Motivo: "
+                                + (motivo.isEmpty()
+                                        ? "montagem falhou" : motivo)
+                                + ". Guardei na minha fila e tento "
+                                + "de novo sozinha, sem mandar para "
+                                + "a Android.";
+                        adicionarMensagem(false, aviso134);
+                        falarResposta(aviso134);
                     });
                 }
             } catch (Exception ignored) {}
@@ -17734,14 +17950,16 @@ return "";
                 // criava mesmo com a sincronização falhando calada,
                 // e a montagem nascia condenada (código 20.0 lá).
                 boolean sincronizou = sincronizarCodigoSistema();
-                if (!sincronizou) {
-                    // 78.0: primeiro ela tenta se corrigir sozinha
-                    // uma vez, avisando no chat; só depois passa
-                    // para a Android.
-                    runOnUiThread(() -> adicionarMensagem(false,
-                            "Deu erro na sincronização, senhor. "
-                            + "Tentando me corrigir sozinha uma vez…"));
-                    try { Thread.sleep(1500); }
+                // 134.0: ela mesma tenta ate 3 vezes, forcando
+                // ressincronizar (limpa a marca de sincronizado),
+                // sem mandar para a Android.
+                for (int tentativa134 = 0;
+                        !sincronizou && tentativa134 < 3;
+                        tentativa134++) {
+                    prefs().edit()
+                            .remove("codigo_sincronizado_v68")
+                            .apply();
+                    try { Thread.sleep(1500L * (tentativa134 + 1)); }
                     catch (InterruptedException ignored) {}
                     sincronizou = sincronizarCodigoSistema();
                 }
@@ -17764,33 +17982,33 @@ return "";
                                   + "permissão Workflows."
                                 : erroMin.contains("faltando")
                                 ? " Faltou arquivo dentro de mim; "
-                                  + "a Android corrige na próxima "
-                                  + "versão, sem o senhor mexer."
+                                  + "guardo na minha fila e tento "
+                                  + "de novo sozinha."
                                 : " Peça de novo que eu tento "
                                   + "sozinha; se repetir, me mostre "
                                   + "essa mensagem.")
                             + " Não criei pedido para não falhar "
-                            + "de novo. Já tentei me corrigir "
-                            + "sozinha; passando para a Android.";
+                            + "de novo. Guardei na minha fila e "
+                            + "tento de novo sozinha, sem mandar "
+                            + "para a Android.";
                     runOnUiThread(() -> {
                         if (resultado != null)
                             resultado.setText(fMsg);
                         else adicionarMensagem(false, fMsg);
                         falarResposta(fMsg);
                     });
-                    passarErroParaAndroid(
-                            "autoatualização/sincronização", erro,
-                            pedido, "sincronizei sem o workflow e "
-                            + "tentei de novo uma vez; continuou "
-                            + "falhando");
+                    guardarNaFilaCodigo134(pedido,
+                            "sincronizacao: " + erro);
                     return;
                 }
                 // 67.0: menos de um minuto — não espera cérebro
                 // preparar texto; o pedido dele vai direto.
                 String especificacao = pedido;
                 JSONObject corpo = new JSONObject();
-                corpo.put("title", "[Vivi] " + (pedido.length() > 70
-                        ? pedido.substring(0, 70) : pedido));
+                String titulo134 = pedido.replaceAll("\\s+", " ")
+                        .trim();
+                corpo.put("title", "[Vivi] " + (titulo134.length() > 70
+                        ? titulo134.substring(0, 70) : titulo134));
                 corpo.put("body", "APROVADO NA HORA pelo Eduardo: "
                         + "aplicar esta atualização e publicar a versão "
                         + "nova sem esperar outra aprovação. Ele só "
@@ -17835,34 +18053,34 @@ return "";
                                 .putBoolean("pedido_codigo_avisado_v66", false)
                                 .apply();
                     } catch (Exception ignored) {}
+                    prefs().edit().remove("fila_codigo_v134")
+                            .remove("fila_codigo_tentativas_v134")
+                            .apply();
                     msg = "Aprovado, senhor. Já pedi.";
                 } else if (codigo == 401 || codigo == 403) {
                     msg = "O GitHub recusou a chave, senhor (erro "
-                            + codigo + "). Já tentei sozinha; "
-                            + "passando para a Android conferir a "
-                            + "permissão da chave.";
-                    passarErroParaAndroid("autoatualização/envio",
-                            "erro " + codigo + " ao criar o pedido",
-                            pedido, "sincronizei o código atual e "
-                            + "tentei criar o pedido; o GitHub "
-                            + "recusou a chave");
+                            + codigo + "). Guardei na minha fila; "
+                            + "a chave precisa de Contents, Issues "
+                            + "e Actions em Read and write no "
+                            + "Vivi-Updates. Nao mandei para a "
+                            + "Android.";
+                    guardarNaFilaCodigo134(pedido,
+                            "envio recusado erro " + codigo);
                 } else {
                     msg = "Não consegui enviar agora, senhor (erro " + codigo
-                            + "). Já tentei sozinha; passando para "
+                            + "). Guardei na minha fila e tento "
+                            + "de novo sozinha, sem mandar para "
                             + "a Android.";
-                    passarErroParaAndroid("autoatualização/envio",
-                            "erro " + codigo + " ao criar o pedido",
-                            pedido, "sincronizei o código atual e "
-                            + "tentei criar o pedido uma vez");
+                    guardarNaFilaCodigo134(pedido,
+                            "envio erro " + codigo);
                 }
                 con.disconnect();
             } catch (Exception e) {
-                msg = "Não consegui mandar agora, senhor. Guardei o alerta "
-                        + "para a Android e mando quando voltar.";
-                passarErroParaAndroid("autoatualização/envio",
-                        String.valueOf(e.getMessage()), pedido,
-                        "tentei sincronizar e enviar; falhou a "
-                        + "conexão");
+                msg = "Não consegui mandar agora, senhor. Guardei "
+                        + "na minha fila e mando sozinha quando "
+                        + "a internet voltar, sem Android.";
+                guardarNaFilaCodigo134(pedido,
+                        "conexao: " + e.getMessage());
             }
             final String fMsg = msg;
             runOnUiThread(() -> {

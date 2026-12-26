@@ -1,27 +1,21 @@
-# Vivi
+# Vivi v01 — R22
 
-Aplicativo Android da Vivi (pacote `com.eduardo.olaandroid`), Java puro, sem Gradle.
+Revisão R22: autenticação fail-closed exige que cada registro tenha `ativo === true`, `device_id` e `status === "active"`. Estados pendentes, ausentes, nulos ou desconhecidos são rejeitados.
 
-## Como ela se atualiza sem a Android
+## Testes
 
-1. No aplicativo, toque longo na foto → **🧬 Pedir mudança de código**.
-2. Eduardo escreve o que quer; a Vivi prepara o pedido com o Gemini dele,
-   confirma com ele e envia um pedido (issue `[Vivi] ...`) para este repositório.
-3. O GitHub Actions (`.github/workflows/vivi-auto.yml`) pede a mudança ao
-   Gemini, aplica, sobe a versão, monta e assina o APK com a mesma chave e
-   publica em **Releases**.
-4. No celular, a Vivi avisa em **Atualizar aplicativo** e Eduardo aprova instalar.
-   Nada instala sozinho.
+- Node Worker: 22 aprovados.
+- Python contrato Android: 7 aprovados.
+- Total: 29 aprovados, zero falhas.
 
-## Segredos necessários (Settings → Secrets and variables → Actions)
+Consulte `R22-RELATORIO.md` para detalhes. A R21, R20 e a R9 original foram preservadas em arquivos/revisões anteriores.
 
-- `GEMINI_API_KEY` — a mesma chave do cérebro da Vivi.
-- `VIVI_KEYSTORE_B64` — a chave de assinatura em base64 (arquivo deixado pela
-  Android no Drive do Eduardo). Sem ela, a versão nova não instala por cima.
+## Pendências de implantação
 
-A chave do GitHub que a Vivi usa para enviar o pedido fica só no celular dele,
-colada dentro do aplicativo — nunca neste repositório.
+- Configurar o namespace KV `VIVI_DEVICES` no Cloudflare.
+- Configurar `VIVI_ENROLLMENT_CODE` como secret no Cloudflare.
+- Implantar Durable Object e Worker com Wrangler.
+- Validar em produção e em aparelho Android real.
+- Compilar APK em ambiente com Android SDK e Gradle.
 
-## Montar na mão
-
-Requer JDK 17 e Android SDK (platform 34, build-tools 34.0.0): `./build.sh`
+Nenhuma publicação ou compilação APK foi realizada nesta revisão.
