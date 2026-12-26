@@ -31,8 +31,9 @@ e a correção repetia o mesmo prompt enorme.
 Servidores gratuitos sem chave primeiro; Gemini só se o
 segredo existir. Nenhum segredo é impresso.
 """
-import concurrent.futures, difflib, http.client, json, os, re, subprocess, sys, time
+import concurrent.futures, difflib, http.client, json, os, re, sys, time
 import unicodedata, urllib.request
+from sanitizar_prompt import sanitizar_prompt
 
 pedido = os.environ.get("PEDIDO", "").strip()
 chave = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -75,12 +76,20 @@ def balanceado(texto):
 def validar(arq, antes, depois):
     if antes == depois:
         return "sem mudança"
+    if arq != MAIN:
+        return "edição bloqueada: somente MainActivity.java é editável automaticamente"
     va = re.search(r"VERSION_CODE = \d+", antes)
     vd = re.search(r"VERSION_CODE = \d+", depois)
     if va and vd and va.group(0) != vd.group(0):
         return "edição tentou mexer na versão"
     if balanceado(antes) != balanceado(depois):
         return "chaves desbalanceadas depois da edição"
+    # A atualização visual não pode remover os pontos de autenticação.
+    for marcador in ("AutenticacaoVivi.aplicar(",
+                     "AutenticacaoVivi.enrolar(",
+                     'setRequestProperty("Authorization"'):
+        if depois.count(marcador) < antes.count(marcador):
+            return f"edição bloqueada: tentou remover proteção {marcador}"
     return ""
 
 # ------------------------------------------------------------------
@@ -387,7 +396,8 @@ ROTAS = (
 )
 
 def _uma_rota(url, modelo, prompt):
-    prompt_rota = prompt
+    # Última barreira: não transmitir credenciais encontradas no código/pedido.
+    prompt_rota = sanitizar_prompt(prompt)
     if "pollinations" in url and len(prompt) > 14000:
         prompt_rota = prompt[:7000] + "\n...\n" + prompt[-6000:]
     corpo = json.dumps({
@@ -409,6 +419,7 @@ def _uma_rota(url, modelo, prompt):
     return modelo, (dados["choices"][0]["message"].get("content") or "")
 
 def _gemini(prompt):
+    prompt = sanitizar_prompt(prompt)
     corpo = json.dumps({
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2,
@@ -490,8 +501,8 @@ def trecho_mais_proximo(arq, procurado):
 def aplicar_um_edit(ed):
     arq = str(ed.get("arquivo", "")).strip()
     substituir = str(ed.get("substituir", ""))
-    if not arq.startswith("app/src/main/java/") or ".." in arq:
-        return False, f"arquivo fora do permitido: {arq}", ""
+    if arq != MAIN:
+        return False, "arquivo fora da lista segura; somente MainActivity.java pode ser alterado", ""
     if not os.path.exists(arq):
         return False, f"arquivo não existe: {arq}", ""
     antes = ler(arq)
@@ -573,28 +584,9 @@ def tentar_aplicar(texto):
                     gravar(a, conteudo)
                 return False, erro, perto
         return True, "", ""
-    # Diff unificado como reserva.
-    texto = re.sub(r"^```(?:diff)?\s*|\s*```$", "", texto.strip())
-    i = texto.find("diff --git")
-    if i < 0:
-        i = texto.find("--- a/")
-    if i > 0:
-        texto = texto[i:]
-    if "+++" not in texto:
-        return False, "resposta sem JSON de edits nem diff", ""
-    open("/tmp/mudanca.diff", "w", encoding="utf-8").write(texto + "\n")
-    erro = ""
-    for cmd in (["git", "apply", "--3way", "--whitespace=nowarn",
-                 "/tmp/mudanca.diff"],
-                ["git", "apply", "--unidiff-zero", "--whitespace=nowarn",
-                 "/tmp/mudanca.diff"],
-                ["patch", "-p1", "--forward", "--fuzz=3",
-                 "-i", "/tmp/mudanca.diff"]):
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        if r.returncode == 0:
-            return True, "", ""
-        erro = (r.stderr or r.stdout or "")[:800]
-    return False, erro, ""
+    # Diffs livres foram desativados: podem alterar arquivos fora da
+    # área permitida. A edição automática aceita somente JSON validado.
+    return False, "diff livre bloqueado por segurança; resposta JSON de edits obrigatória", ""
 
 ok = tentar_receitas()
 erro, perto, texto = "nenhum servidor devolveu diff", "", None
@@ -633,19 +625,8 @@ while not ok and rodada < 3:
         print(f"Rodada {rodada} sem aplicar; "
               f"{'corrigindo focado' if rodada < 3 else 'desistindo'}.")
 if not ok:
-    # 129.0 (issue #61): motivo EXATO gravado para o workflow
-    # comentar na issue; nunca culpar segredo sem evidência.
-    motivo = f"a edição não aplicou em nenhuma rota: {erro}"
     print(f"::error::Montagem falhou: {erro}")
     print(f"A edição não aplicou em nenhuma rota: {erro}")
-    try:
-        open("motivo_montagem.txt", "w", encoding="utf-8").write(motivo)
-    except Exception:
-        pass
-    saida = os.environ.get("GITHUB_OUTPUT")
-    if saida:
-        with open(saida, "a") as f:
-            f.write("motivo=" + motivo.replace("\n", " ")[:500] + "\n")
     sys.exit(4)
 
 # Sobe a versão em todos os lugares (Config.java é a fonte).

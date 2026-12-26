@@ -1,40 +1,38 @@
-# Servidor da Vivi (grátis) — acesso para a Vivi e para a Android
+# Servidor da Vivi — estado de segurança R14
 
-PUBLICADO em 2026-12-25 na conta Cloudflare do Eduardo (acesso
-total concedido por ele): https://vivi.eduardoferr27.workers.dev
-— ligado na Vivi como padrão a partir da 70.0, sem ele colar nada.
-Conferido no ar: GET / responde ok e POST /v1/chat/completions
-respondeu. Para republicar um dia, o passo manual é:
+## Estado confirmado deste pacote
 
-1. Entre em dash.cloudflare.com com a conta dele.
-2. Workers & Pages → Create → Create Worker → nome `vivi` → Deploy.
-3. Edit code: apague o exemplo, cole o `worker.js` inteiro → Deploy.
-4. Copie o endereço que aparece (termina em `.workers.dev`).
-5. Na Vivi: Opções ⋮ → Cérebro → "Servidor dela" → cole o endereço →
-   Salvar e testar. Ou mande no chat dela: `meu servidor é <endereço>`.
+Este pacote contém o Worker com autenticação individual R12 e enrolamento atômico R14. **Não há comprovação de que esta versão esteja publicada no Cloudflare.** Um histórico antigo abaixo descrevia um Worker anterior, sem autenticação; ele não deve ser tratado como configuração segura atual. Não use o endpoint antigo para tráfego privado até confirmar que a R14 foi implantada e testada.
 
-Acesso: a Vivi e a Android usam o mesmo endereço, sem chave.
-A Vivi se identifica com `X-Cliente: vivi`; a Android, `X-Cliente: android`.
-Conferir se está no ar: abrir o endereço no navegador mostra
-`{"ok":true,"servidor":"vivi",...}`.
+## Proteções implementadas no código
 
-O que ele faz: recebe a conversa da Vivi (ou da Android) e gira os
-servidores grátis sem chave por trás; se um limitar, tenta o próximo.
-Limite honesto: quem responde são servidores grátis de terceiros, que
-ainda podem limitar/falhar — o servidor dela organiza e tenta de novo
-sozinho, não cria uso infinito. Não guarda conversa, não pede senha
-nem código, e não tem chave nenhuma dentro.
-92.0: servidor melhorado e republicado em 2026-12-25 — rotas/modelos grátis mais fortes primeiro em corrida paralela (Cloudflare 70B, OVH gpt-oss-120b/Llama-3.3-70B/Mistral, Kilo; reserva CF 8B, gpt-oss-20b, Qwen, Pollinations, LLM7), resposta curta por padrão, saudação na hora, montagem de código detectada com instrução de contexto numerado e edição por linha_inicio/linha_fim (só JSON, mais tokens, timeout maior) e limpeza de resumo/aprovação grudada. Sem chave nova e sem pagar. Testado no ar: estado 92.0, oi local, pergunta curta e edição por linhas.
+- Rotas de negócio exigem `Authorization: Bearer` com token individual.
+- Tokens aleatórios são armazenados apenas como hashes no KV e expiram em 30 dias.
+- O app guarda o token cifrado com AES-GCM e Android Keystore.
+- `POST /v1/device/enroll` exige o secret `VIVI_ENROLLMENT_CODE`, não incluído no APK.
+- O Durable Object `ViviEnrollmentGuard` serializa o uso único do código e o limite de tentativas.
+- Sem KV ou Durable Object, o Worker falha fechado.
 
-Editor 1.6 (2026-12-25): nova rota POST /editar-foto no mesmo
-worker (prompt + image_b64 até ~512px) usando Workers AI
-FLUX.2 klein-4b/9b/dev em corrida, sem nudez. Republicado pela
-conexão Cloudflare; teste real respondeu cota grátis diária de
-10.000 neurônios esgotada naquele dia (a conversa da Vivi
-também usa a mesma cota) — volta no dia seguinte. GET / e
-/v1/chat/completions preservados.
+## Configuração necessária antes de publicar
 
-Separado em 2026-12-25: código novo em ~/workspace/servidor-eduardo/
-(vivi.js, editor.js, anime.js, comum.js, worker.js), publicado no
-mesmo endereço com rotas antigas mantidas. Cota Workers AI continua
-compartilhada da conta; Vivi tenta externas primeiro, Anime não gasta.
+1. Crie um namespace KV no Cloudflare e adicione o binding `VIVI_DEVICES` ao `wrangler.toml`, usando o ID real fornecido pela conta. O bloco-modelo está comentado no arquivo; não invente nem reutilize IDs.
+2. Configure `VIVI_ENROLLMENT_CODE` como secret do Worker (`wrangler secret put VIVI_ENROLLMENT_CODE`). Use um código forte, temporário e fora do APK/repositório.
+3. Confira a migration `v1-enrollment-guard` e a compatibilidade de Durable Objects SQLite no ambiente Cloudflare.
+4. Execute os testes locais e valide a configuração com uma versão atual do Wrangler.
+5. Só então faça deploy, após autorização explícita do titular.
+6. Teste enrolamento, chamadas autenticadas, revogação e rejeição sem token no endpoint implantado.
+
+**Não publique antes de configurar KV e secret.** O binding Durable Object já está declarado; o binding KV requer o ID real da conta e por isso não pode ser preenchido neste pacote.
+
+## Testes locais
+
+```bash
+node --check worker.js
+node --test tests/auth-r12.test.mjs tests/auth-r14.test.mjs
+```
+
+## Limitações conhecidas
+
+- O token é gravado no KV depois do consumo do código no Durable Object. Se a gravação falhar, o código administrativo fica consumido e deve ser substituído.
+- O APK ainda precisa ser compilado com Android SDK/Gradle e testado no aparelho.
+- Nenhuma publicação ou teste de produção é alegado por este pacote.

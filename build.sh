@@ -24,7 +24,7 @@ mkdir -p app/src/main/assets/codigo
 # que nao estava la (erro do print dele). O workflow que ja esta
 # no Vivi-Updates chama o script novo sincronizado.
 for f in build.sh ola-android-version.json LEIA-ME.md \
-    scripts/aplicar_mudanca.py \
+    scripts/aplicar_mudanca.py scripts/sanitizar_prompt.py \
     app/src/main/AndroidManifest.xml; do
   mkdir -p "app/src/main/assets/codigo/$(dirname "$f")"
   cp "$f" "app/src/main/assets/codigo/$f"
@@ -39,7 +39,7 @@ find app/src/main/assets/codigo -type f | sed 's|app/src/main/assets/codigo/||' 
 rm -rf build && mkdir -p build/compiled build/classes build/dex
 "$BT/aapt2" compile --dir app/src/main/res -o build/compiled/res.zip
 "$BT/aapt2" link -o build/unsigned.apk -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml \
-  -A app/src/main/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-129} --version-name ${VERSION_NAME:-129.0} \
+  -A app/src/main/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-131} --version-name ${VERSION_NAME:-131.0} \
   build/compiled/res.zip
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 "$JAVA_HOME/bin/javac" -g:none -encoding UTF-8 -source 17 -target 17 -cp "$ANDROID_JAR" -d build/classes @build/sources.txt
@@ -48,11 +48,20 @@ cp build/unsigned.apk build/with-dex.apk
 (cd build/dex && zip -q ../with-dex.apk classes.dex)
 "$BT/zipalign" -f 4 build/with-dex.apk build/aligned.apk
 KS="${KEYSTORE_PATH:-debug.keystore}"
-if [ ! -f "$KS" ]; then
-  "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Teste,C=BR"
+KS_PASS="${KEYSTORE_PASSWORD:-android}"
+KS_ALIAS="${KEY_ALIAS:-androiddebugkey}"
+KEY_PASS="${KEY_PASSWORD:-android}"
+if [ -n "${KEYSTORE_PATH:-}" ] && [ ! -f "$KS" ]; then
+  echo "Keystore informado em KEYSTORE_PATH não existe; recusando gerar outra chave." >&2
+  exit 1
 fi
-"$BT/apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android \
+if [ ! -f "$KS" ]; then
+  "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$KS" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+    -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Teste,C=BR"
+fi
+# Confirma arquivo, senha e alias antes de assinar. Não imprime credenciais.
+"$JAVA_HOME/bin/keytool" -list -keystore "$KS" -storepass "$KS_PASS" -alias "$KS_ALIAS" >/dev/null
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" --key-pass "pass:$KEY_PASS" \
   --out OlaAndroid.apk build/aligned.apk
 "$BT/apksigner" verify --verbose OlaAndroid.apk
 echo "APK pronto: $(pwd)/OlaAndroid.apk"

@@ -3,5 +3,21 @@ main = "worker.js"
 compatibility_date = "2026-12-25"
 workers_dev = true
 
+# CONFIGURACAO OBRIGATORIA ANTES DO DEPLOY:
+# Crie um namespace KV no Cloudflare e substitua o placeholder abaixo
+# pelo ID real retornado pelo Cloudflare. Enquanto estiver comentado,
+# o Worker falha fechado nas rotas protegidas (HTTP 503).
+# [[kv_namespaces]]
+# binding = "VIVI_DEVICES"
+# id = "COLE_AQUI_O_ID_REAL_DO_NAMESPACE_KV"
+
 [ai]
 binding = "AI"
+
+[[durable_objects.bindings]]
+name = "VIVI_ENROLLMENT_GUARD"
+class_name = "ViviEnrollmentGuard"
+
+[[migrations]]
+tag = "v1-enrollment-guard"
+new_sqlite_classes = ["ViviEnrollmentGuard"]

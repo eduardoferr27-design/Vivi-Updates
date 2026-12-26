@@ -429,23 +429,21 @@ public class MainActivity extends Activity {
         + "<endereço>'. Com endereço salvo ela usa o servidor dela "
         + "primeiro e as reservas depois. Nunca prometa uso infinito "
         + "nem peça senha/código por causa do servidor.";
-    // 70.0: servidor dela PUBLICADO (Cloudflare, acesso total dele)
-    // e ligado nela como padrão, sem ele colar nada.
+    // 70.0: endereco historico configurado; publicacao nao verificada.
     private static final String SERVIDOR_DELA_PADRAO =
             "https://vivi.eduardoferr27.workers.dev";
     private static final String KEY_SERVIDOR_APAGADO =
             "servidor_dela_apagado_v70";
     private static final String KEY_SERVIDOR70 = "servidor_dela_v70";
     private static final String[] MEMORIA_SERVIDOR70 = {
-        "Servidor dela PUBLICADO e ligado: https://vivi.eduardoferr27.workers.dev (Cloudflare Workers grátis, conta dele, acesso total concedido por ele). Acesso para a Vivi e para a Android no mesmo endereço, sem chave; ela usa ele primeiro e as reservas grátis depois, sem ele colar nada.",
-        "Se ele perguntar do servidor dela, ela responde curto: está publicado e ligado, endereço https://vivi.eduardoferr27.workers.dev, acesso para mim e para a Android. Limite honesto: quem responde são servidores grátis de terceiros, que ainda podem limitar/falhar — não é uso infinito."
+        "Endereco historico do servidor configurado: https://vivi.eduardoferr27.workers.dev. A existencia, publicacao, disponibilidade e acesso atual precisam ser verificados por uma resposta HTTP real; endereco salvo nao comprova servidor ativo.",
+        "Se ele perguntar do servidor dela, informar somente que o endereco esta configurado e que o ultimo teste de disponibilidade precisa ser consultado. Nunca afirmar publicado, ligado ou funcional sem teste recente."
     };
     private static final String INSTRUCOES_SERVIDOR70 =
-        "Servidor dela está PUBLICADO e ligado como padrão: "
-        + "https://vivi.eduardoferr27.workers.dev, acesso para a "
-        + "Vivi e para a Android, sem chave. Ela usa ele primeiro "
-        + "e as reservas depois. Nunca prometa uso infinito nem "
-        + "peça senha/código por causa do servidor.";
+        "Endereco historico configurado: https://vivi.eduardoferr27.workers.dev. "
+        + "Configuracao nao comprova publicacao, disponibilidade ou "
+        + "integracao. So informar servidor ativo depois de teste HTTP "
+        + "bem-sucedido. Nunca pedir senha/codigo no chat.";
     // 71.0: mais empresas grátis no cérebro dela e no servidor dela:
     // Cloudflare Workers AI (conta dele), OVHcloud, Kilo,
     // Pollinations e LLM7 — gira sozinho se uma limitar.
@@ -999,8 +997,8 @@ public class MainActivity extends Activity {
     // 39.0: modelos grátis mais novos primeiro (dez/2026), com reservas.
     // 46.0: modelo rápido primeiro, para responder mais rápido.
     private static final String[] GEMINI_MODELOS =
-            {"gemini-3.5-flash-lite", "gemini-3.8-flash",
-             "gemini-4-hydrogen", "gemini-helium", "gemini-flash-latest"};
+            {"gemini-3.8-flash", "gemini-3.5-flash-lite",
+             "gemini-flash-latest"};
     private static final String ID_PADRAO = "android18";
     private boolean sessaoDesbloqueada;
     private boolean ultimaPorVoz;
@@ -5876,13 +5874,11 @@ public class MainActivity extends Activity {
     private void semearCentral116() {
         if (prefs().getBoolean(KEY_CENTRAL116, false)) return;
         prefs().edit().putBoolean(KEY_CENTRAL116, true).apply();
-        guardarNaMemoria("Central 4 conectada (116.0): as quatro "
-                + "vagas respondem sem chave por rotas gratis reais "
-                + "com reserva (ChatGPT, Gemini, DeepSeek e Claude "
-                + "alternativa gratis honesta, nunca fingindo ser "
-                + "Claude oficial sem chave). Com chave dele guardada "
-                + "so no celular, usa a oficial. Atualizar tudo "
-                + "atualiza Vivi, Anime e Editor, os tres.");
+        guardarNaMemoria("Central 4: ha rotas alternativas de terceiros "
+                + "sem chave, mas elas nao sao ChatGPT, Gemini, Claude "
+                + "ou DeepSeek oficiais. Cada provedor oficial exige "
+                + "credencial propria; chave salva nao comprova autenticacao "
+                + "nem resposta. Informar somente o estado verificado.");
     }
 
 
@@ -6594,10 +6590,10 @@ public class MainActivity extends Activity {
             net = cm != null && cm.getActiveNetworkInfo() != null
                     && cm.getActiveNetworkInfo().isConnected();
         } catch (Exception ignored) {}
-        return "Auditoria feita, senhor: versao "
-                + Config.VERSION_NAME + ", central 4 conectada, "
-                + (net ? "internet ligada" : "sem internet agora")
-                + ", memoria e comandos locais conferidos. "
+        return "Auditoria local feita, senhor: versao "
+                + Config.VERSION_NAME + ", central local presente; "
+                + (net ? "internet disponivel" : "sem internet agora")
+                + ". Isso não testa as quatro IAs, a memória nem a montagem. "
                 + "Eu mesma confiro e atualizo; o senhor so "
                 + "confirma instalar.";
     }
@@ -6607,18 +6603,19 @@ public class MainActivity extends Activity {
     }
 
     private String estadoCentral109() {
-        return "Central 4 conectada, senhor: ChatGPT "
+        return "Central local configurada, senhor; conexoes oficiais "
+                + "ainda nao foram validadas por chamadas reais. ChatGPT: "
                 + (chaveCentral107("chatgpt").isEmpty()
-                        ? "grátis" : "com chave")
-                + ", Gemini "
-                + (chaveGemini().isEmpty() ? "grátis" : "com chave")
-                + ", Claude "
+                        ? "sem chave oficial" : "chave salva, nao validada")
+                + "; Gemini: "
+                + "secret no servidor: nao verificado"
+                + "; Claude: "
                 + (chaveCentral107("claude").isEmpty()
-                        ? "alternativa grátis" : "com chave")
-                + ", DeepSeek "
+                        ? "sem chave oficial" : "chave salva, nao validada")
+                + "; DeepSeek: "
                 + (chaveCentral107("deepseek").isEmpty()
-                        ? "grátis" : "com chave")
-                + ". As quatro respondem; grátis pode limitar.";
+                        ? "sem chave oficial" : "chave salva, nao validada")
+                + ". A conexão real só é confirmada quando cada chamada responde; rotas alternativas nao sao essas quatro IAs oficiais.";
     }
 
 
@@ -6691,13 +6688,8 @@ public class MainActivity extends Activity {
                 "se atualizar", "atualiza ela",
                 "atualizar ela", "atualize ela");
         if (!alvo) return false;
-        // 129.0 (issue #61): "seu sistema conseguiu reiniciar e
-        // atualizar todos" casava sistema+atualizar aqui ANTES do
-        // atualizar-tudo, virava pedido de codigo vago no
-        // montador, falhava e o comentario velho culpava segredo
-        // sem prova. Atualizar todos/tudo/os aplicativos e comando
-        // local dos tres (Vivi, Anime, Editor), nao mudanca de
-        // codigo — so vira codigo se ele disser codigo mesmo.
+        // 129.0 (issue #61): atualizar todos/tudo e comando local
+        // dos tres, nao mudanca de codigo (so se ele disser codigo).
         if (contemAlgum(t, "todos", "tudo", "os aplicativos",
                 "os apps", "os tres", "todas")
                 && !t.contains("codigo")) return false;
@@ -6748,8 +6740,6 @@ public class MainActivity extends Activity {
         if (!verbo || !tudo) return false;
         if (contemAlgum(t, "nao atualiza", "nao atualizar",
                 "sem atualizar")) return false;
-        // 129.0: "reiniciar e atualizar todos" reinicia o estado
-        // dela e atualiza os tres, tudo local, sem montador.
         boolean reiniciar129 = contemAlgum(t, "reiniciar",
                 "reinicia", "renova", "renovar");
         if (reiniciar129) {
@@ -6829,6 +6819,16 @@ public class MainActivity extends Activity {
         if (qual != null && (t.contains("chave")
                 || t.contains("conectar") || t.contains("ligar a")
                 || t.contains("ligar o"))) {
+            if ("gemini".equals(qual)) {
+                prefs().edit().putBoolean(KEY_GEMINI_LIGADO, true).apply();
+                adicionarMensagem(true, txt);
+                String msg = "Gemini habilitado para usar o servidor central, senhor. "
+                        + "A chave deve estar configurada como secret GEMINI_API_KEY "
+                        + "no Worker; não cole a chave neste celular. Use “Testar Gemini no servidor” para validar.";
+                adicionarMensagem(false, msg);
+                falarResposta(msg);
+                return true;
+            }
             String nome = "chatgpt".equals(qual) ? "ChatGPT"
                     : "claude".equals(qual) ? "Claude"
                     : "gemini".equals(qual) ? "Gemini" : "DeepSeek";
@@ -6942,8 +6942,8 @@ public class MainActivity extends Activity {
         String[][] rotas116;
         switch (qual) {
             case "chatgpt":
-                if (!chaveCentral107("chatgpt").isEmpty())
-                    return chamarCentral107("chatgpt", pergunta);
+                try { return chamarCentral107("chatgpt", pergunta); }
+                catch (Exception oficialIndisponivel) { /* fallback gratuito, sem fingir oficial */ }
                 rotas116 = new String[][]{
                         {ovh109, forte109 ? "gpt-oss-120b"
                                 : "gpt-oss-20b"},
@@ -6951,29 +6951,24 @@ public class MainActivity extends Activity {
                         {kilo116, "upstage/solar-mini-4-5-free"}};
                 break;
             case "gemini":
-                if (cerebroLigado()) {
-                    try {
-                        String r = chamarGemini(pergunta, null);
-                        if (r != null && !r.trim().isEmpty())
-                            return r.trim();
-                    } catch (Exception ignored) {}
-                }
+                try { return chamarCentral107("gemini", pergunta); }
+                catch (Exception oficialIndisponivel) { /* fallback gratuito */ }
                 rotas116 = new String[][]{
                         {ovh109, "gemma-4-26b-a4b"},
                         {kilo116, "nvidia/nemotron-3.5-lightning:free"},
                         {poll116, "openai-fast"}};
                 break;
             case "claude":
-                if (!chaveCentral107("claude").isEmpty())
-                    return chamarCentral107("claude", pergunta);
+                try { return chamarCentral107("claude", pergunta); }
+                catch (Exception oficialIndisponivel) { /* fallback gratuito, sem fingir oficial */ }
                 rotas116 = new String[][]{
                         {ovh109, "Mistral-Small-3.2-24B-Instruct-2506"},
                         {kilo116, "reflection/beam-contributor"},
                         {kilo116, "openrouter/free"}};
                 break;
             default: // deepseek
-                if (!chaveCentral107("deepseek").isEmpty())
-                    return chamarCentral107("deepseek", pergunta);
+                try { return chamarCentral107("deepseek", pergunta); }
+                catch (Exception oficialIndisponivel) { /* fallback gratuito, sem fingir oficial */ }
                 rotas116 = new String[][]{
                         {ovh109, "DeepSeek-V4.1-Flash-1017"},
                         {kilo116, "kilo-auto/free"},
@@ -6995,36 +6990,39 @@ public class MainActivity extends Activity {
             throws Exception {
         String[] vagas = {"deepseek", "chatgpt", "gemini", "claude"};
         java.util.concurrent.ExecutorService exec109 =
-                java.util.concurrent.Executors.newCachedThreadPool(r -> {
-                    Thread th = new Thread(r);
-                    th.setDaemon(true);
-                    return th;
-                });
-        java.util.List<java.util.concurrent.Future<String[]>> futs =
-                new ArrayList<>();
+                java.util.concurrent.Executors.newFixedThreadPool(vagas.length);
+        java.util.concurrent.CompletionService<String[]> concluidas109 =
+                new java.util.concurrent.ExecutorCompletionService<>(exec109);
         for (String vaga : vagas) {
             final String v109 = vaga;
-            futs.add(exec109.submit(() -> {
+            concluidas109.submit(() -> {
                 try {
                     String r = chamarSlot109(v109, pergunta);
                     return r == null || r.trim().isEmpty() ? null
                             : new String[]{v109, r.trim()};
                 } catch (Exception e) { return null; }
-            }));
+            });
         }
         java.util.List<String[]> respostas = new ArrayList<>();
-        long fim109 = System.currentTimeMillis() + 9000;
-        for (java.util.concurrent.Future<String[]> f : futs) {
-            long resta = fim109 - System.currentTimeMillis();
-            if (resta <= 0) break;
-            try {
-                String[] r = f.get(resta,
-                        java.util.concurrent.TimeUnit.MILLISECONDS);
-                if (r != null) respostas.add(r);
-            } catch (Exception ignored) {}
-            if (respostas.size() >= 3) break;
+        long fim109 = System.currentTimeMillis() + 9000L;
+        try {
+            while (respostas.size() < vagas.length) {
+                long resta = fim109 - System.currentTimeMillis();
+                if (resta <= 0L) break;
+                java.util.concurrent.Future<String[]> pronta =
+                        concluidas109.poll(resta,
+                                java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (pronta == null) break;
+                try {
+                    String[] r = pronta.get();
+                    if (r != null) respostas.add(r);
+                } catch (Exception ignored) {}
+            }
+        } catch (InterruptedException interrompido) {
+            Thread.currentThread().interrupt();
+        } finally {
+            exec109.shutdownNow();
         }
-        exec109.shutdownNow();
         if (respostas.isEmpty())
             throw new Exception("VAZIO:central109");
         if (respostas.size() == 1) return respostas.get(0)[1];
@@ -7049,69 +7047,48 @@ public class MainActivity extends Activity {
         return melhor;
     }
 
-    /** 107.0: IA da central com chave dele (opcional). */
+    /** 107.0: a chamada oficial passa pelo Worker; nenhuma chave sai do Android. */
     private String chamarCentral107(String qual, String pergunta)
             throws Exception {
-        String chave = chaveCentral107(qual);
-        if (chave.isEmpty()) throw new Exception("sem chave " + qual);
-        boolean claude = "claude".equals(qual);
-        String url = claude ? "https://api.anthropic.com/v1/messages"
-                : "deepseek".equals(qual)
-                ? "https://api.deepseek.com/chat/completions"
-                : "https://api.openai.com/v1/chat/completions";
+        JSONObject pedido = new JSONObject();
+        pedido.put("provider", qual);
         JSONObject corpo = new JSONObject();
-        corpo.put("model", claude ? "claude-sonnet-4-5"
-                : "deepseek".equals(qual) ? "deepseek-chat"
-                : "gpt-5-mini");
+        corpo.put("model", "vivi-central");
         corpo.put("max_tokens", 220);
         JSONArray msgs = new JSONArray();
-        if (!claude) msgs.put(new JSONObject().put("role", "system")
+        msgs.put(new JSONObject().put("role", "system")
                 .put("content", instrucaoCurta106(pergunta)));
-        else corpo.put("system", instrucaoCurta106(pergunta));
         msgs.put(new JSONObject().put("role", "user")
                 .put("content", pergunta));
         corpo.put("messages", msgs);
-        HttpURLConnection con = (HttpURLConnection)
-                new URL(url).openConnection();
+        pedido.put("request", corpo);
+        HttpURLConnection con = (HttpURLConnection) new URL(
+                servidorDelaUrl() + "/v1/central/provider").openConnection();
         try {
             con.setRequestMethod("POST");
-            con.setConnectTimeout(3000);
-            con.setReadTimeout(8000);
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(15000);
             con.setRequestProperty("Content-Type", "application/json");
-            if (claude) {
-                con.setRequestProperty("x-api-key", chave);
-                con.setRequestProperty("anthropic-version", "2023-06-01");
-            } else {
-                con.setRequestProperty("Authorization", "Bearer " + chave);
-            }
+            con.setRequestProperty("X-Cliente", "android-vivi");
+            AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
             con.setDoOutput(true);
             try (OutputStream os = con.getOutputStream()) {
-                os.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
+                os.write(pedido.toString().getBytes(StandardCharsets.UTF_8));
             }
             int codigo = con.getResponseCode();
-            if (codigo < 200 || codigo >= 300)
-                throw new Exception(qual + " erro " + codigo);
+            java.io.InputStream entrada = codigo >= 200 && codigo < 300
+                    ? con.getInputStream() : con.getErrorStream();
             StringBuilder sb = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(
-                    new InputStreamReader(con.getInputStream(),
-                            StandardCharsets.UTF_8))) {
-                String linha;
-                while ((linha = br.readLine()) != null) sb.append(linha);
+            if (entrada != null) try (BufferedReader br = new BufferedReader(
+                    new InputStreamReader(entrada, StandardCharsets.UTF_8))) {
+                String linha; while ((linha = br.readLine()) != null) sb.append(linha);
             }
+            if (codigo < 200 || codigo >= 300)
+                throw new Exception(qual + " indisponivel no servidor (HTTP " + codigo + ")");
             JSONObject raiz = new JSONObject(sb.toString());
-            if (claude) {
-                JSONArray partes = raiz.optJSONArray("content");
-                StringBuilder txt = new StringBuilder();
-                if (partes != null) for (int i = 0; i < partes.length(); i++) {
-                    JSONObject parte = partes.optJSONObject(i);
-                    if (parte != null) txt.append(parte.optString("text"));
-                }
-                if (txt.length() == 0) throw new Exception("VAZIO:claude");
-                return txt.toString().trim();
-            }
             JSONArray escolhas = raiz.optJSONArray("choices");
             JSONObject msg = escolhas == null || escolhas.length() == 0
-                    ? null : escolhas.optJSONObject(0) == null ? null
+                    || escolhas.optJSONObject(0) == null ? null
                     : escolhas.optJSONObject(0).optJSONObject("message");
             String texto = extrairTextoOpenAi(msg);
             if (texto.isEmpty()) throw new Exception("VAZIO:" + qual);
@@ -7800,11 +7777,8 @@ public class MainActivity extends Activity {
                         + "liga o cérebro.";
             }
             prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true).apply();
-            if (!chaveGemini().isEmpty())
-                prefs().edit().putBoolean(KEY_GEMINI_LIGADO, true).apply();
-            return "Cérebro ligado, senhor"
-                    + (chaveGemini().isEmpty()
-                    ? " (sem chave, grátis)." : " (Gemini e sem chave).");
+            return "Cérebro ligado, senhor. Gemini oficial depende do secret "
+                    + "no servidor; as rotas gratuitas ficam como reserva.";
         }
         if ((t.contains("ativo direto") || t.contains("escuta")
                 || t.contains("escutar vivi")) && querMexer
@@ -8559,6 +8533,13 @@ public class MainActivity extends Activity {
     private boolean contemAlgum(String t, String... trechos) {
         for (String trecho : trechos) if (t.contains(trecho)) return true;
         return false;
+    }
+
+    // 130.0: palavra inteira — "sistema" contem "tema".
+    private boolean contemPalavra130(String t, String palavra) {
+        return java.util.regex.Pattern.compile(
+                "\\b" + java.util.regex.Pattern.quote(palavra) + "\\b")
+                .matcher(t).find();
     }
 
     /** Envia o pedido de código confirmado no chat, sem ele reescrever. */
@@ -12386,15 +12367,12 @@ public class MainActivity extends Activity {
                 return;
             }
         }
-        if (!chaveCentral107("chatgpt").isEmpty()) {
-            falarOpenAi109(txt);
-        } else {
-            falar(txt);
-        }
+        // Voz premium passa pelo servidor central; nenhuma chave fica no APK.
+        falarOpenAi109(txt);
     }
 
-    /** 109.0: voz OpenAI com a chave dele, so neste celular.
-     *  Falhou = voz gratis do celular. */
+    /** 109.1: voz OpenAI via Worker central; chave nunca sai do servidor.
+     *  Falhou = voz local gratuita do Android. */
     private void falarOpenAi109(String txt) {
         final String texto109 = txt;
         new Thread(() -> {
@@ -12404,15 +12382,14 @@ public class MainActivity extends Activity {
                 corpo.put("voice", "nova");
                 corpo.put("input", texto109);
                 HttpURLConnection con = (HttpURLConnection) new URL(
-                        "https://api.openai.com/v1/audio/speech")
+                        servidorDelaUrl() + "/v1/central/audio/speech")
                         .openConnection();
                 con.setRequestMethod("POST");
                 con.setConnectTimeout(3000);
                 con.setReadTimeout(15000);
                 con.setRequestProperty("Content-Type",
                         "application/json");
-                con.setRequestProperty("Authorization", "Bearer "
-                        + chaveCentral107("chatgpt"));
+                AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
                 con.setDoOutput(true);
                 try (OutputStream os = con.getOutputStream()) {
                     os.write(corpo.toString()
@@ -13499,7 +13476,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         // Instruções: se vazias, entram as iniciais; se ele já escreveu,
         // as dele ficam e as iniciais só completam no fim.
@@ -13526,7 +13503,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13551,7 +13528,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13576,7 +13553,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13601,7 +13578,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13627,7 +13604,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13652,7 +13629,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13677,7 +13654,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13738,7 +13715,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13763,7 +13740,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13788,7 +13765,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13813,7 +13790,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13838,7 +13815,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13863,7 +13840,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13876,7 +13853,7 @@ return "";
         prefs().edit().putBoolean(KEY_SERVIDOR69, true).apply();
     }
 
-    /** 70.0: servidor publicado também na memória/instruções, uma vez. */
+    /** 70.0: registra endereco historico sem alegar publicacao. */
     private void semearServidor70() {
         if (prefs().getBoolean(KEY_SERVIDOR70, false)) return;
         JSONArray m = lerArray(KEY_MEMORIA);
@@ -13888,13 +13865,13 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
             prefs().edit().putString(KEY_INSTRUCOES,
                     INSTRUCOES_SERVIDOR70).apply();
-        } else if (!inst.contains("PUBLICADO e ligado")) {
+        } else if (!inst.contains("Configuracao nao comprova")) {
             prefs().edit().putString(KEY_INSTRUCOES,
                     inst.trim() + "\n" + INSTRUCOES_SERVIDOR70).apply();
         }
@@ -13913,7 +13890,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13938,7 +13915,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13963,7 +13940,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -13989,7 +13966,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14014,7 +13991,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14039,7 +14016,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14064,7 +14041,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14089,7 +14066,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14114,7 +14091,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14139,7 +14116,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14163,7 +14140,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14187,7 +14164,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14211,7 +14188,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14235,7 +14212,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14260,7 +14237,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14284,7 +14261,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -14308,7 +14285,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -15393,13 +15370,13 @@ return "";
             return null;
         }
         // Tema visual dela: tirado, preto fixo.
-        boolean tema = contemAlgum(t, "tema", "aparencia",
+        boolean tema = (contemPalavra130(t, "tema") || contemAlgum(t, "aparencia",
                 "modo escuro", "modo claro", "fundo mais claro",
                 "fundo mais escuro", "cor do fundo", "cor da bolha",
                 "cor dos botoes", "cor do botao", "cor geral",
                 "botoes menores", "botoes maiores",
                 "cor do nome", "texto do status",
-                "status embaixo", "fileira de botoes")
+                "status embaixo", "fileira de botoes"))
                 && !contemAlgum(t, "anime", "filme", "musica",
                         "redacao", "trabalho", "escola");
         if (tema) {
@@ -16024,7 +16001,7 @@ return "";
             while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
             if (!u.isEmpty()) return u;
         }
-        // 70.0: publicado e ligado como padrão (só sai se ele apagar).
+        // Endereco historico padrao; nao representa verificacao de disponibilidade.
         if (prefs().getBoolean(KEY_SERVIDOR_APAGADO, false)) return "";
         return SERVIDOR_DELA_PADRAO;
     }
@@ -16123,6 +16100,7 @@ return "";
                         "https://api.github.com/repos/eduardoferr27-design/"
                         + "Vivi-Updates/issues/" + numero + "/comments")
                         .openConnection();
+                con.setInstanceFollowRedirects(false);
                 con.setConnectTimeout(4000);
                 con.setReadTimeout(4000);
                 con.setRequestProperty("Accept",
@@ -16234,7 +16212,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         prefs().edit().putString(KEY_MEMORIA, nova.toString()).apply();
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         if (inst == null || inst.trim().isEmpty()) {
@@ -16276,22 +16254,55 @@ return "";
      * "Reinicia / renova agora" só quando ele mandar explicitamente.
      * Devolve null se não for isso.
      */
+
+    /** Reinicia o processo do aplicativo sem reiniciar o Android. */
+    private void agendarReinicioReal84() {
+        try {
+            Intent abrir = getPackageManager()
+                    .getLaunchIntentForPackage(getPackageName());
+            if (abrir == null) throw new IllegalStateException("sem atividade inicial");
+            abrir.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            PendingIntent pendente = PendingIntent.getActivity(this, 840,
+                    abrir, PendingIntent.FLAG_CANCEL_CURRENT
+                            | PendingIntent.FLAG_IMMUTABLE);
+            AlarmManager alarmes = (AlarmManager)
+                    getSystemService(Context.ALARM_SERVICE);
+            if (alarmes == null) throw new IllegalStateException("sem AlarmManager");
+            alarmes.set(AlarmManager.RTC,
+                    System.currentTimeMillis() + 900L, pendente);
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                try { finishAffinity(); } catch (Exception ignored) {}
+                android.os.Process.killProcess(android.os.Process.myPid());
+            }, 300L);
+        } catch (Exception erro) {
+            new Handler(Looper.getMainLooper()).post(this::recreate);
+        }
+    }
+
     private String executarDesativar84(String t) {
         if (t == null) return null;
-        boolean reiniciar = t.equals("reinicia") || t.equals("renova")
-                || t.contains("renova agora")
-                || t.contains("reinicia agora")
-                || t.contains("reinicia voce") || t.contains("reinicia vivi")
-                || t.contains("reinicia o sistema")
-                || t.contains("reinicia seus sistemas")
-                || t.contains("renova voce") || t.contains("renova vivi");
+        // 130.0: reiniciar/reinicie/reinicia reiniciam de verdade;
+        // pergunta e desativar nao reiniciam.
+        if (t.startsWith("por que") || t.startsWith("porque")
+                || t.startsWith("como ") || t.startsWith("o que"))
+            return null;
+        boolean querDesativar130 = contemAlgum(t, "desativa",
+                "desativar", "desliga", "desligar", "nao reinicia",
+                "sem reiniciar", "para de reiniciar");
+        boolean reiniciar = !querDesativar130 && (
+                t.equals("reinicia") || t.equals("renova")
+                || t.equals("reiniciar") || t.equals("reinicie")
+                || contemAlgum(t, "reiniciar", "reinicie", "reinicia",
+                        "renova agora", "renova voce", "renova vivi"));
         if (reiniciar) {
             Config.cancelarRenovacaoDiaria(this);
             prefs().edit().remove(KEY_TEMPO_USOS)
                     .remove(KEY_TEMPO_ULTIMO_AVISO)
                     .remove(KEY_TEMPO_CICLO)
                     .putInt("cerebro_sem_resposta_i", 0).apply();
-            return "Reiniciado, senhor.";
+            agendarReinicioReal84();
+            return "Reiniciando o aplicativo, senhor.";
         }
         boolean desativar = contemAlgum(t, "desativa", "desativar",
                 "desliga", "desligar", "para de mandar", "pare de mandar",
@@ -16337,7 +16348,7 @@ return "";
             }
             nova.put(item);
         }
-        while (nova.length() > 100) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1);
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         StringBuilder limpa = new StringBuilder();
         if (inst != null) {
@@ -17177,6 +17188,7 @@ return "";
         HttpURLConnection con = (HttpURLConnection) new URL(
                 "https://api.github.com/repos/eduardoferr27-design/"
                 + "Vivi-Updates" + caminho).openConnection();
+        con.setInstanceFollowRedirects(false);
         con.setRequestMethod(metodoHttp);
         con.setConnectTimeout(8000);
         con.setReadTimeout(30000);
@@ -17497,6 +17509,7 @@ return "";
                 HttpURLConnection con = (HttpURLConnection) new URL(
                         "https://api.github.com/repos/eduardoferr27-design/Vivi-Updates/issues")
                         .openConnection();
+                con.setInstanceFollowRedirects(false);
                 con.setRequestMethod("POST");
                 con.setConnectTimeout(5000);
                 con.setReadTimeout(10000);
@@ -17582,8 +17595,9 @@ return "";
         return c == null ? "" : c.trim();
     }
 
+    // Gemini oficial usa somente o secret do Worker; nenhuma chave local e exigida.
     private boolean cerebroLigado() {
-        return prefs().getBoolean(KEY_GEMINI_LIGADO, false) && !chaveGemini().isEmpty();
+        return prefs().getBoolean(KEY_GEMINI_LIGADO, false);
     }
 
     private String chaveMascarada() {
@@ -17599,9 +17613,12 @@ return "";
         rolagem(moldura, raiz);
         cabecalhoSecao(raiz, "Cérebro inteligente");
         LinearLayout c = cartao();
-        c.addView(texto("Gemini opcional.\n1. Pegue a chave grátis.\n2. Cole aqui.\n3. Salve e teste.\nChave só neste celular. Tem limite grátis.",
-                17, Color.WHITE, false));
-        c.addView(texto("Estado: " + chaveMascarada(), 17, Color.LTGRAY, true));
+        c.addView(texto("Gemini oficial conectado pelo servidor central. "
+                + "A chave fica somente como secret no Worker; não cole "
+                + "nem salve chave neste celular.", 17, Color.WHITE, false));
+        c.addView(texto("Estado local: " + (cerebroLigado() ? "habilitado" : "desabilitado")
+                + ". A autenticação real depende do secret no servidor.",
+                17, Color.LTGRAY, true));
         c.addView(texto("Cérebro sem chave: já ligado. Não mande senha nem código. Pode falhar.",
                 17, Color.WHITE, false));
         TextView resultadoSemChave = texto("", 17, Color.WHITE, true);
@@ -17619,10 +17636,9 @@ return "";
         c.addView(semChave);
         c.addView(resultadoSemChave);
 
-        // 69.0: servidor dela (grátis, acesso Vivi + Android).
-        c.addView(texto("Servidor dela (grátis) PUBLICADO e ligado: "
-                + "acesso para a Vivi e para a Android, sem chave. "
-                + "Eu uso ele primeiro; só troque se quiser outro.",
+        // Servidor: endereco configurado nao equivale a publicacao verificada.
+        c.addView(texto("Endereco do servidor configurado; disponibilidade "
+                + "e integracao precisam de teste real. Nao afirmar que esta ativo.",
                 17, Color.WHITE, false));
         EditText campoServidor = campo("Cole aqui o endereço do servidor",
                 servidorDelaUrl(), false);
@@ -17670,6 +17686,42 @@ return "";
             }).start();
         });
         c.addView(salvarServidor);
+        Button ativarDispositivo = botao("Ativar este celular com código único", true);
+        ativarDispositivo.setOnClickListener(v -> {
+            EditText codigo = new EditText(this);
+            codigo.setSingleLine(true);
+            codigo.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            codigo.setHint("Código de ativação fornecido pelo administrador");
+            new AlertDialog.Builder(this).setTitle("Ativação segura da Vivi")
+                    .setMessage("O código será enviado uma vez por HTTPS e não ficará salvo no aplicativo.")
+                    .setView(codigo)
+                    .setNegativeButton("Cancelar", null)
+                    .setPositiveButton("Ativar", (dialog, which) -> {
+                        String codigoTemporario = codigo.getText().toString();
+                        String base = servidorDelaUrl();
+                        ativarDispositivo.setEnabled(false);
+                        resultadoServidor.setText("Ativando dispositivo com segurança…");
+                        new Thread(() -> {
+                            String resultado;
+                            try {
+                                AutenticacaoVivi.enrolar(this, base, codigoTemporario);
+                                resultado = "Dispositivo ativado. A credencial foi cifrada no Android Keystore.";
+                            } catch (Exception e) {
+                                resultado = "Não foi possível ativar: " + e.getMessage();
+                            }
+                            final String mensagem = resultado;
+                            runOnUiThread(() -> {
+                                ativarDispositivo.setEnabled(true);
+                                resultadoServidor.setText(mensagem);
+                            });
+                        }).start();
+                    }).show();
+        });
+        c.addView(ativarDispositivo);
+        c.addView(texto(AutenticacaoVivi.ativo(this)
+                ? "Autenticação deste dispositivo: ativa."
+                : "Autenticação deste dispositivo: ainda não ativada.",
+                15, Color.LTGRAY, false));
         Button apagarServidor = botao("Apagar endereço do servidor", false);
         apagarServidor.setOnClickListener(v -> {
             prefs().edit().remove(KEY_SERVIDOR_URL)
@@ -17681,39 +17733,13 @@ return "";
         c.addView(apagarServidor);
         c.addView(resultadoServidor);
 
-        Button pegar = botao("Pegar chave grátis", true);
-        pegar.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://aistudio.google.com/apikey")));
-            } catch (Exception e) {
-                Toast.makeText(this, "Não consegui abrir o navegador.",
-                        Toast.LENGTH_LONG).show();
-            }
-        });
-        c.addView(pegar);
-
-        EditText campoChave = campo("Cole aqui a chave do Gemini", "", false);
-        campoChave.setInputType(InputType.TYPE_CLASS_TEXT
-                | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        c.addView(campoChave);
-
         TextView resultado = texto("", 17, Color.WHITE, true);
-        Button salvarTestar = botao("Salvar e testar chave", true);
-        salvarTestar.setOnClickListener(v -> {
-            String nova = campoChave.getText().toString().trim();
-            if (!nova.isEmpty()) {
-                prefs().edit().putString(KEY_GEMINI_CHAVE, nova).apply();
-                campoChave.setText("");
-            }
-            if (chaveGemini().isEmpty()) {
-                resultado.setText("Cole a chave primeiro, senhor.");
-                return;
-            }
-            resultado.setText("Testando a chave, senhor…");
+        Button testarServidorGemini = botao("Testar Gemini no servidor", true);
+        testarServidorGemini.setOnClickListener(v -> {
+            resultado.setText("Testando Gemini pelo servidor, senhor…");
             testarChaveGemini(resultado);
         });
-        c.addView(salvarTestar);
+        c.addView(testarServidorGemini);
         c.addView(resultado);
 
         Switch usar = new Switch(this);
@@ -17722,11 +17748,6 @@ return "";
         usar.setTextSize(16);
         usar.setChecked(prefs().getBoolean(KEY_GEMINI_LIGADO, false));
         usar.setOnCheckedChangeListener((b, ligado) -> {
-            if (ligado && chaveGemini().isEmpty()) {
-                b.setChecked(false);
-                resultado.setText("Primeiro cole e teste a chave, senhor.");
-                return;
-            }
             prefs().edit().putBoolean(KEY_GEMINI_LIGADO, ligado).apply();
             resultado.setText(ligado
                     ? "Cérebro ligado, senhor. Pergunte qualquer coisa na conversa."
@@ -17738,16 +17759,12 @@ return "";
         usar.setLayoutParams(up);
         c.addView(usar);
 
-        Button apagar = botao("Apagar chave deste celular", false);
-        apagar.setOnClickListener(v -> confirmar("Apagar a chave?",
-                "A chave sai deste celular e o cérebro desliga. "
-                        + "Dá para colar de novo depois.",
-                () -> {
-                    prefs().edit().remove(KEY_GEMINI_CHAVE)
-                            .putBoolean(KEY_GEMINI_LIGADO, false).apply();
-                    mostrarTela("cerebro");
-                }));
-        c.addView(apagar);
+        Button desligar = botao("Desligar Gemini oficial", false);
+        desligar.setOnClickListener(v -> {
+            prefs().edit().putBoolean(KEY_GEMINI_LIGADO, false).apply();
+            mostrarTela("cerebro");
+        });
+        c.addView(desligar);
         raiz.addView(c);
         setContentView(moldura);
     }
@@ -18232,6 +18249,7 @@ return "";
             con.setReadTimeout(6500);
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("X-Cliente", "vivi");
+            AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
             con.setDoOutput(true);
             try (OutputStream os = con.getOutputStream()) {
                 os.write(corpo.toString()
@@ -18522,6 +18540,22 @@ return "";
                 + "Espere um pouco e tente de novo. Comandos do celular continuam.");
     }
 
+    // O token do Worker so pode sair para a mesma origem HTTPS exata.
+    private boolean mesmaOrigemWorker(String destinoTexto, String workerTexto) {
+        try {
+            URL destino = new URL(destinoTexto);
+            URL worker = new URL(workerTexto);
+            int portaDestino = destino.getPort() == -1 ? destino.getDefaultPort() : destino.getPort();
+            int portaWorker = worker.getPort() == -1 ? worker.getDefaultPort() : worker.getPort();
+            return "https".equalsIgnoreCase(destino.getProtocol())
+                    && "https".equalsIgnoreCase(worker.getProtocol())
+                    && destino.getHost().equalsIgnoreCase(worker.getHost())
+                    && portaDestino == portaWorker;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private String enviarOpenAiSemChave(String urlTexto, String modelo,
             String pergunta, Bitmap foto) throws Exception {
         JSONObject corpo = new JSONObject();
@@ -18587,6 +18621,15 @@ return "";
             con.setReadTimeout(foto != null ? 20000 : 6500);
             con.setRequestProperty("Content-Type", "application/json");
             con.setRequestProperty("X-Cliente", "vivi");
+            String baseWorker = servidorDelaUrl();
+            boolean chamadaWorker = baseWorker != null
+                    && !baseWorker.trim().isEmpty()
+                    && mesmaOrigemWorker(urlTexto, baseWorker);
+            if (chamadaWorker) {
+                // Nao permitir que redirecionamento encaminhe o Bearer.
+                con.setInstanceFollowRedirects(false);
+                AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
+            }
             con.setDoOutput(true);
             try (OutputStream os = con.getOutputStream()) {
                 os.write(corpo.toString().getBytes(StandardCharsets.UTF_8));
@@ -18652,8 +18695,8 @@ return "";
             runOnUiThread(() -> {
                 if (fErro == null) {
                     prefs().edit().putBoolean(KEY_GEMINI_LIGADO, true).apply();
-                    resultado.setText("Chave funcionando, senhor! Cérebro ligado. "
-                            + "Volte à conversa e pergunte qualquer coisa.");
+                    resultado.setText("Gemini respondeu pelo servidor central. "
+                            + "A autenticação foi validada neste teste.");
                 } else {
                     resultado.setText(fErro);
                 }
@@ -18989,8 +19032,8 @@ return "";
 
     private Object[] chamarGeminiEditarFoto(String pedido, Bitmap foto)
             throws Exception {
-        String chave = chaveGemini();
-        if (chave.isEmpty()) throw new Exception("Sem chave do Gemini, senhor.");
+        // A credencial Gemini fica somente como secret do Worker central.
+        String chave = "";
         Bitmap menor = foto;
         int maior = Math.max(foto.getWidth(), foto.getHeight());
         if (maior > 1024) {
@@ -19107,14 +19150,15 @@ return "";
             String json) throws Exception {
         HttpURLConnection con = null;
         try {
-            URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/"
-                    + modelo + ":generateContent");
+            URL url = new URL(servidorDelaUrl() + "/v1/central/gemini/"
+                    + modelo);
             con = (HttpURLConnection) url.openConnection();
             con.setRequestMethod("POST");
-            con.setConnectTimeout(4000);
-            con.setReadTimeout(30000);
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(40000);
             con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("x-goog-api-key", chave);
+            con.setRequestProperty("X-Cliente", "android-vivi");
+            AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
             con.setDoOutput(true);
             try (OutputStream os = con.getOutputStream()) {
                 os.write(json.getBytes(StandardCharsets.UTF_8));
@@ -19195,8 +19239,8 @@ return "";
 
     /** Chamada REST ao Gemini. Lança Exception com mensagem simples em português. */
     private String chamarGemini(String pergunta, Bitmap foto) throws Exception {
-        String chave = chaveGemini();
-        if (chave.isEmpty()) throw new Exception("Sem chave do Gemini, senhor.");
+        // A credencial Gemini fica somente como secret do Worker central.
+        String chave = "";
         JSONObject corpo = new JSONObject();
         JSONObject sistema = new JSONObject();
         sistema.put("parts", new JSONArray().put(new JSONObject()
@@ -19250,8 +19294,7 @@ return "";
         // 60.0: Gemini dele (opcional) também por tarefa.
         String tarefaGemini = classificarTarefa(pergunta, foto != null);
         String[] modelos = tarefaComplexa(tarefaGemini)
-                ? new String[]{"gemini-3.8-flash", "gemini-4-hydrogen",
-                        "gemini-3.5-flash-lite", "gemini-helium",
+                ? new String[]{"gemini-3.8-flash", "gemini-3.5-flash-lite",
                         "gemini-flash-latest"}
                 : GEMINI_MODELOS;
         Exception ultimoErro = null;
@@ -19293,20 +19336,21 @@ return "";
             if (!m.startsWith("MODELO:")) throw ultimoErro;
         }
         throw new Exception("O Google não liberou um modelo grátis para esta chave, "
-                + "senhor. Confira a chave no Google AI Studio.");
+                + "senhor. Confira se o secret GEMINI_API_KEY foi configurado no Worker central.");
     }
 
     private String enviarGemini(String modelo, String chave, String json) throws Exception {
         HttpURLConnection con = null;
         try {
-            URL url = new URL("https://generativelanguage.googleapis.com/v1beta/models/"
-                    + modelo + ":generateContent");
+            URL url = new URL(servidorDelaUrl() + "/v1/central/gemini/"
+                    + modelo);
             con = (HttpURLConnection) url.openConnection();
             con.setRequestMethod("POST");
-            con.setConnectTimeout(3000);
-            con.setReadTimeout(9000);
+            con.setConnectTimeout(5000);
+            con.setReadTimeout(20000);
             con.setRequestProperty("Content-Type", "application/json");
-            con.setRequestProperty("x-goog-api-key", chave);
+            con.setRequestProperty("X-Cliente", "android-vivi");
+            AutenticacaoVivi.aplicar(con, this, servidorDelaUrl());
             con.setDoOutput(true);
             try (OutputStream os = con.getOutputStream()) {
                 os.write(json.getBytes(StandardCharsets.UTF_8));
@@ -19330,8 +19374,8 @@ return "";
                 String baixo = resposta.toLowerCase(Locale.ROOT);
                 if (baixo.contains("api key") || baixo.contains("api_key")
                         || codigo == 401 || codigo == 403) {
-                    throw new Exception("A chave parece errada ou sem permissão, senhor. "
-                            + "Confira no toque longo na foto, em “Cérebro inteligente”.");
+                    throw new Exception("O Google recusou a credencial do servidor central. "
+                            + "Confira o secret GEMINI_API_KEY no Worker.");
                 }
                 throw new Exception("O Google recusou o pedido, senhor (erro " + codigo + ").");
             }
