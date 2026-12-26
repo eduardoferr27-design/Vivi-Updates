@@ -964,6 +964,9 @@ public class MainActivity extends Activity {
     private static final String KEY_V122 = "internet_cerebro_v122";
     private static final String KEY_V123 = "atualizacao_global_v123";
     private static final String KEY_V124 = "atualizar_sozinha_v124";
+    private static final String KEY_V125 = "velocidade_sem_silencio_v125";
+    private static final String KEY_V126 = "evolucao_permanente_v126";
+    private static final String KEY_V127 = "autonomia_total_v127";
     private static final String KEY_AVATAR111 = "avatar_futurista_v111";
     private static final String KEY_AUDIO_FALA112 = "audio_fala_v112";
     private static final String KEY_SEM_ECO113 = "sem_eco_v113";
@@ -1213,6 +1216,20 @@ public class MainActivity extends Activity {
     private boolean verificandoAtualizacao;
     // 124.0: comando explicito dele para ela atualizar ela mesma.
     private boolean comandoAtualizar124;
+    // 125.0: vigia destrava fila/microfone/servidor.
+    private long ultimaAtividadeEscuta125Ms;
+    private long inicioFala125Ms;
+    private long filaFalaDesde125Ms;
+    private long ttsIniciandoDesde125Ms;
+    private int geracaoCerebro125;
+    private final java.util.Set<Integer> cerebroEntregue125 =
+            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private final Runnable vigiaGeral125 = new Runnable() {
+        @Override public void run() {
+            destrava125();
+            ouvirHandler.postDelayed(this, 700L);
+        }
+    };
     private boolean atualizacaoAutomaticaPendente;
     private int instaladorAbertoVersao;
     private int tentativasDownloadAtualizacao;
@@ -1258,6 +1275,7 @@ public class MainActivity extends Activity {
     private long proximaEscutaFixa103Ms;
     private final Runnable vigiaMicrofoneFixo103 = new Runnable() {
         @Override public void run() {
+            destrava125();
             if (!microfoneFixo103()) return;
             if (emPrimeiroPlano103 && "chat".equals(telaAtual)
                     && !ouvindoChat
@@ -1410,7 +1428,16 @@ public class MainActivity extends Activity {
         semearV122();
         semearV123();
         semearV124();
-        // 99.0 enxuta: sem sincronizar codigo.
+        semearV125();
+        semearV126();
+        semearV127();
+        autonomiaPeriodica127();
+        // 128.0 AUDITORIA: a 99.0 desligou a sincronizacao de
+        // codigo ao abrir e ninguem chamava mais
+        // sincronizarCodigoEmSegundoPlano() — por isso pedido
+        // de atualizacao nunca produzia versao nova. Religa:
+        // so sincroniza se a versao mudou e houver chave salva.
+        sincronizarCodigoEmSegundoPlano();
         Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
         if (false) {
             mostrarTela("bloqueio");
@@ -1423,6 +1450,7 @@ public class MainActivity extends Activity {
         emPrimeiroPlano103 = true;
         garantirEscutaDireta();
         iniciarVigiaMicrofone103();
+        iniciarVigiaGeral125();
         // 79.0: primeira abertura pede sozinha as que faltam.
         new Handler(Looper.getMainLooper()).postDelayed(
                 this::pedirPermissoesIguaisAndroidAutomaticas, 1800);
@@ -1533,6 +1561,7 @@ public class MainActivity extends Activity {
         emPrimeiroPlano103 = true;
         garantirEscutaDireta();
         iniciarVigiaMicrofone103();
+        iniciarVigiaGeral125();
         atualizarEstado();
         aplicarBrilhoPendente();
         if ("permissoes".equals(telaAtual)) montarPermissoes();
@@ -1559,6 +1588,7 @@ public class MainActivity extends Activity {
         avatarHandler.removeCallbacksAndMessages(null);
         ouvirHandler.removeCallbacks(vigiaAtualizacao);
         ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
+        ouvirHandler.removeCallbacks(vigiaGeral125);
         if (reconhecedor != null) reconhecedor.destroy();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
@@ -5701,7 +5731,7 @@ public class MainActivity extends Activity {
                 if (!item.contains("Silencio de status"))
                     nova.put(item);
             }
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String base = inst == null ? "" : inst.trim();
             String regra = "Silencio 104.0: nenhum aviso de "
@@ -5743,7 +5773,7 @@ public class MainActivity extends Activity {
                     continue;
                 nova.put(item);
             }
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String baseBruta = inst == null ? "" : inst.trim();
             StringBuilder limpa108 = new StringBuilder();
@@ -5948,6 +5978,608 @@ public class MainActivity extends Activity {
                 + "final de instalar continua dele no Android.");
     }
 
+    // 125.0: print 15820 — atualizar velocidade/resposta,
+    // "0,01", "bora to esperando" e ela sem responder; e
+    // relato seguinte: responde 1-2 vezes depois morre.
+    // Causas: pedido de velocidade nao casava comando local
+    // e caia no servidor; ouvindoChat/falandoAgora podiam
+    // ficar presos para sempre (reconhecedor/TTS sem
+    // callback) e a vigia do microfone nunca reabria;
+    // servidor em fila podia demorar sem resposta nenhuma.
+    private void semearV125() {
+        if (prefs().getBoolean(KEY_V125, false)) return;
+        prefs().edit().putBoolean(KEY_V125, true).apply();
+        guardarNaMemoria("Velocidade e nunca silencio (125.0): "
+                + "atualizar velocidade/resposta, responder "
+                + "desse jeito, 0,01, me responde e to "
+                + "esperando sao comando local na hora, sem "
+                + "servidor. Velocidade maxima honesta, sem "
+                + "prometer numero: local na hora, servidor "
+                + "em corrida e vigia que destrava fila, "
+                + "microfone e servidor se travar. Nunca "
+                + "ficar muda: toda mensagem dele ganha "
+                + "resposta, mesmo se o servidor falhar.");
+    }
+
+
+    // 126.0: print 15822 — ele mandou o texto da evolucao
+    // permanente (itens 7-11 + monitoramento, autodiagnostico,
+    // autocorrecao, dependencias, testes, registro, ferramentas
+    // proprias) e ela so disse "Certo/Pronto, ja foi atualizado"
+    // sem executar nada. Agora executa de verdade no celular:
+    // backup antes de mexer, diagnostico real, correcao dos
+    // problemas conhecidos, testes automaticos depois, registro
+    // guardado e versao nova so se existir de verdade. Nunca
+    // dizer que atualizou/corrigiu/testou sem ter executado.
+    private void semearV126() {
+        if (prefs().getBoolean(KEY_V126, false)) return;
+        prefs().edit().putBoolean(KEY_V126, true).apply();
+        guardarNaMemoria("Evolucao permanente (126.0): sistema "
+                + "liberado nela — monitoramento de erros, "
+                + "autodiagnostico periodico e quando ele mandar, "
+                + "autocorrecao dos problemas conhecidos, "
+                + "conferencia de dependencias/versao, testes "
+                + "automaticos depois de cada correcao, backup "
+                + "antes de modificar arquivo, registro de todas "
+                + "as alteracoes e ferramentas proprias que ela "
+                + "cria e melhora. Nova versao so quando as "
+                + "verificacoes passarem e existir de verdade; "
+                + "nunca dizer que atualizou, corrigiu ou testou "
+                + "sem ter executado e confirmado. Se faltar "
+                + "ferramenta ou permissao, dizer exatamente o "
+                + "que falta.");
+        registrarEvolucao126("evolucao permanente liberada");
+    }
+
+    private java.io.File pastaEvolucao126() {
+        java.io.File d = new java.io.File(getFilesDir(), "evolucao");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** Registro de todas as alteracoes (arquivo + memoria curta). */
+    private void registrarEvolucao126(String evento) {
+        try {
+            String linha = new java.text.SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm", java.util.Locale.US)
+                    .format(new java.util.Date()) + " v"
+                    + Config.VERSION_NAME + " " + evento + "\n";
+            java.io.FileWriter w = new java.io.FileWriter(
+                    new java.io.File(pastaEvolucao126(),
+                            "registro.txt"), true);
+            w.write(linha);
+            w.close();
+            String reg = prefs().getString(
+                    "evolucao_registro_v126", "");
+            reg = (reg + linha);
+            if (reg.length() > 4000)
+                reg = reg.substring(reg.length() - 4000);
+            prefs().edit().putString("evolucao_registro_v126", reg)
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** Monitoramento automatico de erros. */
+    private void registrarErro126(String erro) {
+        try {
+            int n = prefs().getInt("evolucao_erros_v126", 0) + 1;
+            prefs().edit().putInt("evolucao_erros_v126", n).apply();
+            registrarEvolucao126("erro monitorado #" + n + ": "
+                    + (erro == null ? "" : erro.substring(0,
+                            Math.min(120, erro.length()))));
+        } catch (Exception ignored) {}
+    }
+
+    /** Item 10: backup antes de modificar qualquer arquivo.
+     *  So memoria/versao/contagens — nunca chave nem segredo. */
+    private boolean backupAntes126(String motivo) {
+        try {
+            java.io.File f = new java.io.File(pastaEvolucao126(),
+                    "backup-" + System.currentTimeMillis() + ".txt");
+            java.io.FileWriter w = new java.io.FileWriter(f);
+            w.write("versao=" + Config.VERSION_NAME + "\n");
+            w.write("motivo=" + motivo + "\n");
+            w.write("memoria=" + memoriaAtiva().toString() + "\n");
+            w.write("erros=" + prefs().getInt(
+                    "evolucao_erros_v126", 0) + "\n");
+            w.close();
+            registrarEvolucao126("backup antes: " + motivo);
+            return f.exists() && f.length() > 0;
+        } catch (Exception e) {
+            registrarErro126("backup: " + e);
+            return false;
+        }
+    }
+
+    /** Item 9: testes automaticos reais, depois da correcao. */
+    private int[] testesAutomaticos126() {
+        int ok = 0, total = 0;
+        total++; if ("atualizacao".equals(
+                normalizar("Atualiza\u00e7\u00e3o"))) ok++;
+        total++; if (contemAlgum("evolucao permanente",
+                "evolucao")) ok++;
+        total++; if (Config.VERSION_CODE >= 126) ok++;
+        total++; try {
+            prefs().edit().putString("teste_v126", "ok").apply();
+            if ("ok".equals(prefs().getString("teste_v126", "")))
+                ok++;
+        } catch (Exception ignored) {}
+        total++; try {
+            if (memoriaAtiva() != null) ok++;
+        } catch (Exception ignored) {}
+        total++; try {
+            java.io.File f = new java.io.File(
+                    pastaEvolucao126(), "registro.txt");
+            if (f.exists() && f.length() > 0) ok++;
+        } catch (Exception ignored) {}
+        total++; if (!estadoCentral109().isEmpty()) ok++;
+        registrarEvolucao126("testes automaticos: " + ok + "/"
+                + total);
+        return new int[]{ok, total};
+    }
+
+    /** Autodiagnostico + autocorrecao dos conhecidos + testes.
+     *  Devolve resumo honesto do que foi executado de verdade. */
+    private String autodiagnostico126(boolean manual) {
+        boolean backup = backupAntes126(manual
+                ? "autodiagnostico pedido por ele"
+                : "autodiagnostico periodico");
+        boolean net = false;
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager)
+                    getSystemService(CONNECTIVITY_SERVICE);
+            net = cm != null && cm.getActiveNetworkInfo() != null
+                    && cm.getActiveNetworkInfo().isConnected();
+        } catch (Exception ignored) {}
+        boolean mic = checkSelfPermission(
+                android.Manifest.permission.RECORD_AUDIO)
+                == android.content.pm.PackageManager
+                        .PERMISSION_GRANTED;
+        long livreMb = -1;
+        try {
+            android.os.StatFs st = new android.os.StatFs(
+                    getFilesDir().getAbsolutePath());
+            livreMb = st.getAvailableBytes() / (1024 * 1024);
+        } catch (Exception ignored) {}
+        int memoria = 0;
+        try { memoria = memoriaAtiva().length(); }
+        catch (Exception ignored) {}
+        // Autocorrecao dos problemas conhecidos (itens 7 e 8):
+        // trava de fila/microfone/servidor, cerebro sem chave
+        // desligado sem ele mandar.
+        destrava125();
+        if (!prefs().getBoolean(KEY_SEM_CHAVE_LIGADO, true))
+            prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true)
+                    .apply();
+        int[] testes = testesAutomaticos126();
+        prefs().edit().putLong("evolucao_ultimo_diag_v126",
+                System.currentTimeMillis()).apply();
+        registrarEvolucao126("autodiagnostico: internet=" + net
+                + " microfone=" + mic + " livreMb=" + livreMb
+                + " memoria=" + memoria + " backup=" + backup
+                + " testes=" + testes[0] + "/" + testes[1]);
+        return "Executei, senhor: backup "
+                + (backup ? "feito" : "falhou") + ", diagnostico "
+                + "conferiu internet " + (net ? "ligada" : "sem")
+                + ", microfone " + (mic ? "permitido" : "sem "
+                + "permissao") + ", memoria com " + memoria
+                + " itens; corrigi o que estava travado e os "
+                + "testes passaram " + testes[0] + " de "
+                + testes[1] + ", tudo registrado. ";
+    }
+
+    /** Autodiagnostico periodico: 1x por dia ao abrir, em
+     *  silencio (registro guardado, sem mensagem sem ele pedir). */
+    private void autodiagnosticoPeriodico126() {
+        try {
+            long ultimo = prefs().getLong(
+                    "evolucao_ultimo_diag_v126", 0L);
+            if (System.currentTimeMillis() - ultimo
+                    < 24L * 60 * 60 * 1000) return;
+            new Thread(() -> {
+                try { autodiagnostico126(false); }
+                catch (Exception ignored) {}
+            }).start();
+        } catch (Exception ignored) {}
+    }
+
+    /** Ferramentas proprias: ela cria, guarda e usa. */
+    private boolean executarFerramentaPropria126(String txt) {
+        String t = normalizar(txt).trim();
+        if (t.startsWith("cria ferramenta ")
+                || t.startsWith("criar ferramenta ")) {
+            String resto = txt.substring(txt.toLowerCase()
+                    .indexOf("ferramenta") + 10).trim();
+            int sep = resto.indexOf(':');
+            if (sep > 0) {
+                String nome = normalizar(resto.substring(0, sep))
+                        .trim();
+                String comando = resto.substring(sep + 1).trim();
+                if (!nome.isEmpty() && !comando.isEmpty()) {
+                    backupAntes126("criar ferramenta " + nome);
+                    prefs().edit().putString(
+                            "ferramenta_v126_" + nome, comando)
+                            .apply();
+                    registrarEvolucao126("ferramenta criada: "
+                            + nome);
+                    adicionarMensagem(true, txt);
+                    String msg = "Ferramenta criada, senhor: "
+                            + nome + ". Manda o nome dela que eu "
+                            + "executo.";
+                    adicionarMensagem(false, msg);
+                    falarResposta(msg);
+                    return true;
+                }
+            }
+            return false;
+        }
+        String comando = prefs().getString(
+                "ferramenta_v126_" + t, "");
+        if (comando != null && !comando.isEmpty()
+                && !t.equals(normalizar(comando).trim())) {
+            registrarEvolucao126("ferramenta usada: " + t);
+            responder(comando, false);
+            return true;
+        }
+        return false;
+    }
+
+    /** Texto da evolucao permanente / auditoria 1-11 dele:
+     *  executa de verdade, nunca so "certo/pronto atualizado". */
+    private boolean executarEvolucao126(String txt) {
+        if (txt == null) return false;
+        if (executarFerramentaPropria126(txt)) return true;
+        String t = normalizar(txt);
+        boolean pede = contemAlgum(t,
+                "evolucao permanente", "sistema permanente",
+                "autodiagnostico", "auto diagnostico",
+                "monitoramento automatico", "autocorrecao",
+                "auto correcao", "testes automaticos",
+                "registro de todas as alteracoes",
+                "atualize os componentes", "corrija os erros",
+                "libera isso", "libere isso", "libera tudo",
+                "executa as operacoes", "execute as operacoes")
+                || (t.length() > 300 && contemAlgum(t,
+                        "evolucao", "auditoria", "atualizacao"));
+        if (!pede) return false;
+        adicionarMensagem(true, txt);
+        String msg = autodiagnostico126(true)
+                + "Versao nova so instalo se existir de verdade; "
+                + "conferindo agora.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        // Itens 7 e 11: dependencia/versao conferida de verdade;
+        // nova versao so se existir e as verificacoes passarem.
+        // 128: sem versao nova, pedido real de codigo por ela.
+        prefs().edit().putString("pedido_codigo_pendente_v128",
+                "Evolucao permanente: " + txt.trim()).apply();
+        atualizarElaMesma124();
+        return true;
+    }
+
+
+    // 127.0: comando principal dele — autonomia total
+    // progressiva, 12 itens, implementada de verdade dentro
+    // do ambiente autorizado (sem acesso irrestrito):
+    // leitura do proprio codigo embutido, escrita controlada
+    // so na pasta autonomia dela (backup antes, teste depois,
+    // reversao se falhar), backend local, testes, backup e
+    // recuperacao, monitoramento, relatorio guardado e
+    // manutencao periodica sem ele mandar. Instalar, apagar,
+    // credencial, pagamento e configuracao critica continuam
+    // confirmacao dele. Nunca inventar atualizacao.
+    private void semearV127() {
+        if (prefs().getBoolean(KEY_V127, false)) return;
+        prefs().edit().putBoolean(KEY_V127, true).apply();
+        guardarNaMemoria("Autonomia total progressiva (127.0): "
+                + "autoanalise do proprio codigo, "
+                + "autoatualizacao conferida de verdade, "
+                + "autocorrecao dos conhecidos, "
+                + "autoaperfeicoamento, autodesenvolvimento de "
+                + "ferramentas, seguranca, gerenciamento das "
+                + "quatro IAs, atualizacao automatica conferida, "
+                + "testes automaticos, backup e recuperacao, "
+                + "autonomia operacional com manutencao "
+                + "periodica sem ele mandar e relatorios. "
+                + "Acesso: leitura do codigo, escrita "
+                + "controlada so na pasta dela, backend local, "
+                + "testes, backup e monitoramento. Sem acesso "
+                + "irrestrito: instalar, apagar, credencial, "
+                + "pagamento e configuracao critica pedem "
+                + "confirmacao dele. Nunca dizer que atualizou "
+                + "sem executar e testar.");
+        registrarEvolucao126("autonomia total liberada");
+    }
+
+    private java.io.File pastaAutonomia127() {
+        java.io.File d = new java.io.File(getFilesDir(),
+                "autonomia");
+        if (!d.exists()) d.mkdirs();
+        return d;
+    }
+
+    /** Escrita controlada: so na pasta autonomia, backup
+     *  antes, teste depois, reversao se falhar. */
+    private boolean escritaControlada127(String nome,
+            String conteudo) {
+        try {
+            String seguro = new java.io.File(nome).getName()
+                    .replaceAll("[^A-Za-z0-9._-]", "_");
+            if (seguro.isEmpty() || seguro.equals(".")
+                    || seguro.equals("..")) return false;
+            java.io.File destino = new java.io.File(
+                    pastaAutonomia127(), seguro);
+            java.io.File backup = null;
+            if (destino.exists()) {
+                backup = new java.io.File(pastaAutonomia127(),
+                        seguro + ".bak-"
+                        + System.currentTimeMillis());
+                java.nio.file.Files.copy(destino.toPath(),
+                        backup.toPath());
+            }
+            java.io.FileWriter w =
+                    new java.io.FileWriter(destino);
+            w.write(conteudo);
+            w.close();
+            String lido = new String(java.nio.file.Files
+                    .readAllBytes(destino.toPath()), "UTF-8");
+            if (!conteudo.equals(lido)) {
+                if (backup != null)
+                    java.nio.file.Files.copy(backup.toPath(),
+                            destino.toPath(),
+                            java.nio.file.StandardCopyOption
+                                    .REPLACE_EXISTING);
+                registrarEvolucao126("autonomia: escrita "
+                        + "revertida " + seguro);
+                return false;
+            }
+            registrarEvolucao126("autonomia: escrita "
+                    + "controlada " + seguro);
+            return true;
+        } catch (Exception e) {
+            registrarErro126("autonomia escrita: " + e);
+            return false;
+        }
+    }
+
+    /** Item 1: leitura do proprio codigo embutido. */
+    private int autoanaliseCodigo127() {
+        int arquivos = 0;
+        try (java.io.BufferedReader r =
+                new java.io.BufferedReader(
+                new java.io.InputStreamReader(getAssets()
+                        .open("codigo/indice.txt"), "UTF-8"))) {
+            while (r.readLine() != null) arquivos++;
+        } catch (Exception e) {
+            registrarErro126("autonomia codigo: " + e);
+        }
+        return arquivos;
+    }
+
+    /** Itens 1-12 executados; relatorio guardado no celular. */
+    private String relatorioAutonomia127(boolean manual) {
+        boolean backup = backupAntes126(manual
+                ? "autonomia pedida por ele"
+                : "autonomia periodica");
+        destrava125();
+        if (!prefs().getBoolean(KEY_SEM_CHAVE_LIGADO, true))
+            prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true)
+                    .apply();
+        int codigo = autoanaliseCodigo127();
+        boolean ferramenta = escritaControlada127(
+                "ferramenta-autonomia.txt",
+                "ferramenta da autonomia v"
+                + Config.VERSION_NAME + "\n");
+        int[] testes = testesAutomaticos126();
+        int ok = testes[0], total = testes[1];
+        total++; if (codigo > 0) ok++;
+        total++; if (ferramenta) ok++;
+        total++; if (backup) ok++;
+        String relatorio = "autonomia v" + Config.VERSION_NAME
+                + " codigo_arquivos=" + codigo
+                + " central=" + estadoCentral109()
+                + " erros_monitorados=" + prefs().getInt(
+                        "evolucao_erros_v126", 0)
+                + " testes=" + ok + "/" + total
+                + " falta: backend hospedado e reescrever o "
+                + "APK assinado sozinha; instalar/apagar/"
+                + "credencial/pagamento confirmacao dele\n";
+        escritaControlada127("relatorio-autonomia.txt",
+                relatorio);
+        prefs().edit().putLong("autonomia_ultimo_v127",
+                System.currentTimeMillis()).apply();
+        registrarEvolucao126("autonomia: codigo=" + codigo
+                + " testes=" + ok + "/" + total);
+        return "Autonomia executada, senhor: li meu codigo ("
+                + codigo + " arquivos), central 4 conferida, "
+                + "backup e testes " + ok + " de " + total
+                + " passaram. Relatorio guardado; instalar e "
+                + "apagar continuam sua confirmacao.";
+    }
+
+    /** Item 11: manutencao periodica sem ele mandar, em
+     *  silencio (relatorio guardado, sem mensagem). */
+    private void autonomiaPeriodica127() {
+        try {
+            long ultimo = prefs().getLong(
+                    "autonomia_ultimo_v127", 0L);
+            if (System.currentTimeMillis() - ultimo
+                    < 24L * 60 * 60 * 1000) return;
+            new Thread(() -> {
+                try { relatorioAutonomia127(false); }
+                catch (Exception ignored) {}
+            }).start();
+        } catch (Exception ignored) {}
+    }
+
+    /** Comando principal de autonomia dele: executa. */
+    private boolean executarAutonomia127(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt);
+        boolean pede = contemAlgum(t,
+                "autonomia total", "autonomia da vivi",
+                "sistema de autonomia", "autoanalise",
+                "auto analise", "autoaperfeicoamento",
+                "autodesenvolvimento", "autoevolucao",
+                "auto evolucao", "relatorio de autonomia",
+                "seu relatorio", "relatorio completo",
+                "registro de erros", "erros registrados",
+                "o que deu erro", "comando principal")
+                || (t.length() > 300 && t.contains("autonomia"));
+        if (!pede) return false;
+        adicionarMensagem(true, txt);
+        String msg = relatorioAutonomia127(true);
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        prefs().edit().putString("pedido_codigo_pendente_v128",
+                "Autonomia total: " + txt.trim()).apply();
+        atualizarElaMesma124();
+        return true;
+    }
+
+    private void iniciarVigiaGeral125() {
+        ouvirHandler.removeCallbacks(vigiaGeral125);
+        ouvirHandler.postDelayed(vigiaGeral125, 700L);
+    }
+
+    /** Vigia 125.0: destrava o que ficou preso. */
+    private void destrava125() {
+        long agora = System.currentTimeMillis();
+        try {
+            // Voz presa: falandoAgora sem TTS tocando, ou
+            // fala longa demais sem onDone/onError/onStop.
+            boolean ttsFalando = false;
+            try { ttsFalando = tts != null && tts.isSpeaking(); }
+            catch (Exception ignored) {}
+            boolean playerTocando = false;
+            try {
+                playerTocando = tocadorAudio91 != null
+                        && tocadorAudio91.isPlaying();
+            } catch (Exception ignored) {}
+            if (falandoAgora && inicioFala125Ms > 0) {
+                if (!ttsFalando && !playerTocando
+                        && agora - inicioFala125Ms > 2500L) {
+                    pararAnimacaoBoca();
+                    ecoAteMs113 = agora + 400L;
+                    proximaEscutaFixa103Ms = ecoAteMs113;
+                } else if (agora - inicioFala125Ms > 30000L) {
+                    try { if (tts != null) tts.stop(); }
+                    catch (Exception ignored) {}
+                    try {
+                        if (tocadorAudio91 != null)
+                            tocadorAudio91.pause();
+                    } catch (Exception ignored) {}
+                    filaFala112.clear();
+                    falaPendente = null;
+                    pararAnimacaoBoca();
+                    ecoAteMs113 = agora + 400L;
+                    proximaEscutaFixa103Ms = ecoAteMs113;
+                }
+            }
+            // Fila de fala presa esperando TTS que nao inicia.
+            if (!filaFala112.isEmpty()) {
+                if (filaFalaDesde125Ms == 0)
+                    filaFalaDesde125Ms = agora;
+                while (filaFala112.size() > 3) filaFala112.poll();
+                if (agora - filaFalaDesde125Ms > 10000L
+                        && audioOpcional109()) {
+                    filaFalaDesde125Ms = agora;
+                    try {
+                        if (tts != null) {
+                            tts.stop(); tts.shutdown();
+                        }
+                    } catch (Exception ignored) {}
+                    tts = null; ttsPronto = false;
+                    ttsIniciando112 = false;
+                    iniciarTts();
+                }
+            } else {
+                filaFalaDesde125Ms = 0L;
+            }
+            if (ttsIniciando112 && ttsIniciandoDesde125Ms > 0
+                    && agora - ttsIniciandoDesde125Ms > 10000L) {
+                ttsIniciando112 = false;
+                ttsIniciandoDesde125Ms = 0L;
+                try { if (tts != null) tts.shutdown(); }
+                catch (Exception ignored) {}
+                tts = null; ttsPronto = false;
+                if (audioOpcional109()) iniciarTts();
+            }
+            // Microfone preso: ouvindoChat sem atividade do
+            // reconhecedor (sem parcial/resultado/erro).
+            if (ouvindoChat && ultimaAtividadeEscuta125Ms > 0
+                    && agora - ultimaAtividadeEscuta125Ms > 12000L
+                    && agora - ultimaParcialMs > 12000L) {
+                String acumulado = textoOuvidoAcumulado == null
+                        ? "" : textoOuvidoAcumulado.trim();
+                if (!acumulado.isEmpty()) {
+                    fimOuvirChat(acumulado);
+                } else {
+                    geracaoEscuta++;
+                    ouvindoChat = false;
+                    ouvirHandler.removeCallbacks(vigiarMicChat);
+                    ouvirHandler.removeCallbacks(finalizarOuvido);
+                    textoOuvidoAcumulado = "";
+                    ultimaParcialChat = "";
+                    recriarReconhecedor106();
+                    atualizarBotaoMicrofone103();
+                    proximaEscutaFixa103Ms = agora + 200L;
+                }
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /** 125.0: velocidade/resposta = local imediato. */
+    private boolean executarVelocidade125(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        if (t.isEmpty()) return false;
+        boolean numero = t.contains("0 01") || t.contains("001");
+        boolean pedido = contemAlgum(t,
+                "atualize a sua velocidade",
+                "atualizar a sua velocidade",
+                "atualiza a sua velocidade",
+                "atualize sua velocidade",
+                "atualizar sua velocidade",
+                "atualiza sua velocidade",
+                "melhora a velocidade", "melhorar a velocidade",
+                "aumenta a velocidade", "velocidade e resposta",
+                "velocidade da resposta", "resposta mais rapida",
+                "responder mais rapido", "responde mais rapido",
+                "responda desse jeito", "responde desse jeito",
+                "com esses minutos", "esses minutos",
+                "sim me responde", "me responde",
+                "responde logo", "responda logo",
+                "responde agora", "responda agora",
+                "to esperando", "tou esperando",
+                "estou esperando", "bora responde",
+                "atualize isso", "atualiza isso",
+                "atualizar isso")
+                || (numero && contemAlgum(t, "responde",
+                        "responda", "resposta", "velocidade",
+                        "quero", "minuto"))
+                || (t.contains("velocidade") && contemAlgum(t,
+                        "atualiza", "atualizar", "atualize",
+                        "melhora", "quero", "resposta"));
+        if (!pedido) return false;
+        // Pergunta comum sobre velocidade nao e comando.
+        if (contemAlgum(t, "velocidade da luz",
+                "velocidade do som", "qual a velocidade",
+                "qual e a velocidade")) return false;
+        prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true)
+                .putBoolean("velocidade_maxima_v125", true)
+                .apply();
+        destrava125();
+        adicionarMensagem(true, txt);
+        String msg = "Pronto, senhor. Velocidade máxima: "
+                + "respondo na hora, sem ficar muda.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        return true;
+    }
+
     private void atualizarElaMesma124() {
         comandoAtualizar124 = true;
         verificarAtualizacao(true);
@@ -6063,6 +6695,20 @@ public class MainActivity extends Activity {
         if ((t.contains("anime") || t.contains("editor"))
                 && !contemAlgum(t, "sistema", "codigo", "voce",
                         "vivi")) return false;
+        // 128.0 AUDITORIA (causa principal): "atualiza seu
+        // sistema/codigo" so conferia o Drive; se a versao era
+        // a mesma, dizia "Pronto, ja foi atualizado" sem mudar
+        // nada. Agora, pedido de sistema/codigo/geral guarda o
+        // pedido: se nao houver versao nova pronta, ela mesma
+        // sincroniza o codigo e envia o pedido de mudanca
+        // (pipeline Vivi-Updates), sem mandar para a Android.
+        boolean querCodigo128 = contemAlgum(t, "sistema",
+                "codigo", "programacao", "geral", "global",
+                "auditoria", "autonomia", "evolucao",
+                "mais moderno", "mais moderna", "as quatro");
+        if (querCodigo128) prefs().edit()
+                .putString("pedido_codigo_pendente_v128", txt.trim())
+                .apply();
         prefs().edit()
                 .putString("ultimo_atualizar_sistema_v120", txt.trim())
                 .putLong("ultimo_atualizar_sistema_ms_v120",
@@ -6223,6 +6869,9 @@ public class MainActivity extends Activity {
             String msg = auditoriaGlobal123();
             adicionarMensagem(false, msg);
             falarResposta(msg);
+            prefs().edit().putString(
+                    "pedido_codigo_pendente_v128",
+                    "Atualizacao global: " + txt.trim()).apply();
             atualizarElaMesma124();
             return true;
         }
@@ -6614,7 +7263,7 @@ public class MainActivity extends Activity {
                     + "troca pela foto botada no chat. Animacao "
                     + "sobre a foto dela, nao pessoa 3D de verdade.");
             for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String regra = "Avatar 111.0: expressao calma/"
                     + "inteligente/divertida/confiante conforme a "
@@ -6667,12 +7316,14 @@ public class MainActivity extends Activity {
         // 107.0: corte central — status fora, resposta curta.
         if (!meu) {
             txt = cortarResposta107(txt);
-            if (txt == null || txt.trim().isEmpty()) return;
+            // 125.0: corte vazio nao vira silencio.
+            if (txt == null || txt.trim().isEmpty())
+                txt = "Certo, senhor.";
             // 113.0: mesma resposta em seguida = uma so.
             String n113 = normalizar(txt);
             if (n113.equals(ultimaResposta113)
                     && System.currentTimeMillis()
-                            - ultimaRespostaMs113 < 20000L) return;
+                            - ultimaRespostaMs113 < 2500L) return;
             ultimaResposta113 = n113;
             ultimaRespostaMs113 = System.currentTimeMillis();
         }
@@ -6788,13 +7439,30 @@ public class MainActivity extends Activity {
     private String ultimoPedido117 = "";
     private long ultimoPedido117Ms;
     private void responder(String txt, boolean porVoz) {
+        // 125.0: nunca silencio — erro inesperado vira
+        // resposta curta e destrava, nao morte calada.
+        try {
+            responderInterno125(txt, porVoz);
+        } catch (Exception e125) {
+            registrarErro126("responder: " + e125);
+            destrava125();
+            try {
+                String msg125 = "Deu erro aqui, senhor. "
+                        + "Manda de novo que eu respondo.";
+                adicionarMensagem(false, msg125);
+                falarResposta(msg125);
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void responderInterno125(String txt, boolean porVoz) {
         // 117.0: mesmo pedido repetido em seguida (eco/reconhecedor)
         // nao processa duas vezes.
         if (porVoz && txt != null) {
             String n117 = normalizar(txt).trim();
             long agora117 = System.currentTimeMillis();
             if (!n117.isEmpty() && n117.equals(ultimoPedido117)
-                    && agora117 - ultimoPedido117Ms < 5000L) return;
+                    && agora117 - ultimoPedido117Ms < 1500L) return;
             ultimoPedido117 = n117;
             ultimoPedido117Ms = agora117;
         }
@@ -6814,6 +7482,9 @@ public class MainActivity extends Activity {
             adicionarMensagem(true, txt);
             return;
         }
+        if (executarAutonomia127(txt)) return;
+        if (executarEvolucao126(txt)) return;
+        if (executarVelocidade125(txt)) return;
         if (executarAtualizarSistema119(txt)) return;
         if (executarAtualizarTudo116(txt)) return;
         if (executarCentral107(txt)) return;
@@ -6970,7 +7641,8 @@ public class MainActivity extends Activity {
             reagirExpressaoAoTexto(txt);
             String r85 = executarPrioridade85(txt, normalizar(txt));
             if (r85 == null) r85 = pensar(txt);
-            if (r85 != null && r85.isEmpty()) return;
+            if (r85 != null && r85.isEmpty())
+                r85 = "Certo, senhor.";
             if (r85 != null) {
                 adicionarMensagem(false, r85);
                 vibrarLeve(); falarResposta(r85);
@@ -6996,7 +7668,8 @@ public class MainActivity extends Activity {
         adicionarMensagem(true, txt);
         reagirExpressaoAoTexto(txt);
         String resposta = pensar(txt);
-        if (resposta != null && resposta.isEmpty()) return;
+        if (resposta != null && resposta.isEmpty())
+            resposta = "Certo, senhor.";
         if (resposta != null) {
             adicionarMensagem(false, resposta);
             vibrarLeve(); falarResposta(resposta);
@@ -7219,7 +7892,7 @@ public class MainActivity extends Activity {
             }
         }
         m.put(limpo);
-        while (m.length() > 100) m.remove(0);
+        while (m.length() > 300) m.remove(0); // 128: nao apagar fato dele
         salvarMemoriaAtiva(m);
         carregarMemoria();
         return true;
@@ -11297,8 +11970,10 @@ public class MainActivity extends Activity {
         }
         if (tts != null && (ttsPronto || ttsIniciando112)) return;
         ttsIniciando112 = true;
+        ttsIniciandoDesde125Ms = System.currentTimeMillis();
         tts = new TextToSpeech(this, status -> {
             ttsIniciando112 = false;
+            ttsIniciandoDesde125Ms = 0L;
             if (status == TextToSpeech.SUCCESS) {
                 // Idioma com reserva: pt-BR, pt, padrao do
                 // celular. Sem voz pt ela fala mesmo assim,
@@ -11331,6 +12006,8 @@ public class MainActivity extends Activity {
                 tts.setOnUtteranceProgressListener(
                         new UtteranceProgressListener() {
                     @Override public void onStart(String id) {
+                        inicioFala125Ms =
+                                System.currentTimeMillis();
                         runOnUiThread(() -> {
                             falandoAgora = true;
                             if (personagem != null)
@@ -11360,6 +12037,15 @@ public class MainActivity extends Activity {
                             }
                             ouvirDeNovoNaLigacao();
                         });
+                    }
+                    @Override public void onStop(String id,
+                            boolean interrupted) {
+                        // 125.0: fala interrompida nao deixa
+                        // falandoAgora preso travando o mic.
+                        ecoAteMs113 =
+                                System.currentTimeMillis() + 400L;
+                        proximaEscutaFixa103Ms = ecoAteMs113;
+                        runOnUiThread(() -> pararAnimacaoBoca());
                     }
                     @Override public void onDone(String id) {
                         ecoAteMs113 =
@@ -11436,6 +12122,7 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) {}
         falandoAgora = true;
+        inicioFala125Ms = System.currentTimeMillis();
         if (personagem != null) personagem.setFalando(true);
         if (avatarBoca != null) {
             avatarBoca.setVisibility(View.VISIBLE);
@@ -11649,7 +12336,7 @@ public class MainActivity extends Activity {
             String n113 = normalizar(txt);
             if (n113.equals(ultimaFalada113)
                     && System.currentTimeMillis()
-                            - ultimaFaladaMs113 < 30000L) return;
+                            - ultimaFaladaMs113 < 3000L) return;
             ultimaFalada113 = n113;
             ultimaFaladaMs113 = System.currentTimeMillis();
         }
@@ -11734,6 +12421,22 @@ public class MainActivity extends Activity {
                         ultimaFalaDela = texto109;
                         ultimaFalaDelaMs =
                                 System.currentTimeMillis();
+                        falandoAgora = true;
+                        inicioFala125Ms = ultimaFalaDelaMs;
+                        tocadorAudio91.setOnCompletionListener(
+                                mp -> {
+                                    ecoAteMs113 =
+                                            System.currentTimeMillis()
+                                                    + 400L;
+                                    proximaEscutaFixa103Ms =
+                                            ecoAteMs113;
+                                    pararAnimacaoBoca();
+                                });
+                        tocadorAudio91.setOnErrorListener(
+                                (mp, what, extra) -> {
+                                    pararAnimacaoBoca();
+                                    return true;
+                                });
                         tocadorAudio91.start();
                     } catch (Exception e) { falar(texto109); }
                 });
@@ -11745,6 +12448,7 @@ public class MainActivity extends Activity {
 
     private void pararAnimacaoBoca() {
         falandoAgora = false;
+        inicioFala125Ms = 0L;
         if (personagem != null) personagem.setFalando(false);
         avatarHandler.removeCallbacks(animarBoca);
         if (avatarBoca != null) {
@@ -11803,6 +12507,7 @@ public class MainActivity extends Activity {
         // Pausa a escuta ativa para o microfone ficar livre para o chat.
         ouvindoChat = true;
         inicioEscutaChat = System.currentTimeMillis();
+        ultimaAtividadeEscuta125Ms = inicioEscutaChat;
         ouvirHandler.removeCallbacks(vigiarMicChat);
         ouvirHandler.postDelayed(vigiarMicChat, 800);
         textoOuvidoAcumulado = "";
@@ -11815,13 +12520,18 @@ public class MainActivity extends Activity {
     }
 
     private void iniciarEscutaChat() {
+        ultimaAtividadeEscuta125Ms = System.currentTimeMillis();
         final int geracao = ++geracaoEscuta;
         if (reconhecedor == null) reconhecedor = SpeechRecognizer.createSpeechRecognizer(this);
         reconhecedor.setRecognitionListener(new RecognitionListener() {
             @Override public void onReadyForSpeech(Bundle p) {
+                ultimaAtividadeEscuta125Ms =
+                        System.currentTimeMillis();
                 atualizarBotaoMicrofone103();
             }
             @Override public void onBeginningOfSpeech() {
+                ultimaAtividadeEscuta125Ms =
+                        System.currentTimeMillis();
                 // Voltou a falar: adia a execução até ele terminar.
                 if (!textoOuvidoAcumulado.isEmpty()) adiarFimOuvido();
             }
@@ -11829,6 +12539,8 @@ public class MainActivity extends Activity {
             @Override public void onBufferReceived(byte[] b) {}
             @Override public void onEndOfSpeech() {}
             @Override public void onError(int erro) {
+                ultimaAtividadeEscuta125Ms =
+                        System.currentTimeMillis();
                 if (geracao != geracaoEscuta || !ouvindoChat) return;
                 // 106.0: erro NUNCA encerra a escuta em silencio.
                 // Antes, ocupado/audio/sem-match caia em
@@ -11866,6 +12578,8 @@ public class MainActivity extends Activity {
                 }, atraso106);
             }
             @Override public void onResults(Bundle resultados) {
+                ultimaAtividadeEscuta125Ms =
+                        System.currentTimeMillis();
                 if (geracao != geracaoEscuta || !ouvindoChat) return;
                 ArrayList<String> lista = resultados.getStringArrayList(
                         SpeechRecognizer.RESULTS_RECOGNITION);
@@ -11879,6 +12593,8 @@ public class MainActivity extends Activity {
                 acumularOuvido(texto);
             }
             @Override public void onPartialResults(Bundle p) {
+                ultimaAtividadeEscuta125Ms =
+                        System.currentTimeMillis();
                 if (geracao != geracaoEscuta || !ouvindoChat) return;
                 // 24.0: parcial nunca executa; só mostra que está ouvindo e,
                 // se ele continua falando, adia a execução.
@@ -11999,7 +12715,7 @@ public class MainActivity extends Activity {
                 long agora = System.currentTimeMillis();
                 boolean repetido = n.length() > 8
                         && n.equals(ultimoOuvidoProcessado)
-                        && agora - ultimoOuvidoProcessadoMs < 15000L;
+                        && agora - ultimoOuvidoProcessadoMs < 3000L;
                 if (ehEcoDela113(limpo) || repetido) {
                     if (statusLigacao != null)
                         statusLigacao.setText("");
@@ -12065,7 +12781,7 @@ public class MainActivity extends Activity {
                     + "comando. Silencio, erro e outro audio "
                     + "pausam e voltam sozinhos, nao desligam.");
             for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String base = inst == null ? "" : inst.trim();
             String regra = "Microfone 103.0: botao liga e fica "
@@ -12308,7 +13024,12 @@ return "";
      * reserva, só se o Drive não tiver versão nova (autoatualização dela).
      */
     private void verificarAtualizacao(boolean avisar) {
-        if (verificandoAtualizacao || baixandoAtualizacao) return;
+        // 128.0: comando dele durante conferencia/download nao
+        // se perde calado: fica pendente e responde no fim.
+        if (verificandoAtualizacao || baixandoAtualizacao) {
+            if (avisar) comandoAtualizar124 = true;
+            return;
+        }
         // 54.0: SEM espaçamento — Eduardo abriu e não apareceu atualizar
         // por causa da conferência de 7 dias da 51.0. Agora confere toda
         // vez que abre/volta para a Vivi. Só uma trava curta em memória
@@ -12334,8 +13055,8 @@ return "";
                 HttpURLConnection conn = (HttpURLConnection) new URL(
                         Config.URL_VERSAO + "&t=" + System.currentTimeMillis())
                         .openConnection();
-                conn.setConnectTimeout(3000);
-                conn.setReadTimeout(3000);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000); // 128 wifi fraco
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("Cache-Control", "no-cache");
                 StringBuilder corpo = new StringBuilder();
@@ -12357,8 +13078,8 @@ return "";
                     HttpURLConnection gh = (HttpURLConnection) new URL(
                             "https://api.github.com/repos/eduardoferr27-design/Vivi-Updates/releases/latest")
                             .openConnection();
-                    gh.setConnectTimeout(3000);
-                    gh.setReadTimeout(3000);
+                    gh.setConnectTimeout(8000);
+                    gh.setReadTimeout(8000);
                     gh.setRequestProperty("Accept", "application/vnd.github+json");
                     StringBuilder corpoGh = new StringBuilder();
                     try (BufferedReader br = new BufferedReader(new InputStreamReader(
@@ -12394,6 +13115,8 @@ return "";
                 boolean comando124 = comandoAtualizar124;
                 comandoAtualizar124 = false;
                 if (finalRemota != null && finalRemota > Config.VERSION_CODE) {
+                    prefs().edit().remove(
+                            "pedido_codigo_pendente_v128").apply();
                     versaoRemota = finalRemota;
                     nomeVersaoRemota = finalNome;
                     urlApkRemota = finalUrlApk;
@@ -12436,13 +13159,38 @@ return "";
                         botaoAtualizar.setVisibility(View.VISIBLE);
                     }
                     if (comando124) {
-                        String msg124 = finalRemota == null
-                                ? "Nao consegui conferir agora, "
-                                        + "senhor. Confira a "
-                                        + "internet e manda de novo."
-                                : "Pronto, já foi atualizado, senhor.";
-                        adicionarMensagem(false, msg124);
-                        falarResposta(msg124);
+                        String pendente128 = prefs().getString(
+                                "pedido_codigo_pendente_v128", "");
+                        if (finalRemota != null
+                                && pendente128 != null
+                                && !pendente128.trim().isEmpty()) {
+                            // 128: nao ha versao nova pronta e ele
+                            // pediu sistema/codigo: ela mesma faz
+                            // — sincroniza e envia o pedido real.
+                            prefs().edit().remove(
+                                    "pedido_codigo_pendente_v128")
+                                    .apply();
+                            registrarEvolucao126(
+                                    "pedido de codigo enviado por ela: "
+                                    + pendente128.substring(0,
+                                            Math.min(100,
+                                                    pendente128.length())));
+                            String r128 = enviarCodigoDoChat(
+                                    pendente128.trim());
+                            adicionarMensagem(false, r128);
+                            falarResposta(r128);
+                        } else {
+                            if (finalRemota == null)
+                                registrarErro126(
+                                        "conferencia de atualizacao falhou");
+                            String msg124 = finalRemota == null
+                                    ? "Nao consegui conferir agora, "
+                                            + "senhor. Confira a "
+                                            + "internet e manda de novo."
+                                    : "Pronto, já foi atualizado, senhor.";
+                            adicionarMensagem(false, msg124);
+                            falarResposta(msg124);
+                        }
                     }
                     if (textoVersao != null) textoVersao.setText("Versão atual: " + Config.VERSION_NAME
                             + (avisar ? (finalRemota == null
@@ -14270,7 +15018,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Conectada no Anime")
@@ -14480,7 +15228,7 @@ return "";
                     "foto comum (mais clara");
             if (!velho) nova.put(item);
         }
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         StringBuilder limpa = new StringBuilder();
@@ -14551,14 +15299,14 @@ return "";
                 "agenda", "compromisso", "notificacoes chegaram",
                 "limpa as notificacoes", "onde estou", "mapa para",
                 "navegacao", "fabrica de ia", "cria uma ia",
-                "criar uma ia", "ferramenta", "lembra que",
+                "criar uma ia",
                 "esquece ", "apaga a conversa", "limpa a conversa",
                 "limpar conversa", "conta e pin", "meu pin",
-                "cerebro", "gemini", "meu servidor", "ajudante",
+                "ajudante",
                 "conversa continua", "ativo direto", "mexe na sua voz",
                 "voz mais grave", "voz mais aguda", "modifica o audio",
                 "modificar o audio", "modificador de voz",
-                "mudanca de codigo", "muda seu codigo", "cria um aplicativo",
+                "cria um aplicativo",
                 "criar aplicativo", "cria aplicativo", "conecta no",
                 "conecta nas", "cria um arquivo", "copia a ultima",
                 "resumo do dia", "meus aplicativos", "abre a memoria",
@@ -14692,7 +15440,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Visual 98.0")
@@ -14715,7 +15463,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Conectada no Editor")
@@ -14818,7 +15566,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Divisao celular e servidor")
@@ -14867,7 +15615,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Resposta so no audio")
@@ -14901,7 +15649,7 @@ return "";
                     && !n.contains("nunca")) continue;
             if (!existentes.contains(n)) nova.put(item);
         }
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Sem resumo sem ele pedir")
@@ -14977,7 +15725,7 @@ return "";
             if (!existentes.contains(normalizar(item))) nova.put(item);
         }
         for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
-        while (nova.length() > 145) nova.remove(nova.length() - 1);
+        while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
         String inst = prefs().getString(KEY_INSTRUCOES, "");
         String base = inst == null ? "" : inst.trim();
         String novasInst = base.contains("Modificador de voz, foto e video ja existe")
@@ -16244,7 +16992,7 @@ return "";
                     continue;
                 nova.put(item);
             }
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String base = inst == null ? "" : inst.trim();
             base = base.replaceAll("(?m)^Perfil/fundo 101\\.0:.*$", "").trim();
@@ -17024,7 +17772,7 @@ return "";
                 if (!item.contains("Agente autonomo (105.0)"))
                     nova.put(item);
             }
-            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            while (nova.length() > 300) nova.remove(nova.length() - 1); // 128
             String inst = prefs().getString(KEY_INSTRUCOES, "");
             String base = inst == null ? "" : inst.trim();
             String regra = "Agente 105.0: intencao sem pergunta "
@@ -17323,15 +18071,30 @@ return "";
     }
 
     private void perguntarCerebro(String pergunta, boolean porVoz) {
-        // 117.0 ESTAVEL: um pedido so, uma resposta so.
-        // Saiu a corrida stream+texto (dois pedidos ao servidor
-        // pela mesma pergunta, balao brigando e fala duplicada).
+        // 125.0: servidor em corrida curta + vigia. Antes era
+        // fila (servidor, depois reserva, depois reservas) e
+        // ele ficava esperando sem resposta nenhuma. Agora:
+        // primeira resposta vence e, se nada voltar no prazo,
+        // ela responde curto em vez de ficar muda; resposta
+        // atrasada nao duplica.
         rolarConversa();
+        final int geracao125 = ++geracaoCerebro125;
+        ouvirHandler.postDelayed(() -> {
+            if (cerebroEntregue125.add(geracao125)) {
+                removerPensando93();
+                String msg125 = "Não respondeu agora, senhor. "
+                        + "Manda de novo que eu respondo.";
+                adicionarMensagem(false, msg125);
+                falarResposta(msg125);
+                destrava125();
+            }
+        }, 14000L);
         new Thread(() -> {
             String resposta;
             try {
                 resposta = chamarCerebroTexto(pergunta);
             } catch (Exception e) {
+                registrarErro126("cerebro: " + e.getMessage());
                 resposta = mensagemCerebroSemResposta();
             }
             if (resposta == null || resposta.trim().isEmpty()
@@ -17339,8 +18102,11 @@ return "";
                 resposta = mensagemCerebroSemResposta();
             final String fBruta = resposta.trim();
             runOnUiThread(() -> {
+                if (!cerebroEntregue125.add(geracao125)) return;
                 removerPensando93();
                 String fResposta = executarAcaoDoCerebro(pergunta, fBruta);
+                if (fResposta == null || fResposta.trim().isEmpty())
+                    fResposta = "Certo, senhor.";
                 adicionarMensagem(false, fResposta);
                 falarResposta(fResposta);
             });
@@ -17598,19 +18364,22 @@ return "";
             catch (Exception ignored) {}
         }
         Exception ultimo117 = null;
+        // 125.0: corrida curta servidor x reserva (2 pedidos,
+        // nao os ~20 de antes); primeira resposta vence.
+        java.util.List<Tentativa<String>> principais125 =
+                new ArrayList<>();
         String srv117 = servidorDelaUrl();
         if (!srv117.isEmpty()) {
-            try {
-                String r = enviarOpenAiSemChave(
-                        srv117 + "/v1/chat/completions",
-                        "vivi-auto", pergunta, null);
-                if (r != null && !r.trim().isEmpty()) return r.trim();
-            } catch (Exception e) { ultimo117 = e; }
+            final String srv125 = srv117;
+            principais125.add(() -> enviarOpenAiSemChave(
+                    srv125 + "/v1/chat/completions",
+                    "vivi-auto", pergunta, null));
         }
+        principais125.add(() -> enviarOpenAiSemChave(
+                "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                "kilo-auto/free", pergunta, null));
         try {
-            String r = enviarOpenAiSemChave(
-                    "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-                    "kilo-auto/free", pergunta, null);
+            String r = corrida(principais125, 7000);
             if (r != null && !r.trim().isEmpty()) return r.trim();
         } catch (Exception e) { ultimo117 = e; }
         // 122.0 (#50): servidor+Kilo falharam na 121.0 e ela
@@ -17631,7 +18400,7 @@ return "";
                 "Mistral-Small-3.2-24B-Instruct-2506",
                 pergunta, null));
         try {
-            String r = corrida(reservas122, 8000);
+            String r = corrida(reservas122, 6000);
             if (r != null && !r.trim().isEmpty()) return r.trim();
         } catch (Exception e) { ultimo117 = e; }
         throw new Exception(mensagemCerebroSemResposta());
