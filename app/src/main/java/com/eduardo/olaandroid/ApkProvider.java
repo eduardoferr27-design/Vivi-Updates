@@ -18,7 +18,10 @@ public class ApkProvider extends ContentProvider {
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String nome = uri.getLastPathSegment();
-        if (nome == null || nome.contains("/")) {
+        // 137: nome simples, sem caminho, sem .., so caracteres seguros.
+        if (nome == null || nome.contains("/") || nome.contains("\\")
+                || nome.contains("..")
+                || !nome.matches("[A-Za-z0-9._-]+")) {
             throw new FileNotFoundException("arquivo inválido");
         }
         File f;
@@ -35,7 +38,18 @@ public class ApkProvider extends ContentProvider {
         } else {
             throw new FileNotFoundException("arquivo inválido");
         }
-        if (!f.exists()) throw new FileNotFoundException("não baixado");
+        // 137: caminho canonico precisa ficar dentro da pasta permitida.
+        try {
+            File pastaPermitida = f.getParentFile();
+            String canonico = f.getCanonicalPath();
+            if (pastaPermitida == null || !canonico.startsWith(
+                    pastaPermitida.getCanonicalPath() + File.separator)) {
+                throw new FileNotFoundException("arquivo inválido");
+            }
+        } catch (java.io.IOException e) {
+            throw new FileNotFoundException("arquivo inválido");
+        }
+        if (!f.isFile()) throw new FileNotFoundException("não baixado");
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 

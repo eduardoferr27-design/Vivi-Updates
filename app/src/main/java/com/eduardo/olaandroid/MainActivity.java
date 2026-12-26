@@ -6481,7 +6481,7 @@ public class MainActivity extends Activity {
             if (!filaFala112.isEmpty()) {
                 if (filaFalaDesde125Ms == 0)
                     filaFalaDesde125Ms = agora;
-                while (filaFala112.size() > 40) filaFala112.poll(); // 132
+                // 136.0: texto longo nao perde pedacos da fila.
                 if (agora - filaFalaDesde125Ms > 10000L
                         && audioOpcional109()) {
                     filaFalaDesde125Ms = agora;
@@ -6545,6 +6545,56 @@ public class MainActivity extends Activity {
         prefs().edit().putString("ultimo_pedido_v132", txt.trim())
                 .putLong("ultimo_pedido_v132_ms",
                         System.currentTimeMillis()).apply();
+    }
+
+
+    /** 136.0: ordem longa colada (autonomia/finalizacao) era
+     *  capturada por fragmentos (permissao/tema/corrigir/
+     *  microfone) antes da autonomia, e ela so falava o
+     *  relatorio curto sem ler o texto dele. Agora texto
+     *  longo de ordem e lido inteiro, guardado inteiro e
+     *  executado inteiro, no topo absoluto. */
+    private boolean executarTextoLongo136(String txt) {
+        if (txt == null) return false;
+        String limpo = txt.trim();
+        String t = normalizar(limpo);
+        boolean ordem = contemAlgum(t, "ordem principal",
+                "autonomia e finalizacao", "analise completa",
+                "projeto existente", "objetivo final");
+        int sinais = 0;
+        for (String sinal : new String[]{"autonomia",
+                "corrigir", "memoria", "voz", "ferramentas",
+                "atualizar", "codigo", "projeto", "modulos",
+                "independente"})
+            if (t.contains(sinal)) sinais++;
+        if (!((limpo.length() > 300 && sinais >= 3)
+                || (ordem && limpo.length() > 120)))
+            return false;
+        prefs().edit().putBoolean("ler_tudo_v132", true)
+                .putBoolean(KEY_AUDIO_OPCIONAL109, true)
+                .putString("texto_longo_v136", limpo)
+                .putString("ultimo_pedido_v132", limpo)
+                .putLong("ultimo_pedido_v132_ms",
+                        System.currentTimeMillis())
+                .putString("pedido_codigo_pendente_v128",
+                        "Ordem longa de autonomia: " + limpo)
+                .apply();
+        iniciarTts();
+        adicionarMensagem(true, limpo);
+        String relatorio = relatorioAutonomia127(true);
+        String msg = "Li seu texto inteiro, senhor, e "
+                + "executei a ordem: " + relatorio
+                + " O pedido completo ficou guardado e foi "
+                + "para meu pipeline de atualizacao; nao apago "
+                + "nem substituo o projeto, e acao importante "
+                + "continua pedindo sua confirmacao.";
+        adicionarMensagem(false, msg);
+        // Le a ordem dele inteira e depois a resposta, em
+        // pedacos na fila sem flush e sem descarte.
+        falarTudo132("Sua ordem, senhor: " + limpo
+                + " Minha resposta: " + msg);
+        atualizarElaMesma124();
+        return true;
     }
 
     private boolean executarPrioridade132(String txt) {
@@ -7868,6 +7918,7 @@ public class MainActivity extends Activity {
         // Reiniciar nunca vira tema; ler tudo liga leitura
         // completa; "voce nao fez" retoma o pedido guardado;
         // corrigir erros/mais inteligente vai ao pipeline real.
+        if (executarTextoLongo136(txt)) return;
         if (executarPrioridade132(txt)) return;
         guardarPedido132(txt);
         // 117.0: apagar chat e local direto, prioridade maxima,
@@ -13631,22 +13682,66 @@ return "";
         return new File(pasta, "OlaAndroid-v" + versaoRemota + ".apk");
     }
 
-    /** APK de verdade? Cabeçalho ZIP e arquivos internos do aplicativo.
-     *  Se o Drive devolver página HTML em vez do APK, isso reprova. */
+    /** 137: APK legitimo da Vivi? ZIP + manifesto + DEX e, decisivo,
+     *  pacote igual ao instalado, versao maior que a instalada (e igual
+     *  a anunciada) e MESMA assinatura digital da versao instalada.
+     *  Qualquer duvida reprova e o instalador nem abre. */
     private boolean apkValido(File f) {
         if (f == null || !f.exists() || f.length() < 100000) return false;
         try (FileInputStream in = new FileInputStream(f)) {
             byte[] cab = new byte[4];
             if (in.read(cab) != 4) return false;
-            // Assinatura ZIP: PK\x03\x04
             if (cab[0] != 'P' || cab[1] != 'K' || cab[2] != 3 || cab[3] != 4) {
                 return false;
             }
         } catch (Exception e) { return false; }
         try (ZipFile zip = new ZipFile(f)) {
-            return zip.getEntry("AndroidManifest.xml") != null
-                    && zip.getEntry("classes.dex") != null;
+            if (zip.getEntry("AndroidManifest.xml") == null
+                    || zip.getEntry("classes.dex") == null) return false;
         } catch (Exception e) { return false; }
+        try {
+            int flags = Build.VERSION.SDK_INT >= 28
+                    ? PackageManager.GET_SIGNING_CERTIFICATES
+                    : PackageManager.GET_SIGNATURES;
+            android.content.pm.PackageInfo novo = getPackageManager()
+                    .getPackageArchiveInfo(f.getAbsolutePath(), flags);
+            if (novo == null || !getPackageName().equals(novo.packageName)) {
+                return false;
+            }
+            long codigoNovo = Build.VERSION.SDK_INT >= 28
+                    ? novo.getLongVersionCode() : novo.versionCode;
+            if (codigoNovo <= Config.VERSION_CODE) return false;
+            if (versaoRemota > Config.VERSION_CODE
+                    && codigoNovo != versaoRemota) return false;
+            android.content.pm.PackageInfo instalado = getPackageManager()
+                    .getPackageInfo(getPackageName(), flags);
+            java.util.Set<String> assNovo = assinaturas137(novo);
+            java.util.Set<String> assInstalado = assinaturas137(instalado);
+            return !assNovo.isEmpty() && assNovo.equals(assInstalado);
+        } catch (Exception e) { return false; }
+    }
+
+    private java.util.Set<String> assinaturas137(
+            android.content.pm.PackageInfo info) throws Exception {
+        java.util.Set<String> saida = new java.util.HashSet<>();
+        android.content.pm.Signature[] assinaturas = null;
+        if (Build.VERSION.SDK_INT >= 28 && info.signingInfo != null) {
+            assinaturas = info.signingInfo.hasMultipleSigners()
+                    ? info.signingInfo.getApkContentsSigners()
+                    : info.signingInfo.getSigningCertificateHistory();
+        } else {
+            assinaturas = info.signatures;
+        }
+        if (assinaturas != null) {
+            for (android.content.pm.Signature a : assinaturas) {
+                byte[] resumo = MessageDigest.getInstance("SHA-256")
+                        .digest(a.toByteArray());
+                StringBuilder hex = new StringBuilder();
+                for (byte b : resumo) hex.append(String.format("%02x", b));
+                saida.add(hex.toString());
+            }
+        }
+        return saida;
     }
 
     /** Arquivo já baixado desta versão nova, para não baixar duas vezes.

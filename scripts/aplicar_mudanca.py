@@ -398,8 +398,9 @@ ROTAS = (
 def _uma_rota(url, modelo, prompt):
     # Última barreira: não transmitir credenciais encontradas no código/pedido.
     prompt_rota = sanitizar_prompt(prompt)
-    if "pollinations" in url and len(prompt) > 14000:
-        prompt_rota = prompt[:7000] + "\n...\n" + prompt[-6000:]
+    if "pollinations" in url and len(prompt_rota) > 14000:
+        # 137: truncar SOMENTE o texto ja sanitizado, nunca o original.
+        prompt_rota = prompt_rota[:7000] + "\n...\n" + prompt_rota[-6000:]
     corpo = json.dumps({
         "model": modelo, "temperature": 0.2, "max_tokens": 8000,
         "messages": [{"role": "user",
@@ -594,7 +595,7 @@ def rodar_testes134():
     # Se a edicao quebrar um contrato, reprova e a rodada de
     # correcao tenta outra, em vez de falhar a montagem inteira.
     if not os.path.isdir("tests"):
-        return ""
+        return "testes nao executados: pasta tests ausente (137, sem aprovacao vazia)"
     # Sem o contrato de assets embutidos: app/src/main/assets/
     # codigo so existe depois do build.sh, nao no repositorio;
     # inclui-lo reprovaria toda montagem.
@@ -603,7 +604,7 @@ def rodar_testes134():
         if nome.startswith("test_") and nome.endswith(".py")
         and "android_auth" not in nome)
     if not arquivos_teste:
-        return ""
+        return "testes nao executados: nenhum teste reconhecido (137, sem aprovacao vazia)"
     try:
         r = subprocess.run(
             [sys.executable, "-m", "unittest"] + arquivos_teste,
@@ -611,10 +612,70 @@ def rodar_testes134():
     except Exception as e:
         return f"testes nao rodaram: {e}"
     if r.returncode == 0:
-        return ""
+        return compilar_java137()
     saida = (r.stderr or r.stdout or "").strip().splitlines()
     return "testes reprovaram: " + " | ".join(saida[-4:])
 
+def compilar_java137():
+    """137: compila o Java Android de verdade (aapt2 + javac).
+    Sem SDK/JDK nao aprova: falha fechada, nada e publicado."""
+    import glob, shutil, tempfile
+    sdk = (os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
+           or os.path.expanduser("~/workspace/.android-toolchain/sdk"))
+    jdk = os.environ.get("JAVA_HOME") or os.path.expanduser(
+        "~/workspace/.android-toolchain/jdk")
+    javac = os.path.join(jdk, "bin", "javac")
+    if not os.path.exists(javac):
+        javac = shutil.which("javac") or ""
+    bt = os.path.join(sdk, "build-tools", "34.0.0")
+    jar = os.path.join(sdk, "platforms", "android-34", "android.jar")
+    aapt2 = os.path.join(bt, "aapt2")
+    if not (javac and os.path.exists(jar) and os.path.exists(aapt2)):
+        return "compilacao Java nao executada: JDK/Android SDK ausente (137)"
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            subprocess.run([aapt2, "compile", "--dir", "app/src/main/res",
+                            "-o", tmp + "/res.zip"], check=True,
+                           capture_output=True, text=True, timeout=180)
+            link = [aapt2, "link", "-o", tmp + "/u.apk", "-I", jar,
+                    "--manifest", "app/src/main/AndroidManifest.xml",
+                    "--java", tmp + "/gen", "--min-sdk-version", "26",
+                    "--target-sdk-version", "34"]
+            if os.path.isdir("app/src/main/assets"):
+                link += ["-A", "app/src/main/assets"]
+            link.append(tmp + "/res.zip")
+            subprocess.run(link, check=True, capture_output=True,
+                           text=True, timeout=180)
+            fontes = glob.glob("app/src/main/java/**/*.java", recursive=True)
+            fontes += glob.glob(tmp + "/gen/**/*.java", recursive=True)
+            if not fontes:
+                return "compilacao Java nao executada: sem fontes (137)"
+            os.makedirs(tmp + "/classes")
+            r = subprocess.run([javac, "-g:none", "-encoding", "UTF-8",
+                                "-source", "17", "-target", "17", "-cp", jar,
+                                "-d", tmp + "/classes"] + fontes,
+                               capture_output=True, text=True, timeout=300)
+            if r.returncode != 0:
+                saida = (r.stderr or r.stdout or "").strip().splitlines()
+                return "compilacao Java reprovou: " + " | ".join(saida[-4:])
+    except Exception as e:
+        return f"compilacao Java nao executada: {e} (137)"
+    return ""
+
+
+# 137: transacao — estado anterior completo para reverter tudo.
+_ARQ_TRANSACAO137 = [MAIN,
+    "app/src/main/java/com/eduardo/olaandroid/Config.java",
+    "build.sh", "ola-android-version.json"]
+_snapshot137 = {a: (ler(a) if os.path.exists(a) else None)
+                for a in _ARQ_TRANSACAO137}
+def _reverter137():
+    for a, conteudo in _snapshot137.items():
+        if conteudo is None:
+            if os.path.exists(a):
+                os.remove(a)
+        else:
+            gravar(a, conteudo)
 backup_receita = ler(MAIN) if os.path.exists(MAIN) else None
 ok = tentar_receitas()
 if ok:
@@ -676,6 +737,7 @@ if not ok:
             f.write(f"Montagem falhou: {erro}\n")
     except Exception:
         pass
+    _reverter137()
     print(f"::error::Montagem falhou: {erro}")
     print(f"A edição não aplicou em nenhuma rota: {erro}")
     sys.exit(4)
@@ -694,6 +756,17 @@ if os.path.exists("build.sh"):
     gravar("build.sh", b)
 gravar("ola-android-version.json",
        json.dumps({"versionCode": novo, "versionName": f"{novo}.0"}) + "\n")
+# 137: so mantem a versao nova se compilar DEPOIS do aumento.
+_erro_final137 = compilar_java137()
+if _erro_final137:
+    _reverter137()
+    try:
+        with open("motivo_montagem.txt", "w", encoding="utf-8") as f:
+            f.write(f"Montagem falhou: {_erro_final137}\n")
+    except Exception:
+        pass
+    print(f"::error::Montagem falhou: {_erro_final137}")
+    sys.exit(4)
 saida = os.environ.get("GITHUB_OUTPUT")
 if saida:
     with open(saida, "a") as f:
