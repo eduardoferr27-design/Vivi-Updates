@@ -61,5 +61,41 @@
    "tests/test_source_contracts.py"
   ],
   "validado": true
+ },
+ {
+  "versionCode": 145,
+  "versionName": "145.0",
+  "quando": 1798316860,
+  "apk_sha256": "1556dc4956978c94a2bfccb03be2e4bdc6ef95f57b76e6ed57dcf600f8adf017",
+  "apk_tamanho": 2126557,
+  "validacao": "assinatura verificada",
+  "componentes_alterados": [
+   "docs",
+   "java",
+   "outros",
+   "scripts",
+   "testes",
+   "versao"
+  ],
+  "arquivos_alterados": [
+   "LEIA-ME.md",
+   "app/src/main/java/com/eduardo/olaandroid/Config.java",
+   "app/src/main/java/com/eduardo/olaandroid/MainActivity.java",
+   "build.sh",
+   "historico-versoes.json",
+   "ola-android-version.json",
+   "tests/test_134_permissao_codigo.py",
+   "tests/test_135_pacote_r31.py",
+   "tests/test_136_texto_longo.py",
+   "tests/test_137_auditoria.py",
+   "tests/test_140_info_pedidos.py",
+   "tests/test_141_microfone_continuo.py",
+   "tests/test_142_criador_rapido.py",
+   "tests/test_143_aviso_uma_vez_foto_chat.py",
+   "tests/test_144_criador_otimizado.py",
+   "tests/test_145_foto_perfil_modo_direto.py",
+   "tests/test_source_contracts.py"
+  ],
+  "validado": true
  }
 ]

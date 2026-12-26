@@ -1231,6 +1231,9 @@ public class MainActivity extends Activity {
     };
     private boolean atualizacaoAutomaticaPendente;
     private int instaladorAbertoVersao;
+    private boolean aguardandoPermissaoInstalar146;
+    private boolean atualizacaoManualPendente146;
+    private String motivoApkInvalido146 = "";
     private int tentativasDownloadAtualizacao;
     private long downloadAtualizacaoId = -1;
     private boolean ajustandoInterruptor;
@@ -1605,6 +1608,15 @@ public class MainActivity extends Activity {
         atualizarEstado();
         aplicarBrilhoPendente();
         if ("permissoes".equals(telaAtual)) montarPermissoes();
+        if (aguardandoPermissaoInstalar146) {
+            aguardandoPermissaoInstalar146 = false;
+            if (Build.VERSION.SDK_INT < 26
+                    || getPackageManager().canRequestPackageInstalls()) {
+                instaladorAbertoVersao = 0;
+                File pronto146 = arquivoAtualizacaoBaixado();
+                if (pronto146 != null) { abrirInstalador(pronto146); return; }
+            }
+        }
         // 54.0: voltar para a Vivi (reabrir pelo ícone muitas vezes só
         // chama onResume) também confere atualização na hora.
         verificarAtualizacao(false);
@@ -2427,8 +2439,10 @@ public class MainActivity extends Activity {
             fileiraBotoes.setOrientation(LinearLayout.HORIZONTAL);
             fileiraBotoes.setPadding(dp(6), dp(4), dp(6), dp(4));
             chipAtualizarChat = chipAnexo(rotuloChipAtualizar(), false);
-            chipAtualizarChat.setOnClickListener(
-                    v -> verificarAtualizacao(true));
+            chipAtualizarChat.setOnClickListener(v -> {
+                    if (versaoRemota > Config.VERSION_CODE) baixarEInstalarAtualizacao(false);
+                    else verificarAtualizacao(true);
+                });
             fileiraBotoes.addView(chipAtualizarChat);
             Button chipOpcoes = chipAnexo("⋮ Opções", false);
             chipOpcoes.setOnClickListener(v -> mostrarTela("menu"));
@@ -4413,6 +4427,15 @@ public class MainActivity extends Activity {
     private void pedirProximaPermissao() {
         if (filaPermissoes.isEmpty()) {
             if ("permissoes".equals(telaAtual)) montarPermissoes();
+        if (aguardandoPermissaoInstalar146) {
+            aguardandoPermissaoInstalar146 = false;
+            if (Build.VERSION.SDK_INT < 26
+                    || getPackageManager().canRequestPackageInstalls()) {
+                instaladorAbertoVersao = 0;
+                File pronto146 = arquivoAtualizacaoBaixado();
+                if (pronto146 != null) { abrirInstalador(pronto146); return; }
+            }
+        }
             return;
         }
         requestPermissions(new String[]{filaPermissoes.remove(0)}, 21);
@@ -13901,6 +13924,15 @@ return "";
                 requestPermissions(new String[]{proxima}, 21);
             } else {
                 if ("permissoes".equals(telaAtual)) montarPermissoes();
+        if (aguardandoPermissaoInstalar146) {
+            aguardandoPermissaoInstalar146 = false;
+            if (Build.VERSION.SDK_INT < 26
+                    || getPackageManager().canRequestPackageInstalls()) {
+                instaladorAbertoVersao = 0;
+                File pronto146 = arquivoAtualizacaoBaixado();
+                if (pronto146 != null) { abrirInstalador(pronto146); return; }
+            }
+        }
                 garantirEscutaDireta();
             }
             return;
@@ -14005,6 +14037,7 @@ return "";
      * reserva, só se o Drive não tiver versão nova (autoatualização dela).
      */
     private void verificarAtualizacao(boolean avisar) {
+        if (avisar) atualizacaoManualPendente146 = true;
         // 128.0: comando dele durante conferencia/download nao
         // se perde calado: fica pendente e responde no fim.
         if (verificandoAtualizacao || baixandoAtualizacao) {
@@ -14135,6 +14168,9 @@ return "";
                     if (prefs().getBoolean(KEY_LOGIN_ATIVO, false)
                             && !sessaoDesbloqueada) {
                         atualizacaoAutomaticaPendente = true;
+                    } else if (atualizacaoManualPendente146) {
+                        atualizacaoManualPendente146 = false;
+                        baixarEInstalarAtualizacao(false);
                     } else {
                         baixarEInstalarAtualizacao(true);
                     }
@@ -14213,7 +14249,7 @@ return "";
      *  a anunciada) e MESMA assinatura digital da versao instalada.
      *  Qualquer duvida reprova e o instalador nem abre. */
     private boolean apkValido(File f) {
-        if (f == null || !f.exists() || f.length() < 100000) return false;
+        if (f == null || !f.exists() || f.length() < 100000) { motivoApkInvalido146 = "arquivo incompleto"; return false; }
         try (FileInputStream in = new FileInputStream(f)) {
             byte[] cab = new byte[4];
             if (in.read(cab) != 4) return false;
@@ -14232,18 +14268,20 @@ return "";
             android.content.pm.PackageInfo novo = getPackageManager()
                     .getPackageArchiveInfo(f.getAbsolutePath(), flags);
             if (novo == null || !getPackageName().equals(novo.packageName)) {
-                return false;
+                motivoApkInvalido146 = "pacote diferente"; return false;
             }
             long codigoNovo = Build.VERSION.SDK_INT >= 28
                     ? novo.getLongVersionCode() : novo.versionCode;
-            if (codigoNovo <= Config.VERSION_CODE) return false;
+            if (codigoNovo <= Config.VERSION_CODE) { motivoApkInvalido146 = "versao baixada " + codigoNovo + " nao e maior que a instalada " + Config.VERSION_CODE; return false; }
             if (versaoRemota > Config.VERSION_CODE
-                    && codigoNovo != versaoRemota) return false;
+                    && codigoNovo != versaoRemota) { motivoApkInvalido146 = "versao baixada " + codigoNovo + " diferente da anunciada " + versaoRemota; return false; }
             android.content.pm.PackageInfo instalado = getPackageManager()
                     .getPackageInfo(getPackageName(), flags);
             java.util.Set<String> assNovo = assinaturas137(novo);
             java.util.Set<String> assInstalado = assinaturas137(instalado);
-            return !assNovo.isEmpty() && assNovo.equals(assInstalado);
+            boolean mesmaAssinatura = !assNovo.isEmpty() && assNovo.equals(assInstalado);
+            if (!mesmaAssinatura) motivoApkInvalido146 = "assinatura diferente";
+            return mesmaAssinatura;
         } catch (Exception e) { return false; }
     }
 
@@ -14323,65 +14361,53 @@ return "";
     private void iniciarDownloadAtualizacao() {
         tentativasDownloadAtualizacao++;
         File destino = arquivoAtualizacao();
-        if (destino.exists()) destino.delete(); // resto de download que falhou
-        try {
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm == null) throw new Exception("sem DownloadManager");
-            // Cache-bust no Drive: mesmo ID, conteúdo novo, sem servir APK velho.
-            String urlBaixar = urlApkRemota != null ? urlApkRemota
-                    : Config.URL_APK_DOWNLOAD + "&t=" + System.currentTimeMillis();
-            DownloadManager.Request pedido = new DownloadManager.Request(
-                    Uri.parse(urlBaixar));
-            pedido.setAllowedOverMetered(true);
-            pedido.setAllowedOverRoaming(true);
-            pedido.setTitle("Vivi — atualização");
-            pedido.setDescription("Baixando a versão nova uma vez só");
-            pedido.setMimeType("application/vnd.android.package-archive");
-            pedido.setNotificationVisibility(
-                    DownloadManager.Request.VISIBILITY_VISIBLE);
-            pedido.setDestinationUri(Uri.fromFile(destino));
-            downloadAtualizacaoId = dm.enqueue(pedido);
-            baixandoAtualizacao = true;
-            estadoBotoesAtualizacao("Baixando atualização…", false);
-            mostrarStatusAtualizacao("Baixando atualização… 0%", 0);
-            acompanharDownload();
-        } catch (Exception e) {
-            mostrarStatusAtualizacao("Não consegui começar o download. "
-                    + "Confira a internet e toque de novo.", -1);
-        }
-    }
-
-    private void acompanharDownload() {
-        avatarHandler.postDelayed(() -> {
-            if (!baixandoAtualizacao) return;
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm == null) { fimDownload(false); return; }
-            Cursor c = null;
+        File parcial = new File(destino.getParentFile(), destino.getName() + ".part");
+        if (destino.exists()) destino.delete();
+        if (parcial.exists()) parcial.delete();
+        baixandoAtualizacao = true;
+        estadoBotoesAtualizacao("Baixando atualização…", false);
+        mostrarStatusAtualizacao("Baixando atualização… 0%", 0);
+        String urlBaixar = urlApkRemota != null ? urlApkRemota
+                : Config.URL_APK_DOWNLOAD + "&t=" + System.currentTimeMillis();
+        // 146.0: download direto no aplicativo. O DownloadManager com
+        // destino em pasta do app falhava calado em alguns aparelhos:
+        // aparecia o botao, tentava atualizar e a versao nao trocava.
+        new Thread(() -> {
+            boolean ok = false;
             try {
-                c = dm.query(new DownloadManager.Query()
-                        .setFilterById(downloadAtualizacaoId));
-                if (c == null || !c.moveToFirst()) { acompanharDownload(); return; }
-                int estadoDl = c.getInt(c.getColumnIndexOrThrow(
-                        DownloadManager.COLUMN_STATUS));
-                long baixado = c.getLong(c.getColumnIndexOrThrow(
-                        DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                long total = c.getLong(c.getColumnIndexOrThrow(
-                        DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
-                if (estadoDl == DownloadManager.STATUS_SUCCESSFUL) {
-                    fimDownload(true);
-                } else if (estadoDl == DownloadManager.STATUS_FAILED) {
-                    fimDownload(false);
-                } else {
-                    int pct = total > 0 ? (int) (baixado * 100 / total) : 0;
-                    mostrarStatusAtualizacao("Baixando atualização… " + pct + "%", pct);
-                    acompanharDownload();
+                HttpURLConnection conn = (HttpURLConnection) new URL(urlBaixar).openConnection();
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("Cache-Control", "no-cache");
+                conn.setRequestProperty("User-Agent", "Vivi-Android");
+                int codigoHttp = conn.getResponseCode();
+                if (codigoHttp < 200 || codigoHttp >= 300) throw new Exception("HTTP " + codigoHttp);
+                long total = conn.getContentLengthLong();
+                long baixado = 0;
+                try (java.io.InputStream in = conn.getInputStream();
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(parcial)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); baixado += n;
+                        if (total > 0) {
+                            int pct = (int) Math.min(100, baixado * 100 / total);
+                            runOnUiThread(() -> mostrarStatusAtualizacao(
+                                    "Baixando atualização… " + pct + "%", pct));
+                        }
+                    }
+                    out.flush();
                 }
+                if (parcial.length() < 100000) throw new Exception("arquivo incompleto");
+                if (!parcial.renameTo(destino)) throw new Exception("nao consegui guardar o APK");
+                ok = true;
             } catch (Exception e) {
-                acompanharDownload();
-            } finally {
-                if (c != null) c.close();
+                motivoApkInvalido146 = e.getMessage() == null ? "download falhou" : e.getMessage();
+                if (parcial.exists()) parcial.delete();
             }
-        }, 250);
+            boolean resultado = ok;
+            runOnUiThread(() -> fimDownload(resultado));
+        }).start();
     }
 
     private void fimDownload(boolean ok) {
@@ -14399,9 +14425,10 @@ return "";
                 return;
             }
             estadoBotoesAtualizacao("Atualizar aplicativo", true);
-            mostrarStatusAtualizacao("A atualização não baixou direito, senhor: "
-                    + "veio arquivo errado duas vezes. Confira a internet e toque "
-                    + "em Atualizar de novo daqui a pouco.", -1);
+            String erro146 = "Não trocou a versão, senhor: " + motivoApkInvalido146
+                    + ". Toque em Atualizar de novo.";
+            mostrarStatusAtualizacao(erro146, -1);
+            adicionarMensagem(false, erro146);
             if (progressoAtualizacao != null) progressoAtualizacao.setVisibility(View.GONE);
             return;
         }
@@ -14418,8 +14445,10 @@ return "";
                 return;
             }
             estadoBotoesAtualizacao("Atualizar aplicativo", true);
-            mostrarStatusAtualizacao("O download falhou duas vezes, senhor. "
-                    + "Confira a internet e toque de novo para tentar outra vez.", -1);
+            String erro146 = "Não trocou a versão, senhor: " + motivoApkInvalido146
+                    + ". Confira a internet e toque em Atualizar de novo.";
+            mostrarStatusAtualizacao(erro146, -1);
+            adicionarMensagem(false, erro146);
             if (progressoAtualizacao != null) progressoAtualizacao.setVisibility(View.GONE);
         }
     }
@@ -14440,6 +14469,7 @@ return "";
             mostrarStatusAtualizacao("Falta permitir este aplicativo instalar. "
                     + "Vou abrir o ajuste: permita e volte, o arquivo já está baixado, "
                     + "não baixa de novo.", 100);
+            aguardandoPermissaoInstalar146 = true;
             try {
                 startActivity(new Intent(
                         Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
