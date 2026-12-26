@@ -15,9 +15,27 @@
  {
   "versionCode": 143,
   "versionName": "143.0",
-  "quando": 1798315343,
-  "apk_sha256": "5ab7a897bf0981de17c6ae4b48aefd40d89eea191595c3de04555d776c65677d",
+  "quando": 1798315378,
+  "apk_sha256": "0da3f8d58f02898785c08391ee21c772dedfa12762e633576ea77539b45ad6b6",
   "componentes_alterados": [
+   "docs",
+   "outros"
+  ],
+  "arquivos_alterados": [
+   "LEIA-ME.md",
+   "historico-versoes.json"
+  ],
+  "validado": true
+ },
+ {
+  "versionCode": 144,
+  "versionName": "144.0",
+  "quando": 1798315887,
+  "apk_sha256": "bbf0895aa3fcbe905dba3008c09463676f68aa3b055a4bdc71132ce3326bbb47",
+  "apk_tamanho": 2122461,
+  "validacao": "assinatura verificada",
+  "componentes_alterados": [
+   "docs",
    "java",
    "outros",
    "scripts",
@@ -25,11 +43,12 @@
    "versao"
   ],
   "arquivos_alterados": [
+   "LEIA-ME.md",
    "app/src/main/java/com/eduardo/olaandroid/Config.java",
-   "app/src/main/java/com/eduardo/olaandroid/MainActivity.java",
    "build.sh",
    "historico-versoes.json",
    "ola-android-version.json",
+   "scripts/criador_rapido.py",
    "tests/test_134_permissao_codigo.py",
    "tests/test_135_pacote_r31.py",
    "tests/test_136_texto_longo.py",
@@ -38,6 +57,7 @@
    "tests/test_141_microfone_continuo.py",
    "tests/test_142_criador_rapido.py",
    "tests/test_143_aviso_uma_vez_foto_chat.py",
+   "tests/test_144_criador_otimizado.py",
    "tests/test_source_contracts.py"
   ],
   "validado": true

@@ -1469,6 +1469,7 @@ public class MainActivity extends Activity {
         semearV127();
         semearV133();
         semearV134();
+        semearV145();
         retomarFilaCodigo134();
         autonomiaPeriodica127();
         // 128.0 AUDITORIA: a 99.0 desligou a sincronizacao de
@@ -2550,7 +2551,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("O que o senhor quer, senhor?")
                 .setItems(new String[]{
-                        "🖼️  Botar foto no chat (fica so no chat)",
+                        "🖼️  Botar foto no chat (vira perfil e fundo)",
                         "✨  Abrir o Editor (editar foto/vídeo)"},
                         (d, qual) -> {
                             if (qual == 0) {
@@ -2723,7 +2724,7 @@ public class MainActivity extends Activity {
         if (ehPedidoUltimaFotoPerfil85(t)) {
             // 101.0: sem pegar da galeria por comando; so a
             // foto que ele botar no chat vira perfil/fundo.
-            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat, so na Vivi.";
         }
         if (ehPedidoUsaFotoPerfil85(t) || ehPedidoPerfil94(t)) {
             Bitmap foto = anexoFoto != null ? anexoFoto
@@ -2738,7 +2739,7 @@ public class MainActivity extends Activity {
             // preenchendo sem deformar, foco no rosto/personagem.
             salvarFotoAvatar(foto);
             return "Pronto, senhor. A foto do chat virou meu "
-                    + "perfil e o fundo, e sincronizei com o Editor.";
+                    + "perfil e o fundo, so na Vivi.";
         }
         if (ehPedidoEditorMelhor85(t)) {
             // Nunca edicao da foto ativa: pedido de mudanca dela.
@@ -3818,7 +3819,7 @@ public class MainActivity extends Activity {
                 salvarFotoAvatar(escolhida);
                 String msgFoto = "Pronto, senhor. A foto do chat "
                         + "virou meu perfil e o fundo, e "
-                        + "sincronizei com o Editor.";
+                        + "so na Vivi.";
                 adicionarMensagem(false, msgFoto);
                 falarResposta(msgFoto);
                 return;
@@ -8044,6 +8045,9 @@ public class MainActivity extends Activity {
         // completa; "voce nao fez" retoma o pedido guardado;
         // corrigir erros/mais inteligente vai ao pipeline real.
         if (executarTextoLongo136(txt)) return;
+        // 145.0 (print 15914): foto no chat volta a virar
+        // perfil/fundo e modo direto, antes de enxuta/cerebro.
+        if (executarFotoPerfilModoDireto145(txt)) return;
         // 140.0: pergunta sobre pedido/fila/numero e local e
         // verdadeira, antes do cerebro (print 15910: ela chamou
         // o pedido 76 de "versao 76" e nao sabia a fila).
@@ -8608,7 +8612,7 @@ public class MainActivity extends Activity {
                     return compartilharComPrograma(nome, pedido, foto);
                 }
                 if ("sem_foto".equals(tipoPendente)) {
-                    return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
+                    return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat, so na Vivi.";
                 }
                 String r = executarAparencia(pendenteCmd, normalizar(pendenteCmd));
                 return r == null ? "Pronto, senhor." : r;
@@ -8656,14 +8660,14 @@ public class MainActivity extends Activity {
         // 27.0: "quero você sem foto" ela faz no celular, sem recusar e
         // sem cair no Gemini: apaga a foto salva e fica sem foto mesmo.
         if (pedidoSemFoto(t)) {
-            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat, so na Vivi.";
         }
         // 25.0: "trocar foto" sozinho (e foto de perfil, avatar,
         // personagem) é troca da foto dela, no celular, antes do Gemini.
         // Antes só "troca sua foto" era reconhecido e o resto caía na
         // conversa, que recusava dizendo que não alterava por ali.
         if (pedidoTrocarFotoDela(t)) {
-            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat, so na Vivi.";
         }
         // 22.0: editar a própria foto/perfil/personagem ela faz sozinha:
         // pega a foto atual dela como anexo e manda para o Editar com IA
@@ -8673,7 +8677,7 @@ public class MainActivity extends Activity {
         }
         if (t.contains("volta sua foto") || t.contains("volta a sua foto")
                 || t.contains("foto original") && t.contains("volta")) {
-            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat e sincroniza com o Editor.";
+            return "Tirei o sistema antigo de trocar foto, senhor. Agora e so botar a foto aqui no chat (no + ou compartilhando para mim): ela vira meu perfil e o fundo do chat, so na Vivi.";
         }
         // 53.0: usar programa inteligente no pedido/foto, compartilhando
         // pelo caminho oficial do Android, confirmando antes de enviar.
@@ -16388,8 +16392,8 @@ return "";
             modoModificarFotoChat = false;
             modoModificarVideoChat = false;
             desenharAnexoPendente();
-            return "A foto ficou so aqui no chat, senhor. "
-                    + "Nao abri o Editor.";
+            return "A foto virou meu perfil e o fundo, "
+                    + "senhor. Nao abri o Editor.";
         }
         // Comandos do Editor e troca de foto do perfil: normais.
         if (t.contains("editor")) return null;
@@ -16591,8 +16595,8 @@ return "";
         if (!"atualizar".equals(host) && fotoChatMs143 > 0
                 && System.currentTimeMillis() - fotoChatMs143
                         < 30000L) {
-            return "A foto ficou so aqui no chat, senhor. "
-                    + "Nao abri o Editor.";
+            return "A foto virou meu perfil e o fundo, "
+                    + "senhor. Nao abri o Editor.";
         }
         try {
             Intent i = new Intent(Intent.ACTION_VIEW,
@@ -17622,7 +17626,7 @@ return "";
             return "É fácil, senhor: bote a foto aqui no chat, "
                     + "no + ou compartilhando para mim. Ela vira "
                     + "meu perfil e o fundo do chat na hora e "
-                    + "sincroniza com o Editor. Tirei o sistema "
+                    + "so na Vivi. Tirei o sistema "
                     + "antigo de trocar foto pelo menu/perfil.";
         }
         if (contemAlgum(t, "editar foto", "edita foto", "mexer na foto",
@@ -18053,6 +18057,146 @@ return "";
                 + "eu pergunto antes de usar como minha foto nova.";
     }
 
+    // ---------- 145.0: foto no chat vira perfil/fundo ----------
+    // Print 15914: ele pediu voltar o sistema de botar foto no
+    // chat e ela ja ficar no perfil; a foto ficou so no chat
+    // (regra da 140.0) e "desativa essa opcao de ficar so no
+    // chat" caiu nos cerebros, que nao responderam. Ultima
+    // escolha vence: opcao so-no-chat desativada, comando
+    // local prioritario e modo de inteligencia/execucao
+    // direta semeado (entender intencao/contexto, executar o
+    // autorizado, verificar antes de confirmar, nunca
+    // inventar execucao, perguntar so se faltar o importante).
+    private void semearV145() {
+        if (prefs().getBoolean("semeado_v145", false)) return;
+        prefs().edit().putBoolean("semeado_v145", true)
+                .putBoolean("foto_chat_perfil_v145", true)
+                .putBoolean("modo_direto_v145", true)
+                .apply();
+        guardarNaMemoria("Foto no chat (145.0, ultima escolha "
+                + "dele): desativada a opcao de a foto ficar so "
+                + "no chat. Foto que o senhor botar no chat vira "
+                + "meu perfil e o fundo do chat na hora, so na "
+                + "Vivi, separada do Editor, sem abrir o Editor "
+                + "sozinha. Nao dizer que ficou so no chat.");
+        guardarNaMemoria("Modo de inteligencia e execucao "
+                + "direta (145.0): entender a intencao do "
+                + "Eduardo pelo contexto, corrigindo erro de "
+                + "digitacao e frase incompleta; lembrar o "
+                + "assunto sem ele repetir; transformar pedido "
+                + "autorizado em tarefa e executar direto, sem "
+                + "pergunta desnecessaria nem repetir pergunta "
+                + "respondida; autocorrigir quando nao entender "
+                + "ou falhar; perguntar so se faltar informacao "
+                + "importante ou autorizacao; verificar o "
+                + "resultado antes de confirmar e nunca inventar "
+                + "execucao ou atualizacao; preservar o que ja "
+                + "funciona e aprender o jeito dele de mandar.");
+        try {
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String base = inst == null ? "" : inst.trim();
+            String regra = "Modo direto 145.0: intencao e "
+                    + "contexto antes da letra; executar o "
+                    + "autorizado e verificar antes de dizer "
+                    + "pronto; nunca inventar. Foto botada no "
+                    + "chat vira perfil e fundo, so na Vivi.";
+            if (!base.contains("Modo direto 145.0"))
+                prefs().edit().putString(KEY_INSTRUCOES,
+                        base.isEmpty() ? regra
+                                : base + "\n" + regra).apply();
+        } catch (Exception ignored) {}
+    }
+
+    private void guardarUltimaFotoChat145(Bitmap foto) {
+        if (foto == null) return;
+        try {
+            File f = new File(getFilesDir(),
+                    "ultima_foto_chat_v145.jpg");
+            try (java.io.FileOutputStream out =
+                         new java.io.FileOutputStream(f)) {
+                foto.compress(Bitmap.CompressFormat.JPEG, 92, out);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private Bitmap ultimaFotoChat145() {
+        if (ultimaFotoPedido != null) return ultimaFotoPedido;
+        try {
+            File f = new File(getFilesDir(),
+                    "ultima_foto_chat_v145.jpg");
+            if (f.exists())
+                return BitmapFactory.decodeFile(
+                        f.getAbsolutePath());
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    /** 145.0: local e prioritario, nunca cerebro/enxuta. */
+    private boolean executarFotoPerfilModoDireto145(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).trim();
+        if (t.isEmpty()) return false;
+        boolean desativarSoChat = contemAlgum(t,
+                "desativa essa opcao de ficar so no chat",
+                "desativar essa opcao de ficar so no chat",
+                "desativa a opcao de ficar so no chat",
+                "desativa ficar so no chat",
+                "desativar ficar so no chat",
+                "nao quero foto so no chat",
+                "foto nao fica so no chat",
+                "foto nao e so no chat")
+                || (contemAlgum(t, "desativa", "desativar",
+                        "tira", "tirar", "remove", "remover")
+                    && t.contains("so no chat"));
+        boolean voltarSistema = contemAlgum(t,
+                "volta com aquele sistema",
+                "volte com aquele sistema",
+                "volta aquele sistema",
+                "ativo aquele sistema",
+                "ativa aquele sistema",
+                "botar uma foto aqui ja fica no seu perfil",
+                "botar foto aqui ja fica no seu perfil",
+                "foto aqui ja fica no seu perfil",
+                "foto no chat vira perfil",
+                "foto do chat vira perfil")
+                || (t.contains("foto") && t.contains("chat")
+                    && t.contains("perfil")
+                    && contemAlgum(t, "volta", "volte", "ativo",
+                            "ativa", "ativar", "sistema",
+                            "ja fica", "vira"));
+        boolean modoDireto = contemAlgum(t,
+                "modo de inteligencia e execucao direta",
+                "modo inteligencia execucao direta",
+                "execucao direta", "entendimento rapido",
+                "entende o que eu falo", "entenda o que eu falo");
+        if (!desativarSoChat && !voltarSistema && !modoDireto)
+            return false;
+        prefs().edit().putBoolean("foto_chat_perfil_v145", true)
+                .putBoolean("modo_direto_v145", true).apply();
+        adicionarMensagem(true, txt);
+        String msg;
+        if (modoDireto && !desativarSoChat && !voltarSistema) {
+            msg = "Modo direto ativo, senhor: entendo pelo "
+                    + "contexto, executo o autorizado e so "
+                    + "confirmo depois de verificar.";
+        } else {
+            Bitmap foto = ultimaFotoChat145();
+            if (foto != null) {
+                salvarFotoAvatar(foto);
+                msg = "Desativei ficar so no chat, senhor. "
+                        + "A foto virou meu perfil e o fundo, "
+                        + "so na Vivi.";
+            } else {
+                msg = "Desativei ficar so no chat, senhor. "
+                        + "Bote a foto aqui que ela vira meu "
+                        + "perfil e o fundo, so na Vivi.";
+            }
+        }
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        return true;
+    }
+
     /**
      * 101.0: UNICO caminho de trocar perfil/fundo: a foto que
      * ele botar no chat (pelo +, compartilhando para ela ou
@@ -18078,12 +18222,17 @@ return "";
         if (!"chat".equals(telaAtual)) mostrarTela("chat");
         desenharBalaoFoto(foto, "");
         guardarNoHistorico(true, "[Foto botada no chat]");
-        // 140.0 (pedido dele): foto mandada no chat fica SO no
-        // chat; nao vai para o perfil nem para o fundo. Perfil
-        // so muda quando ele pedir perfil de verdade.
-        String msg = "Pronto, senhor. A foto ficou so aqui no "
-                + "chat; nao foi para o meu perfil nem para o "
-                + "fundo.";
+        // 145.0 (print 15914, ultima escolha dele): desativada
+        // a opcao de ficar so no chat. Foto botada aqui vira
+        // perfil (bolinha) e fundo na hora, so na Vivi e
+        // separada do Editor; nao abre o Editor sozinha.
+        ultimaFotoPedido = foto;
+        guardarUltimaFotoChat145(foto);
+        prefs().edit().putBoolean("foto_chat_perfil_v145", true)
+                .apply();
+        salvarFotoAvatar(foto);
+        String msg = "Pronto, senhor. A foto virou meu perfil "
+                + "e o fundo do chat, so na Vivi.";
         adicionarMensagem(false, msg);
         falarResposta(msg);
     }

@@ -35,13 +35,13 @@ else
 fi
 cp "$CACHE/res.zip" build/compiled/res.zip
 HASH_LINK=$(python3 scripts/criador_rapido.py hash app/src/main/AndroidManifest.xml app/src/main/assets build/compiled/res.zip)
-HASH_LINK="$HASH_LINK-${VERSION_CODE:-143}-${VERSION_NAME:-143.0}"
+HASH_LINK="$HASH_LINK-${VERSION_CODE:-145}-${VERSION_NAME:-145.0}"
 if [ -f "$CACHE/unsigned.apk" ] && [ -d "$CACHE/gen" ] && [ "$(cat "$CACHE/link.hash" 2>/dev/null)" = "$HASH_LINK" ]; then
   echo "cache: link sem mudanca, reaproveitando"
 else
   rm -rf "$CACHE/gen"
   "$BT/aapt2" link -o "$CACHE/unsigned.apk.tmp" -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml \
-    -A app/src/main/assets --java "$CACHE/gen" --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-143} --version-name ${VERSION_NAME:-143.0} \
+    -A app/src/main/assets --java "$CACHE/gen" --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-145} --version-name ${VERSION_NAME:-145.0} \
     build/compiled/res.zip
   mv "$CACHE/unsigned.apk.tmp" "$CACHE/unsigned.apk"
   echo "$HASH_LINK" > "$CACHE/link.hash"
@@ -130,9 +130,9 @@ BADGING=$("$BT/aapt2" dump badging build/OlaAndroid-novo.apk)
 echo "$BADGING" | head -1
 echo "$BADGING" | grep -q "package: name='com.eduardo.olaandroid'" || {
   echo "Pacote errado no APK final; recusando publicar." >&2; exit 1; }
-echo "$BADGING" | grep -q "versionCode='${VERSION_CODE:-143}'" || {
+echo "$BADGING" | grep -q "versionCode='${VERSION_CODE:-145}'" || {
   echo "versionCode errado no APK final; recusando publicar." >&2; exit 1; }
-echo "$BADGING" | grep -q "versionName='${VERSION_NAME:-143.0}'" || {
+echo "$BADGING" | grep -q "versionName='${VERSION_NAME:-145.0}'" || {
   echo "versionName errado no APK final; recusando publicar." >&2; exit 1; }
 for d in $DEXS; do
   unzip -l build/OlaAndroid-novo.apk "$d" >/dev/null || {
@@ -142,7 +142,7 @@ done
 # que ser maior que a ultima registrada no historico.
 if [ -f OlaAndroid.apk ]; then cp OlaAndroid.apk build-cache/OlaAndroid-anterior.apk; fi
 mv build/OlaAndroid-novo.apk OlaAndroid.apk
-python3 scripts/criador_rapido.py registrar "${VERSION_CODE:-143}" "${VERSION_NAME:-143.0}" OlaAndroid.apk || {
+python3 scripts/criador_rapido.py registrar "${VERSION_CODE:-145}" "${VERSION_NAME:-145.0}" OlaAndroid.apk || {
   echo "Registro no historico falhou; revertendo para o APK anterior." >&2
   if [ -f build-cache/OlaAndroid-anterior.apk ]; then mv build-cache/OlaAndroid-anterior.apk OlaAndroid.apk; fi
   exit 1
