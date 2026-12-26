@@ -6691,6 +6691,16 @@ public class MainActivity extends Activity {
                 "se atualizar", "atualiza ela",
                 "atualizar ela", "atualize ela");
         if (!alvo) return false;
+        // 129.0 (issue #61): "seu sistema conseguiu reiniciar e
+        // atualizar todos" casava sistema+atualizar aqui ANTES do
+        // atualizar-tudo, virava pedido de codigo vago no
+        // montador, falhava e o comentario velho culpava segredo
+        // sem prova. Atualizar todos/tudo/os aplicativos e comando
+        // local dos tres (Vivi, Anime, Editor), nao mudanca de
+        // codigo — so vira codigo se ele disser codigo mesmo.
+        if (contemAlgum(t, "todos", "tudo", "os aplicativos",
+                "os apps", "os tres", "todas")
+                && !t.contains("codigo")) return false;
         // Anime/Editor puros continuam nos comandos deles.
         if ((t.contains("anime") || t.contains("editor"))
                 && !contemAlgum(t, "sistema", "codigo", "voce",
@@ -6738,8 +6748,20 @@ public class MainActivity extends Activity {
         if (!verbo || !tudo) return false;
         if (contemAlgum(t, "nao atualiza", "nao atualizar",
                 "sem atualizar")) return false;
+        // 129.0: "reiniciar e atualizar todos" reinicia o estado
+        // dela e atualiza os tres, tudo local, sem montador.
+        boolean reiniciar129 = contemAlgum(t, "reiniciar",
+                "reinicia", "renova", "renovar");
+        if (reiniciar129) {
+            Config.cancelarRenovacaoDiaria(this);
+            prefs().edit().remove(KEY_TEMPO_USOS)
+                    .remove(KEY_TEMPO_ULTIMO_AVISO)
+                    .remove(KEY_TEMPO_CICLO)
+                    .putInt("cerebro_sem_resposta_i", 0).apply();
+        }
         adicionarMensagem(true, txt);
-        String msg = "Atualizando os três, senhor: Vivi, Anime "
+        String msg = (reiniciar129 ? "Reiniciado, senhor. " : "")
+                + "Atualizando os três, senhor: Vivi, Anime "
                 + "e Editor. Confirme instalar quando aparecer.";
         adicionarMensagem(false, msg);
         falarResposta(msg);

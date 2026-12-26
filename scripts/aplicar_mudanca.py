@@ -633,8 +633,19 @@ while not ok and rodada < 3:
         print(f"Rodada {rodada} sem aplicar; "
               f"{'corrigindo focado' if rodada < 3 else 'desistindo'}.")
 if not ok:
+    # 129.0 (issue #61): motivo EXATO gravado para o workflow
+    # comentar na issue; nunca culpar segredo sem evidência.
+    motivo = f"a edição não aplicou em nenhuma rota: {erro}"
     print(f"::error::Montagem falhou: {erro}")
     print(f"A edição não aplicou em nenhuma rota: {erro}")
+    try:
+        open("motivo_montagem.txt", "w", encoding="utf-8").write(motivo)
+    except Exception:
+        pass
+    saida = os.environ.get("GITHUB_OUTPUT")
+    if saida:
+        with open(saida, "a") as f:
+            f.write("motivo=" + motivo.replace("\n", " ")[:500] + "\n")
     sys.exit(4)
 
 # Sobe a versão em todos os lugares (Config.java é a fonte).
