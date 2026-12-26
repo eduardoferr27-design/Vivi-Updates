@@ -6459,7 +6459,7 @@ public class MainActivity extends Activity {
                     pararAnimacaoBoca();
                     ecoAteMs113 = agora + 400L;
                     proximaEscutaFixa103Ms = ecoAteMs113;
-                } else if (agora - inicioFala125Ms > 30000L) {
+                } else if (agora - inicioFala125Ms > (lerTudo132() ? 180000L : 30000L)) { // 132
                     try { if (tts != null) tts.stop(); }
                     catch (Exception ignored) {}
                     try {
@@ -6477,7 +6477,7 @@ public class MainActivity extends Activity {
             if (!filaFala112.isEmpty()) {
                 if (filaFalaDesde125Ms == 0)
                     filaFalaDesde125Ms = agora;
-                while (filaFala112.size() > 3) filaFala112.poll();
+                while (filaFala112.size() > 40) filaFala112.poll(); // 132
                 if (agora - filaFalaDesde125Ms > 10000L
                         && audioOpcional109()) {
                     filaFalaDesde125Ms = agora;
@@ -6526,6 +6526,175 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
+
+    // ---------- 132.0: print 15900, pacote unico ----------
+    private boolean lerTudo132() {
+        return prefs().getBoolean("ler_tudo_v132", false);
+    }
+
+    private void guardarPedido132(String txt) {
+        if (txt == null || txt.trim().isEmpty()) return;
+        String t = normalizar(txt);
+        if (contemAlgum(t, "voce nao fez", "nao fez o que",
+                "nao terminou de ler", "leia tudo", "ler tudo"))
+            return;
+        prefs().edit().putString("ultimo_pedido_v132", txt.trim())
+                .putLong("ultimo_pedido_v132_ms",
+                        System.currentTimeMillis()).apply();
+    }
+
+    private boolean executarPrioridade132(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        if (t.isEmpty()) return false;
+        // Reiniciar: comando dele, nunca tema/enxuta/cerebro.
+        boolean pergunta = t.startsWith("por que")
+                || t.startsWith("porque") || t.startsWith("como ")
+                || t.startsWith("o que") || t.startsWith("conseguiu")
+                || t.startsWith("consegue");
+        boolean naoReiniciar = contemAlgum(t, "nao reinicia",
+                "nao reiniciar", "sem reiniciar",
+                "para de reiniciar", "desativa o reiniciar",
+                "desativar o reiniciar");
+        if (!pergunta && !naoReiniciar && contemAlgum(t,
+                "reiniciar", "reinicie", "reinicia")) {
+            guardarPedido132(txt);
+            adicionarMensagem(true, txt);
+            String msg = "Reiniciando o aplicativo, senhor.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            Config.cancelarRenovacaoDiaria(this);
+            prefs().edit().remove(KEY_TEMPO_USOS)
+                    .remove(KEY_TEMPO_ULTIMO_AVISO)
+                    .remove(KEY_TEMPO_CICLO)
+                    .putInt("cerebro_sem_resposta_i", 0).apply();
+            // Da tempo de ele ver/ouvir antes de encerrar.
+            new Handler(Looper.getMainLooper()).postDelayed(
+                    this::agendarReinicioReal84, 700L);
+            return true;
+        }
+        // Ler tudo: frase inteira, a dele e a dela, sem corte.
+        if (contemAlgum(t, "leia tudo", "ler tudo", "le tudo",
+                "terminando de ler", "termina de ler",
+                "terminar de ler", "so o comeco",
+                "so esta dando o comeco", "lendo a mensagem direito",
+                "leia a mensagem direito", "leia direito",
+                "ler direito", "leia a frase toda",
+                "leia as frases", "ler as frases")) {
+            prefs().edit().putBoolean("ler_tudo_v132", true)
+                    .putBoolean(KEY_AUDIO_OPCIONAL109, true).apply();
+            iniciarTts();
+            adicionarMensagem(true, txt);
+            String dele = prefs().getString(
+                    "ultimo_pedido_v132", "");
+            String dela = prefs().getString(
+                    "ultima_resposta_completa_v132", "");
+            String msg = "Leio tudo agora, senhor, sem cortar.";
+            adicionarMensagem(false, msg);
+            StringBuilder leitura = new StringBuilder(msg);
+            if (dele != null && !dele.trim().isEmpty()
+                    && contemAlgum(t, "minha mensagem",
+                            "mensagem direito", "leia tudo",
+                            "ler tudo"))
+                leitura.append(" Sua mensagem: ").append(dele.trim());
+            if (dela != null && !dela.trim().isEmpty()
+                    && !normalizar(dela).equals(normalizar(msg)))
+                leitura.append(" Minha resposta: ").append(dela.trim());
+            falarTudo132(leitura.toString());
+            return true;
+        }
+        if (contemAlgum(t, "para de ler tudo", "nao leia tudo",
+                "le so o comeco", "resposta curta de novo")) {
+            prefs().edit().putBoolean("ler_tudo_v132", false).apply();
+            adicionarMensagem(true, txt);
+            String msg = "Certo, senhor. Resposta curta de novo.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
+        // "Voce nao fez o que eu mandei": retoma o pedido real.
+        if (contemAlgum(t, "voce nao fez", "nao fez o que eu mandei",
+                "nao fez o que mandei", "nao fez nada",
+                "nao esta fazendo o que eu mando",
+                "nao faz o que eu mando")) {
+            String anterior = prefs().getString(
+                    "ultimo_pedido_v132", "");
+            adicionarMensagem(true, txt);
+            if (anterior == null || anterior.trim().isEmpty()) {
+                String msg = "Me manda o pedido de novo, senhor, "
+                        + "que eu executo na hora.";
+                adicionarMensagem(false, msg);
+                falarResposta(msg);
+                return true;
+            }
+            String msg = "Tem razao, senhor. Retomando agora: "
+                    + anterior.trim();
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            prefs().edit().putString(
+                    "pedido_codigo_pendente_v128",
+                    anterior.trim()).apply();
+            atualizarElaMesma124();
+            return true;
+        }
+        // Corrigir erros do sistema/codigo, revisao, conferir
+        // tudo, ficar mais inteligente: pipeline real, nao
+        // "Certo" vazio nem promessa de nivel.
+        boolean corrigir = contemAlgum(t, "corrige os erro",
+                "corrija os erro", "corrigir os erro",
+                "corrige o erro", "revisao conferir tudo",
+                "revisao completa", "confere tudo",
+                "conferir tudo", "mais inteligente",
+                "ficar mais inteligente", "seja mais inteligente",
+                "entender o que eu falo");
+        if (corrigir && contemAlgum(t, "sistema", "codigo",
+                "aplicativo", "erro", "inteligente", "revisao",
+                "entender")) {
+            guardarPedido132(txt);
+            destrava125();
+            prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true)
+                    .putString("pedido_codigo_pendente_v128",
+                            txt.trim()).apply();
+            adicionarMensagem(true, txt);
+            String msg = "Corrigindo de verdade, senhor: mandei "
+                    + "a revisao e conferindo a atualizacao agora. "
+                    + "Se aparecer instalar, o senhor confirma.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            atualizarElaMesma124();
+            return true;
+        }
+        return false;
+    }
+
+    /** 132.0: fala o texto inteiro em pedacos na fila, sem
+     *  QUEUE_FLUSH cortando o resto (causa do audio cortado). */
+    private void falarTudo132(String txt) {
+        if (txt == null || txt.trim().isEmpty()) return;
+        if (!audioOpcional109()) return;
+        String limpo = txt.replaceAll("https?://\\S+",
+                "o link aqui no chat").replace("**", "")
+                .replace("##", "").trim();
+        java.util.List<String> pedacos =
+                new java.util.ArrayList<>();
+        for (String frase : limpo.split("(?<=[.!?])\\s+")) {
+            String f = frase.trim();
+            while (f.length() > 180) {
+                int corte = f.lastIndexOf(' ', 180);
+                if (corte < 60) corte = 180;
+                pedacos.add(f.substring(0, corte).trim());
+                f = f.substring(corte).trim();
+            }
+            if (!f.isEmpty()) pedacos.add(f);
+        }
+        boolean primeira = true;
+        for (String pedaco : pedacos) {
+            falar112(pedaco, primeira);
+            primeira = false;
+        }
+    }
+
     /** 125.0: velocidade/resposta = local imediato. */
     private boolean executarVelocidade125(String txt) {
         if (txt == null) return false;
@@ -6558,19 +6727,34 @@ public class MainActivity extends Activity {
                         "quero", "minuto"))
                 || (t.contains("velocidade") && contemAlgum(t,
                         "atualiza", "atualizar", "atualize",
-                        "melhora", "quero", "resposta"));
+                        "melhora", "quero", "resposta"))
+                // 132.0 print 15900: "atualizacao em voce para
+                // ficar mais rapida em tudo entender o que eu
+                // falo fazer o que eu quero e responder direito"
+                || (contemAlgum(t, "mais rapida", "mais rapido",
+                        "responder direito", "responde direito")
+                        && contemAlgum(t, "atualiza", "atualizacao",
+                                "entender", "fazer o que eu quero",
+                                "responder", "em voce", "em tudo"));
         if (!pedido) return false;
         // Pergunta comum sobre velocidade nao e comando.
         if (contemAlgum(t, "velocidade da luz",
                 "velocidade do som", "qual a velocidade",
                 "qual e a velocidade")) return false;
+        // 132.0: nao e so dizer pronto — destrava, liga o
+        // caminho rapido e manda o pedido real ao pipeline.
+        guardarPedido132(txt);
         prefs().edit().putBoolean(KEY_SEM_CHAVE_LIGADO, true)
                 .putBoolean("velocidade_maxima_v125", true)
-                .apply();
+                .putString("pedido_codigo_pendente_v128",
+                        txt.trim()).apply();
         destrava125();
         adicionarMensagem(true, txt);
-        String msg = "Pronto, senhor. Velocidade máxima: "
-                + "respondo na hora, sem ficar muda.";
+        String msg = "Fazendo, senhor: destravei, liguei o "
+                + "caminho rapido e mandei a atualizacao de "
+                + "velocidade. Conferindo agora; se aparecer "
+                + "instalar, o senhor confirma.";
+        atualizarElaMesma124();
         adicionarMensagem(false, msg);
         falarResposta(msg);
         return true;
@@ -6790,12 +6974,21 @@ public class MainActivity extends Activity {
                 "liga o audio", "ligar o audio",
                 "fala a resposta", "resposta em audio",
                 "ouvir e responder")) {
+            boolean lerTudoAudio = contemAlgum(t, "lendo",
+                    "leia", "ler tudo", "mensagem direito",
+                    "frase toda", "frases");
             prefs().edit().putBoolean(KEY_AUDIO_OPCIONAL109, true)
-                    .apply();
+                    .putBoolean("ler_tudo_v132", lerTudoAudio
+                            || lerTudo132()).apply();
             iniciarTts();
+            guardarPedido132(txt);
             adicionarMensagem(true, txt);
-            String msg = "Áudio ligado, senhor. Respondo escrita "
-                    + "e em áudio.";
+            String msg = lerTudoAudio
+                    ? "Áudio ligado, senhor. Leio a sua mensagem "
+                            + "e a minha resposta inteiras, "
+                            + "sem cortar."
+                    : "Áudio ligado, senhor. Respondo escrita "
+                            + "e em áudio.";
             adicionarMensagem(false, msg);
             falarResposta(msg);
             return true;
@@ -7103,6 +7296,11 @@ public class MainActivity extends Activity {
         if (txt == null) return null;
         String t = txt.replace("**", "").replace("##", "").trim();
         if (t.isEmpty() || ehTextoNecessario93(t)) return t;
+        // 132.0: ele mandou ler tudo — sem corte de frase.
+        try {
+            if (prefs().getBoolean("ler_tudo_v132", false))
+                return t;
+        } catch (Exception ignored) {}
         String[] frases = t.split("(?<=[.!?])\\s+");
         StringBuilder sb = new StringBuilder();
         int usadas = 0;
@@ -7312,6 +7510,13 @@ public class MainActivity extends Activity {
 
     private void adicionarMensagem(boolean meu, String txt, boolean salvar) {
         aplicarExpressao111(txt);
+        if (!meu && txt != null && !txt.trim().isEmpty()) {
+            try {
+                prefs().edit().putString(
+                        "ultima_resposta_completa_v132",
+                        txt.trim()).apply();
+            } catch (Exception ignored) {}
+        }
         // 107.0: corte central — status fora, resposta curta.
         if (!meu) {
             txt = cortarResposta107(txt);
@@ -7466,6 +7671,13 @@ public class MainActivity extends Activity {
             ultimoPedido117Ms = agora117;
         }
         ultimaPorVoz = porVoz;
+        // 132.0 (print 15900): prioridade absoluta, antes de
+        // autonomia/evolucao/velocidade/central/agente/enxuta.
+        // Reiniciar nunca vira tema; ler tudo liga leitura
+        // completa; "voce nao fez" retoma o pedido guardado;
+        // corrigir erros/mais inteligente vai ao pipeline real.
+        if (executarPrioridade132(txt)) return;
+        guardarPedido132(txt);
         // 117.0: apagar chat e local direto, prioridade maxima,
         // sem confirmacao e sem virar protegido (print 15816).
         if (txt != null && ehApagarConversa88(normalizar(txt))) {
@@ -12330,12 +12542,20 @@ public class MainActivity extends Activity {
         // 113.0: ele falando tem prioridade — ela espera ele
         // terminar, nao responde por cima (resposta escrita fica).
         if (eleFalando113()) return;
-        // 107.0: fala so a resposta cortada, sem status.
+        // 132.0: ler tudo = texto inteiro na fila, sem corte.
+        if (lerTudo132()) {
+            String inteiro = txt == null ? "" : txt.trim();
+            if (!inteiro.isEmpty()) falarTudo132(inteiro);
+            return;
+        }
+        // 107.0: fala a resposta cortada, sem status.
         txt = cortarResposta107(txt);
         if (txt != null) {
-            // Falada: 1 frase curta so. Ela nao fala mais que ele.
+            // 132.0: ate 2 frases (antes 1: ele ouvia so o
+            // comeco e reclamou no print 15900).
             String[] f113 = txt.split("(?<=[.!?])\\s+");
-            if (f113.length > 0) txt = f113[0].trim();
+            if (f113.length > 2)
+                txt = (f113[0].trim() + " " + f113[1].trim());
             String n113 = normalizar(txt);
             if (n113.equals(ultimaFalada113)
                     && System.currentTimeMillis()
@@ -15369,6 +15589,9 @@ return "";
                         + "e do fundo so pela foto botada no chat.";
             return null;
         }
+        // 132.0: reiniciar/sistema nunca vira tema.
+        if (contemAlgum(t, "reiniciar", "reinicie", "reinicia",
+                "sistema", "sistemas")) return null;
         // Tema visual dela: tirado, preto fixo.
         boolean tema = (contemPalavra130(t, "tema") || contemAlgum(t, "aparencia",
                 "modo escuro", "modo claro", "fundo mais claro",
