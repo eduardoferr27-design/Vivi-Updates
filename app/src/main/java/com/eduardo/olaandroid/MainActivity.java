@@ -1429,6 +1429,7 @@ public class MainActivity extends Activity {
         semearV125();
         semearV126();
         semearV127();
+        semearV133();
         autonomiaPeriodica127();
         // 128.0 AUDITORIA: a 99.0 desligou a sincronizacao de
         // codigo ao abrir e ninguem chamava mais
@@ -6574,6 +6575,35 @@ public class MainActivity extends Activity {
                     this::agendarReinicioReal84, 700L);
             return true;
         }
+        // 133.0 (issues #65/#66): "nao esta me respondendo
+        // quando eu falo no microfone ... me responda tambem
+        // com audio" e comando local na hora — liga microfone
+        // fixo, audio e ler tudo, e responde falado. Nunca vira
+        // pedido de codigo/montagem (era isso que falhava).
+        if (!contemAlgum(t, "desliga", "desligar", "desativa")
+                && ((t.contains("microfone") && contemAlgum(t,
+                        "nao esta me respondendo",
+                        "nao ta me respondendo",
+                        "nao me responde", "nao responde",
+                        "responda tambem com audio",
+                        "responde tambem com audio",
+                        "responda com audio", "responde com audio"))
+                || contemAlgum(t,
+                        "nao esta me respondendo quando eu falo",
+                        "quando eu falo no microfone"))) {
+            prefs().edit().putBoolean("ler_tudo_v132", true)
+                    .putBoolean(KEY_AUDIO_OPCIONAL109, true)
+                    .apply();
+            ligarMicrofoneFixo103();
+            iniciarTts();
+            adicionarMensagem(true, txt);
+            String msg = "Estou ouvindo, senhor. Fala no "
+                    + "microfone que eu respondo escrita e em "
+                    + "audio, lendo tudo sem cortar.";
+            adicionarMensagem(false, msg);
+            falarTudo132(msg);
+            return true;
+        }
         // Ler tudo: frase inteira, a dele e a dela, sem corte.
         if (contemAlgum(t, "leia tudo", "ler tudo", "le tudo",
                 "terminando de ler", "termina de ler",
@@ -6666,6 +6696,24 @@ public class MainActivity extends Activity {
             return true;
         }
         return false;
+    }
+
+    /** 133.0 (alerta #65 + pedido #66): ele mandou ler tudo e
+     *  responder tambem com audio quando fala no microfone.
+     *  Semeado uma vez: audio e ler tudo ligados por padrao na
+     *  133.0; se ele desligar depois, a escolha dele fica. */
+    private void semearV133() {
+        if (prefs().getBoolean("semeado_v133", false)) return;
+        prefs().edit().putBoolean("semeado_v133", true)
+                .putBoolean("ler_tudo_v132", true)
+                .putBoolean(KEY_AUDIO_OPCIONAL109, true)
+                .apply();
+        guardarNaMemoria("Audio e ler tudo (133.0): ele mandou "
+                + "ler as frases inteiras sem cortar e responder "
+                + "tambem com audio quando fala no microfone; "
+                + "audio e ler tudo ligados, ele desliga se "
+                + "quiser e a escolha dele fica.");
+        iniciarTts();
     }
 
     /** 132.0: fala o texto inteiro em pedacos na fila, sem
@@ -12541,7 +12589,18 @@ public class MainActivity extends Activity {
         if (!audioOpcional109()) return;
         // 113.0: ele falando tem prioridade — ela espera ele
         // terminar, nao responde por cima (resposta escrita fica).
-        if (eleFalando113()) return;
+        if (eleFalando113()) {
+            // 133.0: ele falando adia a fala, nunca descarta —
+            // antes a resposta em audio sumia para sempre
+            // quando o microfone fixo ja tinha reaberto.
+            final String adiada133 = txt;
+            ouvirHandler.postDelayed(() -> {
+                if (!eleFalando113()) falarResposta(adiada133);
+                else ouvirHandler.postDelayed(
+                        () -> falarResposta(adiada133), 1500L);
+            }, 1200L);
+            return;
+        }
         // 132.0: ler tudo = texto inteiro na fila, sem corte.
         if (lerTudo132()) {
             String inteiro = txt == null ? "" : txt.trim();
@@ -12804,7 +12863,17 @@ public class MainActivity extends Activity {
                         SpeechRecognizer.RESULTS_RECOGNITION);
                 String texto = lista == null || lista.isEmpty() ? "" : lista.get(0).trim();
                 ultimaParcialChat = "";
-                if (ehEcoDela113(texto)) return;
+                if (ehEcoDela113(texto)) {
+                    // 133.0: eco no resultado final nao mata o
+                    // microfone — antes retornava sem reiniciar
+                    // e ouvindoChat ficava preso com o
+                    // reconhecedor parado (mic morto, sem
+                    // resposta). Volta a ouvir no lugar.
+                    ouvirHandler.postDelayed(() -> {
+                        if (ouvindoChat) iniciarEscutaChat();
+                    }, 200L);
+                    return;
+                }
                 if (texto.isEmpty()) {
                     if (textoOuvidoAcumulado.isEmpty()) fimOuvirChat(null);
                     return;
