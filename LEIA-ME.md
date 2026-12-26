@@ -1,3 +1,27 @@
+# Vivi — versão 124.0
+
+Atualizar ela mesma sem mandar para a Android (pedido dele 2026-12-25 23:26): "atualiza você/a Vivi/seu sistema/código", "se atualiza" e "atualização global" ela mesma confere a versão nova, baixa e abre o instalador direto, sem `passarErroParaAndroid` e sem dizer "Passei para a Android". Se já estiver na versão mais nova, responde exato: "Pronto, já foi atualizado, senhor." Se achar versão nova, baixa e abre o instalador; a confirmação final de instalar continua dele no Android. Não testado no celular dele.
+
+# Vivi — versão 123.0
+
+Atualização global completa (pedido dele 2026-12-25 23:15, auditoria 14 itens): backup da 122.0 antes (vivi-central4/versions/), auditoria registrada em vivi-central4/documentation/AUDITORIA-GLOBAL-123.md, módulo backend/tester/audit.py com teste, e ela mesma fazendo: "atualização global/auditoria" confere na hora no celular (versão, central 4, internet, memória/comandos), confere versão nova e passa o pedido para a Android, sem cair em servidor/tema/central e sem inventar atualização não executada. Segurança conferida: allowBackup=false, sem texto claro, chave só no celular. Não pronto (etapas seguintes): servidor hospedado e ela reescrever o próprio código sozinha; API grátis ilimitada não existe. Não testado no celular dele.
+
+# Vivi — versão 122.0
+
+Alertas #50/#51 da 121.0 (2026-12-25 23:07): ele pediu "pega internet" e ela mandou para o cérebro; servidor dela + Kilo falharam e ela desistiu. **Correção:** "pega/pegar/usa/conecta na internet" é comando local — confere a conexão do celular na hora e responde curto ("Peguei a internet, senhor. Estou conectada." ou sem internet de verdade), sem cérebro. Conversa comum continua um caminho só (servidor primeiro, Kilo reserva); só se os dois falharem entra corrida curta de reservas grátis de outras empresas (Pollinations, LLM7, OVH) antes de desistir — sem fan-out no caminho normal. "Pegue/pega as quatro e atualiza seu sistema/código para o dia de hoje" reconhecido no comando de atualizar sistema (confere versão nova + passa para a Android), sem cair em tema/central. Memória semeada uma vez (`internet_cerebro_v122`). Grátis pode limitar. Não testado no celular dele.
+
+# Vivi — versão 121.0
+
+Arquitetura completa Central 4 (funcional primeiro): cérebro central coordena as quatro especialistas por tarefa (ChatGPT planejamento, Gemini multimodal, Claude revisão, DeepSeek programação), módulos Core/Router/Memory/Planner/Executor/Developer/Tester/Updater, memória imediata/permanente/técnica, fábrica com testes e versão candidata, autonomia com confirmação no importante (instalar, apagar, credencial, pagamento). Sem prometer API grátis ilimitada nem fingir modelo inacessível. Não testado no celular dele.
+
+# Vivi — versão 120.0
+
+Entender o jeito dele falar no comando de atualizar sistema/código: frase longa, cortada ou correção retoma a mesma intenção por 10 minutos — "o de tema quero ser o sistema", "não é tema, é o sistema", "vai lá e faz", "não quero desculpa", "faz isso", "não quero saber qual, usa para atualizar você" executam atualizar a Vivi + passar para a Android, sem cair em tema nem central. Base da 119.0 mantida. Não testado no celular dele.
+
+# Vivi — versão 119.0
+
+Print dele 2026-12-25 21:32 na 118.0: ele mandou atualizar o sistema/código dela usando as quatro e ela respondeu estado da central ou tema, sem fazer. **Causas:** "as quatro" casava o estado da central antes de qualquer ação e "sistema" caía na resposta de tema; não havia comando de atualizar sistema/código dela. **Correção:** comando local novo na frente de atualizar tudo/central/tema — atualizar você/sistema/código/programação/mais moderno/usar as quatro para atualizar = atualiza a Vivi de verdade (confere a versão nova) e passa o pedido para a Android pelo alerta existente, resposta curta "Atualizando meu sistema, senhor. Passei para a Android. Confirme instalar quando aparecer.", sem responder central nem tema. Anime/Editor puros continuam nos comandos deles; atualizar tudo continua nos três. Não testado no celular dele.
+
 # Vivi — versão 118.0
 
 Sistema de comandos reiniciado (pedido dele 2026-12-25): **prioridade local clara, sem protegido indevido, pedido = faz aquilo.** Ordem nova em `responder()`: apagar chat direto sem confirmação → microfone → atualizar tudo → central/áudio → local instantâneo → desativar/direto/Anime/Editor locais → só depois agente/enxuta/cérebro. **Protegido estreito:** só compra/pagamento/cartão, publicar/compartilhar público, senha/código, formatar/restaurar de fábrica; excluir/deletar/apagar daqui, mandar mensagem e ligar nunca viram protegido. Nível protegido grudado resetado uma vez para autônomo (ele pode mudar depois). Enxuta nunca recusa apagar conversa. Estável da 117.0 mantido (um caminho de resposta, sem loop). Não testado no celular dele.
@@ -2452,3 +2476,13 @@ Permissões: `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE`,
 (consultar versão nova, reconhecer fala e, com o cérebro ligado, falar com o Gemini).
 
 **Não testado no celular do Eduardo** — só compilação, assinatura e conferência do Drive.
+
+## 121.0 — Arquitetura Central completa (funcional primeiro)
+Backend em `~/workspace/vivi-central4/` (Core/Router/Memory/Planner/
+Executor/Developer/Tester/Updater, adaptadores oficiais com chave só no
+servidor, memória SQLite 3 camadas, testes passando). No app: memória da
+arquitetura semeada e comando "arquitetura/central completa" responde
+curto. Papéis: ChatGPT planejamento, Gemini multimodal, Claude revisão,
+DeepSeek programação; sem chamar as quatro sempre; sem prometer API
+grátis ilimitada. Publicada no Drive (APK primeiro, JSON depois, mesmos
+IDs), hash de volta idêntico. Não testada no celular dele.

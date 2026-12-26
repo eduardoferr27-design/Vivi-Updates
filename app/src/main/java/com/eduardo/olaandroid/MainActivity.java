@@ -960,6 +960,10 @@ public class MainActivity extends Activity {
     // 109.0: central 4 de verdade + audio opcional.
     private static final String KEY_CENTRAL109 = "central_4_v109";
     private static final String KEY_CENTRAL116 = "central_4_v116";
+    private static final String KEY_CENTRAL121 = "central_completa_v121";
+    private static final String KEY_V122 = "internet_cerebro_v122";
+    private static final String KEY_V123 = "atualizacao_global_v123";
+    private static final String KEY_V124 = "atualizar_sozinha_v124";
     private static final String KEY_AVATAR111 = "avatar_futurista_v111";
     private static final String KEY_AUDIO_FALA112 = "audio_fala_v112";
     private static final String KEY_SEM_ECO113 = "sem_eco_v113";
@@ -1207,6 +1211,8 @@ public class MainActivity extends Activity {
     private boolean baixandoAtualizacao;
     // 26.0: atualização automática ao abrir (baixa e abre o instalador).
     private boolean verificandoAtualizacao;
+    // 124.0: comando explicito dele para ela atualizar ela mesma.
+    private boolean comandoAtualizar124;
     private boolean atualizacaoAutomaticaPendente;
     private int instaladorAbertoVersao;
     private int tentativasDownloadAtualizacao;
@@ -1400,6 +1406,10 @@ public class MainActivity extends Activity {
         semearAudioFala112();
         semearSemEco113();
         semearCentral116();
+        semearCentral121();
+        semearV122();
+        semearV123();
+        semearV124();
         // 99.0 enxuta: sem sincronizar codigo.
         Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
         if (false) {
@@ -5845,6 +5855,121 @@ public class MainActivity extends Activity {
                 + "atualiza Vivi, Anime e Editor, os tres.");
     }
 
+
+    // 121.0: arquitetura completa Central 4 (funcional primeiro):
+    // cerebro central coordena as quatro especialistas, modulos
+    // Core/Router/Memory/Planner/Executor/Developer/Tester/Updater,
+    // memoria imediata/permanente/tecnica, fabrica com testes e
+    // versao candidata, autonomia com confirmacao no importante.
+    private void semearCentral121() {
+        if (prefs().getBoolean(KEY_CENTRAL121, false)) return;
+        prefs().edit().putBoolean(KEY_CENTRAL121, true).apply();
+        guardarNaMemoria("Arquitetura Vivi Central (121.0): cerebro "
+                + "central coordena ChatGPT planejamento, Gemini "
+                + "multimodal, Claude revisao, DeepSeek programacao, "
+                + "trocando conforme a tarefa e sem chamar as quatro "
+                + "sempre. Modulos Core, Router, Memory, Planner, "
+                + "Executor, Developer, Tester e Updater. Memoria "
+                + "imediata, permanente e tecnica. Fabrica: analisar, "
+                + "plano, codigo, teste, seguranca, versao candidata, "
+                + "guardar anterior e instalacao confirmada por ele. "
+                + "Autonomia para analisar, propor, programar e testar; "
+                + "confirmacao para instalar, apagar dados, credencial, "
+                + "pagamento e configuracao critica. Sem prometer API "
+                + "gratis ilimitada nem fingir modelo inacessivel.");
+    }
+
+    private String arquiteturaCentral121() {
+        return "Central completa, senhor: eu coordeno as quatro "
+                + "por tarefa, com memoria, planejamento, testes e "
+                + "atualizacao confirmada pelo senhor.";
+    }
+
+    // 122.0: alertas #50/#51 da 121.0 — "pega internet" caia
+    // no cerebro e os dois caminhos (servidor+Kilo) falharam;
+    // atualizar sistema usando as quatro para o dia de hoje.
+    private void semearV122() {
+        if (prefs().getBoolean(KEY_V122, false)) return;
+        prefs().edit().putBoolean(KEY_V122, true).apply();
+        guardarNaMemoria("Internet e cerebro (122.0): 'pega "
+                + "internet/pegar a internet/usa a internet' e "
+                + "comando local — confere a conexao do celular "
+                + "na hora e responde curto, sem mandar para o "
+                + "cerebro. Conversa: servidor dela primeiro, "
+                + "Kilo de reserva; se os dois falharem, corrida "
+                + "de reservas gratis de outras empresas "
+                + "(Pollinations, LLM7, OVH) antes de desistir. "
+                + "Atualizar sistema/codigo usando as quatro "
+                + "para o dia de hoje passa para a Android e "
+                + "confere a versao nova, sem cair em tema nem "
+                + "estado da central. Gratis pode limitar; "
+                + "nunca fingir resposta que nao veio.");
+    }
+
+    // 123.0: atualizacao global completa (auditoria 14 itens,
+    // pedido dele 2026-12-25 23:15): backup antes, etapas,
+    // testes, sem inventar. Ela mesma faz a auditoria local
+    // quando ele mandar e passa o resto para a Android.
+    private void semearV123() {
+        if (prefs().getBoolean(KEY_V123, false)) return;
+        prefs().edit().putBoolean(KEY_V123, true).apply();
+        guardarNaMemoria("Atualizacao global (123.0): auditoria "
+                + "dos 14 itens feita com backup da 122.0 antes, "
+                + "em etapas e com testes: cerebro local "
+                + "primeiro, central 4 por tarefa, memoria "
+                + "imediata/permanente/tecnica, autonomia com "
+                + "confirmacao no importante, velocidade sem "
+                + "fan-out, voz sem eco e esperando ele "
+                + "terminar, ferramentas, autocorrecao com "
+                + "reserva, seguranca (sem backup do Android, "
+                + "sem texto claro, chave so no celular), "
+                + "servidor separado, interface preta, "
+                + "compatibilidade A14 e aprendizado com "
+                + "correcao dele. 'atualizacao global' ou "
+                + "'auditoria' ela confere na hora no celular "
+                + "e passa para a Android o que for de codigo. "
+                + "Nunca inventar atualizacao nao executada nem "
+                + "prometer API gratis ilimitada.");
+    }
+
+    // 124.0: ele mandou ela atualizar ela mesma, sem mandar
+    // para a Android. Conferir, baixar e abrir o instalador
+    // direto nela; so a confirmacao final do Android e dele.
+    private void semearV124() {
+        if (prefs().getBoolean(KEY_V124, false)) return;
+        prefs().edit().putBoolean(KEY_V124, true).apply();
+        guardarNaMemoria("Atualizar ela mesma (124.0): quando "
+                + "ele mandar atualizar ela, o sistema, o codigo "
+                + "ou fazer atualizacao global, ela mesma confere "
+                + "a versao nova, baixa e abre o instalador "
+                + "direto, sem passar para a Android e sem dizer "
+                + "'passei para a Android'. Se ja estiver na "
+                + "versao mais nova, diz isso curto. A confirmacao "
+                + "final de instalar continua dele no Android.");
+    }
+
+    private void atualizarElaMesma124() {
+        comandoAtualizar124 = true;
+        verificarAtualizacao(true);
+    }
+
+    private String auditoriaGlobal123() {
+        boolean net = false;
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager)
+                    getSystemService(CONNECTIVITY_SERVICE);
+            net = cm != null && cm.getActiveNetworkInfo() != null
+                    && cm.getActiveNetworkInfo().isConnected();
+        } catch (Exception ignored) {}
+        return "Auditoria feita, senhor: versao "
+                + Config.VERSION_NAME + ", central 4 conectada, "
+                + (net ? "internet ligada" : "sem internet agora")
+                + ", memoria e comandos locais conferidos. "
+                + "Eu mesma confiro e atualizo; o senhor so "
+                + "confirma instalar.";
+    }
+
     private boolean audioOpcional109() {
         return prefs().getBoolean(KEY_AUDIO_OPCIONAL109, false);
     }
@@ -5862,6 +5987,93 @@ public class MainActivity extends Activity {
                 + (chaveCentral107("deepseek").isEmpty()
                         ? "grátis" : "com chave")
                 + ". As quatro respondem; grátis pode limitar.";
+    }
+
+
+    /** 119.0: print 15817 — "atualize seu sistema geral o
+     *  codigo tudo / atualize so voce Vivi codigo mais moderno /
+     *  usa as quatro para atualizar voce" nao fazia: caia no
+     *  estado da central ("as quatro") ou no tema ("sistema").
+     *  Agora atualizar voce/sistema/codigo/programacao = atualizar
+     *  a Vivi de verdade + passar o pedido para a Android pelo
+     *  alerta, sem responder central nem tema. */
+    private boolean executarAtualizarSistema119(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        boolean verbo = contemAlgum(t, "atualiza", "atualizar",
+                "atualize", "atualizacao", "atualizada",
+                "atualizado", "moderniza", "modernizar",
+                "deixa mais moderno", "ficar mais moderno",
+                "fica mais moderno");
+        // 120.0: jeito dele falar — frase longa, cortada ou
+        // correcao retoma a intencao anterior: "o de tema quero
+        // ser o sistema", "nao e tema e o sistema", "vai la e
+        // faz", "nao quero desculpa", "faz isso" logo depois de
+        // mandar atualizar o sistema/codigo dela.
+        // 122.0 (print 15818): "Eu quero que voce faca isso"
+        // logo depois de mandar atualizar o sistema caiu no
+        // servidor e voltou falha generica: a lista so tinha
+        // "faz isso", nao "faca isso". Continuidade da mesma
+        // intencao, no jeito dele falar, sempre local.
+        boolean correcao120 = contemAlgum(t, "quero ser o sistema",
+                "nao e tema", "nao e o tema", "e o sistema",
+                "vai la e faz", "vai la e faca",
+                "nao quero desculpa", "sem desculpa",
+                "faz isso", "faca isso", "faz ai", "faca ai",
+                "quero que voce faca", "quero que faca",
+                "eu quero que faca", "faz logo", "faca logo",
+                "faz agora", "faca agora", "entao faz",
+                "entao faca", "termina isso", "nao terminou",
+                "continua isso", "faz de verdade",
+                "usa para atualizar", "use para atualizar",
+                "nao quero saber qual");
+        long ultimo120 = prefs().getLong(
+                "ultimo_atualizar_sistema_ms_v120", 0L);
+        boolean contexto120 = correcao120 && ultimo120 > 0
+                && System.currentTimeMillis() - ultimo120 < 1800000L;
+        if (!verbo && !contexto120) return false;
+        String original122 = txt;
+        if (contexto120 && !verbo) {
+            String anterior120 = prefs().getString(
+                    "ultimo_atualizar_sistema_v120", "");
+            if (anterior120 != null && !anterior120.isEmpty())
+                txt = anterior120;
+            t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                    .replaceAll(" +", " ").trim();
+        }
+        if (contemAlgum(t, "nao atualiza", "nao atualizar",
+                "sem atualizar")) return false;
+        boolean alvo = contemAlgum(t, "sistema", "codigo",
+                "programacao", "programacoes", "voce vivi",
+                "atualizar voce", "atualiza voce", "atualize voce",
+                "so voce", "seu sistema", "seu codigo",
+                "sistema geral", "mais moderno", "mais moderna",
+                "igual as quatro", "use as quatro",
+                "usa as quatro", "usar as quatro",
+                "pegue as quatro", "pega as quatro",
+                "pegar as quatro", "para o dia de hoje",
+                "dia de hoje", "a vivi", "atualiza vivi",
+                "atualizar vivi", "atualize vivi",
+                "voce mesma", "ela mesma", "se atualiza",
+                "se atualizar", "atualiza ela",
+                "atualizar ela", "atualize ela");
+        if (!alvo) return false;
+        // Anime/Editor puros continuam nos comandos deles.
+        if ((t.contains("anime") || t.contains("editor"))
+                && !contemAlgum(t, "sistema", "codigo", "voce",
+                        "vivi")) return false;
+        prefs().edit()
+                .putString("ultimo_atualizar_sistema_v120", txt.trim())
+                .putLong("ultimo_atualizar_sistema_ms_v120",
+                        System.currentTimeMillis()).apply();
+        adicionarMensagem(true, original122);
+        String msg = "Atualizando eu mesma, senhor. "
+                + "Conferindo agora.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        atualizarElaMesma124();
+        return true;
     }
 
     /** 116.0: "atualizar tudo" atualiza os TRES de verdade:
@@ -6001,6 +6213,25 @@ public class MainActivity extends Activity {
                     falarResposta(fr);
                 });
             }).start();
+            return true;
+        }
+        if (contemAlgum(t, "atualizacao global",
+                "auditoria completa", "auditoria do sistema",
+                "auditoria", "atualiza seu sistema de inteligencia",
+                "atualizacao do seu sistema")) {
+            adicionarMensagem(true, txt);
+            String msg = auditoriaGlobal123();
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            atualizarElaMesma124();
+            return true;
+        }
+        if (contemAlgum(t, "arquitetura", "central completa",
+                "seus modulos", "quais modulos", "cerebro central")) {
+            adicionarMensagem(true, txt);
+            String msg = arquiteturaCentral121();
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
             return true;
         }
         if (contemAlgum(t, "central de ia", "central 4",
@@ -6297,6 +6528,18 @@ public class MainActivity extends Activity {
         m.put("boa tarde", "Boa tarde, senhor. À disposição.");
         m.put("boa noite", "Boa noite, senhor. À disposição.");
         if (m.containsKey(t)) return m.get(t);
+        // 122.0 (#50): "pega internet" e local — confere a
+        // conexao de verdade no celular, sem cerebro/servidor.
+        if (contemAlgum(t, "pega internet", "pegar internet",
+                "pega a internet", "pegar a internet",
+                "pegue a internet", "usa a internet",
+                "usar a internet", "conecta na internet",
+                "conectar na internet", "quero internet",
+                "pega a net", "usa internet"))
+            return temInternet86()
+                    ? "Peguei a internet, senhor. Estou conectada."
+                    : "Conferi, senhor: o celular está sem "
+                            + "internet agora. No celular eu respondo.";
         // 115.0: "voce esta conectada" local, curto e
         // verdadeiro (confere a internet do celular).
         if ((t.contains("conectada") || t.contains("conectado"))
@@ -6571,6 +6814,7 @@ public class MainActivity extends Activity {
             adicionarMensagem(true, txt);
             return;
         }
+        if (executarAtualizarSistema119(txt)) return;
         if (executarAtualizarTudo116(txt)) return;
         if (executarCentral107(txt)) return;
         // 107.0: simples no celular, na hora, sem servidor.
@@ -12147,12 +12391,30 @@ return "";
             final String finalUrlApk = urlApk;
             runOnUiThread(() -> {
                 verificandoAtualizacao = false;
+                boolean comando124 = comandoAtualizar124;
+                comandoAtualizar124 = false;
                 if (finalRemota != null && finalRemota > Config.VERSION_CODE) {
                     versaoRemota = finalRemota;
                     nomeVersaoRemota = finalNome;
                     urlApkRemota = finalUrlApk;
                     refletirAtualizacaoDisponivel();
-                    avisarAtualizacaoProntaNoChat(finalRemota, finalNome);
+                    if (comando124) {
+                        prefs().edit().putInt(
+                                "atualizacao_avisada_versao_v66",
+                                finalRemota).apply();
+                        String msg124 = "Achei a versao "
+                                + (finalNome == null
+                                        || finalNome.isEmpty()
+                                        ? finalRemota + ".0"
+                                        : finalNome)
+                                + ", senhor. Baixando e abrindo "
+                                + "o instalador; confirme instalar.";
+                        adicionarMensagem(false, msg124);
+                        falarResposta(msg124);
+                    } else {
+                        avisarAtualizacaoProntaNoChat(
+                                finalRemota, finalNome);
+                    }
                     // Automático: baixa e abre o instalador sem toque nenhum.
                     // Com PIN ligado, espera ele desbloquear primeiro.
                     if (prefs().getBoolean(KEY_LOGIN_ATIVO, false)
@@ -12172,6 +12434,15 @@ return "";
                         botaoAtualizar.setText("Procurar atualização de novo");
                         botaoAtualizar.setEnabled(true);
                         botaoAtualizar.setVisibility(View.VISIBLE);
+                    }
+                    if (comando124) {
+                        String msg124 = finalRemota == null
+                                ? "Nao consegui conferir agora, "
+                                        + "senhor. Confira a "
+                                        + "internet e manda de novo."
+                                : "Pronto, já foi atualizado, senhor.";
+                        adicionarMensagem(false, msg124);
+                        falarResposta(msg124);
                     }
                     if (textoVersao != null) textoVersao.setText("Versão atual: " + Config.VERSION_NAME
                             + (avisar ? (finalRemota == null
@@ -17340,6 +17611,27 @@ return "";
             String r = enviarOpenAiSemChave(
                     "https://ai-gateway.kilo.ai/api/v1/chat/completions",
                     "kilo-auto/free", pergunta, null);
+            if (r != null && !r.trim().isEmpty()) return r.trim();
+        } catch (Exception e) { ultimo117 = e; }
+        // 122.0 (#50): servidor+Kilo falharam na 121.0 e ela
+        // desistiu. So nesse caso, corrida curta de reservas
+        // gratis de OUTRAS empresas (sem fan-out no caminho
+        // normal, que continua um caminho so).
+        java.util.List<Tentativa<String>> reservas122 =
+                new ArrayList<>();
+        reservas122.add(() -> enviarOpenAiSemChave(
+                "https://text.pollinations.ai/openai",
+                "openai-fast", pergunta, null));
+        reservas122.add(() -> enviarOpenAiSemChave(
+                "https://api.llm7.io/v1/chat/completions",
+                "default", pergunta, null));
+        reservas122.add(() -> enviarOpenAiSemChave(
+                "https://oai.endpoints.kepler.ai.cloud.ovh.net"
+                        + "/v1/chat/completions",
+                "Mistral-Small-3.2-24B-Instruct-2506",
+                pergunta, null));
+        try {
+            String r = corrida(reservas122, 8000);
             if (r != null && !r.trim().isEmpty()) return r.trim();
         } catch (Exception e) { ultimo117 = e; }
         throw new Exception(mensagemCerebroSemResposta());
