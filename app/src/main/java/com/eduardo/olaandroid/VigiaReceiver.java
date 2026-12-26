@@ -15,6 +15,9 @@ public class VigiaReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (!Config.ligado(context)) return;
         Config.agendarVigia(context, Config.VIGIA_INTERVALO_MS);
+        // 141.0: chat em primeiro plano e o dono do
+        // microfone; nao religar o servico por cima dele.
+        if (Config.chatDonoMicrofone141()) return;
         boolean temMicrofone = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 == PackageManager.PERMISSION_GRANTED;
         if (!temMicrofone) return;

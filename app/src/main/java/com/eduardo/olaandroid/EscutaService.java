@@ -50,6 +50,29 @@ public class EscutaService extends Service implements RecognitionListener {
     private long ultimoAudioOcupado;
     private boolean escutando;
     private boolean disparando;
+    // 141.0: reserva nos intervalos do reconhecedor (mesmo
+    // conserto do chat): indicador firme e voz no intervalo
+    // chama o reconhecedor na hora, sem ciclo liga/desliga.
+    private int silenciosSeguidos141;
+    private MicrofoneContinuo141 reserva141Obj;
+
+    private MicrofoneContinuo141 reserva141() {
+        if (reserva141Obj == null) {
+            reserva141Obj = new MicrofoneContinuo141(() -> {
+                if (!disparando && !pausadoPorAudio
+                        && Config.ligado(this)
+                        && !Config.chatDonoMicrofone141()) {
+                    handler.removeCallbacks(iniciarEscuta);
+                    iniciarEscuta.run();
+                }
+            });
+        }
+        return reserva141Obj;
+    }
+
+    private int gravacoesPermitidas141() {
+        return (escutando || reserva141().ativo()) ? 1 : 0;
+    }
     private long ultimoDisparo;
     private int errosSeguidos;
     private boolean parandoManual;
@@ -137,12 +160,13 @@ public class EscutaService extends Service implements RecognitionListener {
      */
     private void atualizarPausaAudio(boolean retomarSeLivre) {
         if (!Config.ligado(this)) return;
-        boolean ocupado = AudioVivi.ocupado(this, escutando ? 1 : 0);
+        boolean ocupado = AudioVivi.ocupado(this, gravacoesPermitidas141());
         long agora = System.currentTimeMillis();
         if (ocupado) {
             ultimoAudioOcupado = agora;
             if (!pausadoPorAudio) {
                 pausadoPorAudio = true;
+                reserva141().parar();
                 handler.removeCallbacks(iniciarEscuta);
                 // Comando pendente cai: não executar por cima da
                 // conversa/ligação que começou depois.
@@ -192,6 +216,12 @@ public class EscutaService extends Service implements RecognitionListener {
             stopSelf();
             return START_NOT_STICKY;
         }
+        // 141.0: chat em primeiro plano com microfone fixo e
+        // o dono; este servico nao religa por cima dele.
+        if (Config.chatDonoMicrofone141()) {
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         Notification n = notificacao("Vivi", "");
         try {
             if (Build.VERSION.SDK_INT >= 30) {
@@ -230,6 +260,7 @@ public class EscutaService extends Service implements RecognitionListener {
             handler.postDelayed(verificarAudio, 1500);
             return;
         }
+        if (atrasoMs >= 150) reserva141().iniciar();
         handler.postDelayed(iniciarEscuta, atrasoMs);
     }
 
@@ -243,7 +274,12 @@ public class EscutaService extends Service implements RecognitionListener {
     };
 
     private final Runnable iniciarEscuta = () -> {
+        reserva141().parar();
         if (!Config.ligado(this) || disparando || escutando || recognizer == null) return;
+        if (Config.chatDonoMicrofone141()) {
+            stopSelf();
+            return;
+        }
         // 42.0: nunca começar um ciclo por cima de outro áudio,
         // chamada/conversa ou microfone ocupado.
         if (pausadoPorAudio || AudioVivi.ocupado(this, 0)) {
@@ -335,7 +371,7 @@ public class EscutaService extends Service implements RecognitionListener {
     private void disparar(String comando) {
         // 42.0: se outro áudio/conversa começou, não abrir a Vivi
         // por cima; pausa e descarta este disparo.
-        if (pausadoPorAudio || AudioVivi.ocupado(this, escutando ? 1 : 0)) {
+        if (pausadoPorAudio || AudioVivi.ocupado(this, gravacoesPermitidas141())) {
             atualizarPausaAudio(false);
             return;
         }
@@ -344,6 +380,7 @@ public class EscutaService extends Service implements RecognitionListener {
         ultimoDisparo = agora;
         disparando = true;
         escutando = false;
+        reserva141().parar();
         handler.removeCallbacks(iniciarEscuta);
         try {
             if (recognizer != null) recognizer.cancel();
@@ -381,6 +418,7 @@ public class EscutaService extends Service implements RecognitionListener {
     }
 
     private void pararTudo() {
+        reserva141().parar();
         handler.removeCallbacks(iniciarEscuta);
         handler.removeCallbacks(vigiaInterno);
         handler.removeCallbacks(dispararPendente);
@@ -425,6 +463,7 @@ public class EscutaService extends Service implements RecognitionListener {
     // RecognitionListener
     @Override public void onReadyForSpeech(Bundle params) { escutando = true; }
     @Override public void onBeginningOfSpeech() {
+        silenciosSeguidos141 = 0;
         // Ele voltou a falar com comando pendente: espera ele terminar.
         if (temPendente) adiarPendente();
     }
@@ -450,7 +489,13 @@ public class EscutaService extends Service implements RecognitionListener {
         switch (error) {
             case SpeechRecognizer.ERROR_NO_MATCH:
             case SpeechRecognizer.ERROR_SPEECH_TIMEOUT:
-                atraso = 150;
+                // 141.0: silencio repetido espaca o reinicio;
+                // a reserva ouve no intervalo sem piscar.
+                silenciosSeguidos141++;
+                atraso = silenciosSeguidos141 <= 1 ? 300
+                        : silenciosSeguidos141 == 2 ? 700
+                        : silenciosSeguidos141 == 3 ? 1400
+                        : 2200;
                 break;
             case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
             case SpeechRecognizer.ERROR_AUDIO:
@@ -503,6 +548,7 @@ public class EscutaService extends Service implements RecognitionListener {
     public void onResults(Bundle results) {
         escutando = false;
         errosSeguidos = 0;
+        silenciosSeguidos141 = 0;
         verificar(results, false);
         if (!disparando && !pausadoPorAudio) agendarEscuta(150);
     }

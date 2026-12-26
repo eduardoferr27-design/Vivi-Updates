@@ -16,8 +16,8 @@ final class Config {
     static final long VIGIA_INTERVALO_MS = 15 * 60 * 1000L;
     static final String KEY_ULTIMO_OUVIDO = "ultimo_ouvido";
     static final String KEY_ULTIMO_DISPARO = "ultimo_disparo";
-    static final int VERSION_CODE = 139;
-    static final String VERSION_NAME = "139.0";
+    static final int VERSION_CODE = 141;
+    static final String VERSION_NAME = "141.0";
     // Arquivo de versão no Drive do Eduardo (leitura pública por link, só o número da versão).
     static final String URL_VERSAO =
             "https://drive.google.com/uc?id=1mUj8hVy5aXgA6Ogqi0C-juQ8RBcYkuJi&export=download";
@@ -29,6 +29,28 @@ final class Config {
             "https://drive.usercontent.google.com/download?id=1AAnXg1tRwtDdQ9_JVHXSDUkjRqECCRp2&export=download&confirm=t";
 
     private Config() {}
+
+    // 141.0: dono unico do microfone. Com o chat em primeiro
+    // plano e o microfone fixo ligado, quem ouve e o chat; o
+    // servico de escuta e a vigia nao podem religar por cima
+    // (dois reconhecedores disputando faziam o indicador do
+    // celular ligar e desligar sem parar). O chat renova este
+    // sinal a cada ciclo da vigia dele; sinal velho = sem dono.
+    private static volatile long chatDonoMicrofone141Ms;
+
+    static void marcarChatDonoMicrofone141() {
+        chatDonoMicrofone141Ms = System.currentTimeMillis();
+    }
+
+    static void liberarChatDonoMicrofone141() {
+        chatDonoMicrofone141Ms = 0L;
+    }
+
+    static boolean chatDonoMicrofone141() {
+        long sinal = chatDonoMicrofone141Ms;
+        return sinal > 0
+                && System.currentTimeMillis() - sinal < 4000L;
+    }
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);

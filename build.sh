@@ -40,7 +40,7 @@ find app/src/main/assets/codigo -type f | sed 's|app/src/main/assets/codigo/||' 
 rm -rf build && mkdir -p build/compiled build/classes build/dex
 "$BT/aapt2" compile --dir app/src/main/res -o build/compiled/res.zip
 "$BT/aapt2" link -o build/unsigned.apk -I "$ANDROID_JAR" --manifest app/src/main/AndroidManifest.xml \
-  -A app/src/main/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-139} --version-name ${VERSION_NAME:-139.0} \
+  -A app/src/main/assets --java build/gen --min-sdk-version 26 --target-sdk-version 34 --version-code ${VERSION_CODE:-141} --version-name ${VERSION_NAME:-141.0} \
   build/compiled/res.zip
 find app/src/main/java build/gen -name '*.java' > build/sources.txt
 "$JAVA_HOME/bin/javac" -g:none -encoding UTF-8 -source 17 -target 17 -cp "$ANDROID_JAR" -d build/classes @build/sources.txt
@@ -74,9 +74,9 @@ BADGING=$("$BT/aapt2" dump badging OlaAndroid.apk)
 echo "$BADGING" | head -1
 echo "$BADGING" | grep -q "package: name='com.eduardo.olaandroid'" || {
   echo "Pacote errado no APK final; recusando publicar." >&2; exit 1; }
-echo "$BADGING" | grep -q "versionCode='${VERSION_CODE:-139}'" || {
+echo "$BADGING" | grep -q "versionCode='${VERSION_CODE:-141}'" || {
   echo "versionCode errado no APK final; recusando publicar." >&2; exit 1; }
-echo "$BADGING" | grep -q "versionName='${VERSION_NAME:-139.0}'" || {
+echo "$BADGING" | grep -q "versionName='${VERSION_NAME:-141.0}'" || {
   echo "versionName errado no APK final; recusando publicar." >&2; exit 1; }
 for d in $DEXS; do
   unzip -l OlaAndroid.apk "$d" >/dev/null || {

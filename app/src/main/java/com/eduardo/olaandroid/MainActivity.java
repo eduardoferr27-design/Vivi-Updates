@@ -1269,6 +1269,41 @@ public class MainActivity extends Activity {
     }
     private boolean ouvindoChat;
     private long inicioEscutaChat;
+    // 141.0: microfone ligado direto sem ligar/desligar. O
+    // reconhecedor encerra a sessao a cada silencio e o
+    // indicador do celular piscava; nos intervalos a escuta
+    // de reserva mantem o microfone aberto e, se ele falar,
+    // o reconhecedor volta na hora. Silencio repetido
+    // espaca o reinicio aos poucos (sem ciclo rapido), e
+    // voz de verdade zera o espacamento.
+    private int silenciosSeguidos141;
+    private MicrofoneContinuo141 reservaMicrofone141Obj;
+
+    private MicrofoneContinuo141 reservaMicrofone141() {
+        if (reservaMicrofone141Obj == null) {
+            reservaMicrofone141Obj =
+                    new MicrofoneContinuo141(() -> {
+                        if (ouvindoChat && (microfoneFixo103()
+                                || modoLigacaoAtivo)
+                                && !elaFalando113()) {
+                            ouvirHandler.removeCallbacks(
+                                    reiniciarEscuta141);
+                            iniciarEscutaChat();
+                        }
+                    });
+        }
+        return reservaMicrofone141Obj;
+    }
+    private final Runnable reiniciarEscuta141 = () -> {
+        if (ouvindoChat) iniciarEscutaChat();
+    };
+
+    private void agendarReinicioEscuta141(long atrasoMs) {
+        ouvirHandler.removeCallbacks(reiniciarEscuta141);
+        if (microfoneFixo103() || modoLigacaoAtivo)
+            reservaMicrofone141().iniciar();
+        ouvirHandler.postDelayed(reiniciarEscuta141, atrasoMs);
+    }
     // 103.0: microfone fixo conectado ao comando de voz.
     private boolean emPrimeiroPlano103;
     private long proximaEscutaFixa103Ms;
@@ -1276,6 +1311,8 @@ public class MainActivity extends Activity {
         @Override public void run() {
             destrava125();
             if (!microfoneFixo103()) return;
+            if (emPrimeiroPlano103 && "chat".equals(telaAtual))
+                Config.marcarChatDonoMicrofone141();
             if (emPrimeiroPlano103 && "chat".equals(telaAtual)
                     && !ouvindoChat
                     && System.currentTimeMillis()
@@ -1575,6 +1612,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         emPrimeiroPlano103 = false;
+        Config.liberarChatDonoMicrofone141();
+        reservaMicrofone141().parar();
         if (microfoneFixo103()) {
             // 103.0: saiu da tela, o servico de escuta assume
             // (fale "Vivi" + comando); o estado continua ligado.
@@ -1591,6 +1630,8 @@ public class MainActivity extends Activity {
         ouvirHandler.removeCallbacks(vigiaAtualizacao);
         ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
         ouvirHandler.removeCallbacks(vigiaGeral125);
+        reservaMicrofone141().parar();
+        Config.liberarChatDonoMicrofone141();
         if (reconhecedor != null) reconhecedor.destroy();
         if (tts != null) { tts.stop(); tts.shutdown(); }
         super.onDestroy();
@@ -1995,6 +2036,7 @@ public class MainActivity extends Activity {
     }
 
     private void encerrarLigacao() {
+        reservaMicrofone141().parar();
         modoLigacaoAtivo = false;
         ouvirHandler.removeCallbacksAndMessages(null);
         ouvindoChat = false;
@@ -2303,6 +2345,9 @@ public class MainActivity extends Activity {
             mostrarTela("menu");
             return true;
         });
+        // 140.0 (pedidos 72-74): avatar tirado a pedido dele.
+        if (!prefs().getBoolean("avatar_volta_v140", false))
+            bolinhaAvatar111.setVisibility(View.GONE);
         quadroPerfil.addView(bolinhaAvatar111,
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2505,7 +2550,7 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this)
                 .setTitle("O que o senhor quer, senhor?")
                 .setItems(new String[]{
-                        "🖼️  Botar foto no chat (vira perfil e fundo)",
+                        "🖼️  Botar foto no chat (fica so no chat)",
                         "✨  Abrir o Editor (editar foto/vídeo)"},
                         (d, qual) -> {
                             if (qual == 0) {
@@ -7985,6 +8030,10 @@ public class MainActivity extends Activity {
         // completa; "voce nao fez" retoma o pedido guardado;
         // corrigir erros/mais inteligente vai ao pipeline real.
         if (executarTextoLongo136(txt)) return;
+        // 140.0: pergunta sobre pedido/fila/numero e local e
+        // verdadeira, antes do cerebro (print 15910: ela chamou
+        // o pedido 76 de "versao 76" e nao sabia a fila).
+        if (executarInfoPedidos140(txt)) return;
         if (executarPrioridade132(txt)) return;
         guardarPedido132(txt);
         // 117.0: apagar chat e local direto, prioridade maxima,
@@ -9133,6 +9182,208 @@ public class MainActivity extends Activity {
         return nomeAtualizacao139(pedido)
                 + " ainda não foi ativada, senhor. "
                 + "Estou esperando a resposta.";
+    }
+
+
+    // ---------- 140.0: informacao correta de pedidos/fila ----------
+    // Numero do pedido (ex.: 76) NAO e versao. Versao e a do
+    // aplicativo instalado (selo verde). Registro guardado no
+    // celular com numero + texto exato do que ele pediu + estado,
+    // para ela responder certo e ele nao esquecer o que pediu.
+    private JSONArray registroPedidos140() {
+        JSONArray arr;
+        try {
+            arr = new JSONArray(prefs().getString(
+                    "pedidos_registro_v140", "[]"));
+        } catch (Exception e) { arr = new JSONArray(); }
+        if (!prefs().getBoolean("pedidos_semeados_v140", false)) {
+            // Pedidos 71-76 conferidos no Vivi-Updates em
+            // 2026-12-26: feitos nesta versao 140.0, esperando
+            // ele instalar e testar. Nao inventar estado.
+            String[][] feitos = {
+                {"71", "atualizar voce mesmo para ficar codigo mais rapido, aplicativo mais rapido, resposta mais rapida e mostrar a correcao de verdade, sem mentira"},
+                {"72", "tirar seu avatar"},
+                {"73", "tirar seu avatar (tentativa de correcao da montagem)"},
+                {"74", "tirar seu avatar (tentativa de correcao da montagem)"},
+                {"75", "atualizar o Anime"},
+                {"76", "atualizar voce e corrigir seus erros em geral"},
+            };
+            for (String[] f : feitos) {
+                boolean ja = false;
+                for (int i = 0; i < arr.length(); i++)
+                    if (arr.optJSONObject(i) != null
+                            && arr.optJSONObject(i).optInt("numero")
+                                    == Integer.parseInt(f[0])) ja = true;
+                if (!ja) {
+                    JSONObject o = new JSONObject();
+                    try {
+                        o.put("numero", Integer.parseInt(f[0]));
+                        o.put("texto", f[1]);
+                        o.put("estado", "feito na versao 140.0, "
+                                + "esperando o senhor instalar e testar");
+                    } catch (Exception ignored) {}
+                    arr.put(o);
+                }
+            }
+            prefs().edit().putString("pedidos_registro_v140",
+                    arr.toString())
+                    .putBoolean("pedidos_semeados_v140", true)
+                    .apply();
+        }
+        return arr;
+    }
+
+    private void registrarPedido140(int numero, String texto) {
+        if (numero <= 0 || texto == null) return;
+        JSONArray arr = registroPedidos140();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && o.optInt("numero") == numero) {
+                try {
+                    o.put("texto", texto.trim());
+                    o.put("estado", "enviado, esperando montagem e testes");
+                } catch (Exception ignored) {}
+                prefs().edit().putString("pedidos_registro_v140",
+                        arr.toString()).apply();
+                return;
+            }
+        }
+        JSONObject o = new JSONObject();
+        try {
+            o.put("numero", numero);
+            o.put("texto", texto.trim());
+            o.put("estado", "enviado, esperando montagem e testes");
+        } catch (Exception ignored) {}
+        arr.put(o);
+        while (arr.length() > 60) arr.remove(0);
+        prefs().edit().putString("pedidos_registro_v140",
+                arr.toString()).apply();
+    }
+
+    private JSONObject pedidoPorNumero140(int numero) {
+        JSONArray arr = registroPedidos140();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && o.optInt("numero") == numero) return o;
+        }
+        return null;
+    }
+
+    private boolean executarInfoPedidos140(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt);
+        boolean sobrePedido = contemAlgum(t, "atualizacao", "pedido",
+                "fila");
+        boolean pergunta = contemAlgum(t, "qual foi", "qual e",
+                "o que eu pedi", "que eu pedi", "o que foi que eu pedi",
+                "quantas", "quantos", "ta na fila", "esta na fila",
+                "na fila", "lista", "me fala", "me fale", "pode me falar",
+                "voce pode me falar", "essa atualizacao");
+        if (contemAlgum(t, "volta o avatar", "volta seu avatar",
+                "volta o seu avatar", "mostra o avatar",
+                "coloca o avatar de volta")) {
+            prefs().edit().putBoolean("avatar_volta_v140", true).apply();
+            adicionarMensagem(true, txt);
+            String rv = "Avatar de volta, senhor.";
+            adicionarMensagem(false, rv);
+            falarResposta(rv);
+            mostrarTela("chat");
+            return true;
+        }
+        if (contemAlgum(t, "tira seu avatar", "tire seu avatar",
+                "tira o avatar", "tire o avatar")) {
+            prefs().edit().putBoolean("avatar_volta_v140", false).apply();
+            adicionarMensagem(true, txt);
+            String rt = "Tirei o avatar, senhor. Ficou so a "
+                    + "letra V no circulo; falar volta o avatar "
+                    + "ele volta.";
+            adicionarMensagem(false, rt);
+            falarResposta(rt);
+            mostrarTela("chat");
+            return true;
+        }
+        if (!sobrePedido || !pergunta) return false;
+        // Comando de fazer (atualiza/corrige) nao e pergunta de info.
+        if (contemAlgum(t, "atualiza voce", "atualizar voce",
+                "corrige", "corrija", "quero que voce atualize"))
+            return false;
+        adicionarMensagem(true, txt);
+        String r;
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("(\\d{1,4})").matcher(t);
+        Integer numero = null;
+        while (m.find()) {
+            int n = Integer.parseInt(m.group(1));
+            if (n != Config.VERSION_CODE) numero = n;
+        }
+        String fila = prefs().getString("fila_codigo_v134", "");
+        boolean temFila = fila != null && !fila.trim().isEmpty();
+        int pendente = prefs().getInt("pedido_codigo_issue_v66", 0);
+        if (t.contains("fila") || t.contains("quantas")
+                || t.contains("quantos")) {
+            int esperando = temFila ? 1 : 0;
+            JSONArray arr = registroPedidos140();
+            StringBuilder lista = new StringBuilder();
+            int abertos = 0;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                String est = o.optString("estado", "");
+                if (est.contains("esperando montagem")) abertos++;
+                lista.append("\nPedido ").append(o.optInt("numero"))
+                        .append(": ").append(o.optString("texto", ""))
+                        .append(" — ").append(est).append(".");
+            }
+            r = "Na minha fila aqui no celular tem " + esperando
+                    + (esperando == 1 ? " pedido" : " pedidos")
+                    + " esperando envio, senhor"
+                    + (temFila ? ": " + fila.trim() : "")
+                    + ". Pedidos esperando montagem: " + abertos
+                    + ". Os numeros sao numero do pedido, nao e "
+                    + "versao; minha versao instalada e "
+                    + Config.VERSION_NAME + "." + lista;
+        } else if (numero != null) {
+            JSONObject o = pedidoPorNumero140(numero);
+            if (o != null) {
+                r = "O " + numero + " e numero do pedido, senhor, "
+                        + "nao e versao. Minha versao instalada e "
+                        + Config.VERSION_NAME + ". No pedido "
+                        + numero + " o senhor pediu: "
+                        + o.optString("texto", "") + ". Estado: "
+                        + o.optString("estado", "sem estado guardado")
+                        + ".";
+            } else {
+                r = "O " + numero + " e numero do pedido, senhor, "
+                        + "nao e versao. Minha versao instalada e "
+                        + Config.VERSION_NAME + ". Esse pedido "
+                        + numero + " nao esta no meu registro aqui; "
+                        + "nao vou inventar o que era.";
+            }
+        } else {
+            JSONArray arr = registroPedidos140();
+            JSONObject ultimo = arr.length() > 0
+                    ? arr.optJSONObject(arr.length() - 1) : null;
+            String pend = prefs().getString(
+                    "pedido_codigo_pendente_v128", "");
+            if (ultimo != null) {
+                r = "Ultimo pedido registrado, senhor: pedido "
+                        + ultimo.optInt("numero") + " (numero do "
+                        + "pedido, nao e versao; minha versao e "
+                        + Config.VERSION_NAME + "). O senhor pediu: "
+                        + ultimo.optString("texto", "") + ". Estado: "
+                        + ultimo.optString("estado", "") + "."
+                        + (pend != null && !pend.trim().isEmpty()
+                                ? " Pendente aqui: " + pend.trim() + "."
+                                : "");
+            } else {
+                r = "Nenhum pedido registrado aqui ainda, senhor. "
+                        + "Minha versao instalada e "
+                        + Config.VERSION_NAME + ".";
+            }
+        }
+        adicionarMensagem(false, r);
+        falarResposta(r);
+        return true;
     }
 
     /** Envia o pedido de código confirmado no chat, sem ele reescrever. */
@@ -13114,6 +13365,7 @@ public class MainActivity extends Activity {
         }
         // Pausa a escuta ativa para o microfone ficar livre para o chat.
         ouvindoChat = true;
+        Config.marcarChatDonoMicrofone141();
         inicioEscutaChat = System.currentTimeMillis();
         ultimaAtividadeEscuta125Ms = inicioEscutaChat;
         ouvirHandler.removeCallbacks(vigiarMicChat);
@@ -13128,6 +13380,10 @@ public class MainActivity extends Activity {
     }
 
     private void iniciarEscutaChat() {
+        // 141.0: a reserva solta o microfone antes de o
+        // reconhecedor comecar, para nunca disputar com ele.
+        reservaMicrofone141().parar();
+        ouvirHandler.removeCallbacks(reiniciarEscuta141);
         ultimaAtividadeEscuta125Ms = System.currentTimeMillis();
         final int geracao = ++geracaoEscuta;
         if (reconhecedor == null) reconhecedor = SpeechRecognizer.createSpeechRecognizer(this);
@@ -13138,6 +13394,7 @@ public class MainActivity extends Activity {
                 atualizarBotaoMicrofone103();
             }
             @Override public void onBeginningOfSpeech() {
+                silenciosSeguidos141 = 0;
                 ultimaAtividadeEscuta125Ms =
                         System.currentTimeMillis();
                 // Voltou a falar: adia a execução até ele terminar.
@@ -13176,14 +13433,24 @@ public class MainActivity extends Activity {
                         || erro == SpeechRecognizer.ERROR_CLIENT) {
                     recriarReconhecedor106();
                 }
-                long atraso106 = (erro == SpeechRecognizer
+                boolean silencio141 = erro == SpeechRecognizer
                         .ERROR_NO_MATCH
                         || erro == SpeechRecognizer
-                                .ERROR_SPEECH_TIMEOUT)
-                        ? 120L : 250L;
-                ouvirHandler.postDelayed(() -> {
-                    if (ouvindoChat) iniciarEscutaChat();
-                }, atraso106);
+                                .ERROR_SPEECH_TIMEOUT;
+                long atraso106;
+                if (silencio141) {
+                    // 141.0: silencio repetido nao reinicia em
+                    // ciclo rapido piscando o indicador; o
+                    // intervalo cresce e a reserva ouve nele.
+                    silenciosSeguidos141++;
+                    atraso106 = silenciosSeguidos141 <= 1 ? 250L
+                            : silenciosSeguidos141 == 2 ? 600L
+                            : silenciosSeguidos141 == 3 ? 1200L
+                            : 2000L;
+                } else {
+                    atraso106 = 400L;
+                }
+                agendarReinicioEscuta141(atraso106);
             }
             @Override public void onResults(Bundle resultados) {
                 ultimaAtividadeEscuta125Ms =
@@ -13199,15 +13466,22 @@ public class MainActivity extends Activity {
                     // e ouvindoChat ficava preso com o
                     // reconhecedor parado (mic morto, sem
                     // resposta). Volta a ouvir no lugar.
-                    ouvirHandler.postDelayed(() -> {
-                        if (ouvindoChat) iniciarEscutaChat();
-                    }, 200L);
+                    agendarReinicioEscuta141(250L);
                     return;
                 }
                 if (texto.isEmpty()) {
-                    if (textoOuvidoAcumulado.isEmpty()) fimOuvirChat(null);
+                    if (textoOuvidoAcumulado.isEmpty()) {
+                        // 141.0: resultado vazio com microfone
+                        // fixo nao desliga a escuta (antes
+                        // encerrava e a vigia religava depois,
+                        // piscando); volta a ouvir no lugar.
+                        if (microfoneFixo103() || modoLigacaoAtivo)
+                            agendarReinicioEscuta141(300L);
+                        else fimOuvirChat(null);
+                    }
                     return;
                 }
+                silenciosSeguidos141 = 0;
                 acumularOuvido(texto);
             }
             @Override public void onPartialResults(Bundle p) {
@@ -13225,6 +13499,7 @@ public class MainActivity extends Activity {
                         && parcial.length() >= 4)
                     pararFalaDela113();
                 if (!parcial.isEmpty() && !parcial.equals(ultimaParcialChat)) {
+                    silenciosSeguidos141 = 0;
                     ultimaParcialChat = parcial;
                     ultimaParcialMs = System.currentTimeMillis();
                     if (campoTexto != null) campoTexto.setHint(parcial);
@@ -13254,9 +13529,7 @@ public class MainActivity extends Activity {
             // 106.0: falhou ao comecar, recria e tenta de novo
             // no lugar em vez de encerrar a escuta.
             recriarReconhecedor106();
-            ouvirHandler.postDelayed(() -> {
-                if (ouvindoChat) iniciarEscutaChat();
-            }, 450L);
+            agendarReinicioEscuta141(600L);
         }
     }
 
@@ -13280,9 +13553,7 @@ public class MainActivity extends Activity {
         adiarFimOuvido();
         // Volta a escutar para pegar o resto, com uma pausa curta
         // para o reconhecedor não voltar ocupado e cortar a fala.
-        ouvirHandler.postDelayed(() -> {
-            if (ouvindoChat) iniciarEscutaChat();
-        }, 150L);
+        agendarReinicioEscuta141(200L);
     }
 
     private void adiarFimOuvido() {
@@ -13302,6 +13573,8 @@ public class MainActivity extends Activity {
     private void fimOuvirChat(String ouvido, String avisoSeNulo) {
         if (!ouvindoChat) return;
         ouvindoChat = false;
+        reservaMicrofone141().parar();
+        ouvirHandler.removeCallbacks(reiniciarEscuta141);
         ouvirHandler.removeCallbacks(vigiarMicChat);
         ouvirHandler.removeCallbacks(finalizarOuvido);
         textoOuvidoAcumulado = "";
@@ -13440,6 +13713,8 @@ public class MainActivity extends Activity {
     private void pararEscutaChat103() {
         geracaoEscuta++;
         ouvindoChat = false;
+        reservaMicrofone141().parar();
+        ouvirHandler.removeCallbacks(reiniciarEscuta141);
         ouvirHandler.removeCallbacks(vigiarMicChat);
         ouvirHandler.removeCallbacks(finalizarOuvido);
         textoOuvidoAcumulado = "";
@@ -13474,6 +13749,7 @@ public class MainActivity extends Activity {
     }
 
     private void desligarMicrofoneFixo103() {
+        Config.liberarChatDonoMicrofone141();
         prefs().edit().putBoolean(KEY_MIC_FIXO103, false).apply();
         ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
         pararEscutaChat103();
@@ -17689,10 +17965,12 @@ return "";
         if (!"chat".equals(telaAtual)) mostrarTela("chat");
         desenharBalaoFoto(foto, "");
         guardarNoHistorico(true, "[Foto botada no chat]");
-        salvarFotoAvatar(foto);
-        String msg = "Pronto, senhor. Essa foto virou meu "
-                + "perfil e o fundo do chat, so na Vivi. "
-                + "O Editor nao muda.";
+        // 140.0 (pedido dele): foto mandada no chat fica SO no
+        // chat; nao vai para o perfil nem para o fundo. Perfil
+        // so muda quando ele pedir perfil de verdade.
+        String msg = "Pronto, senhor. A foto ficou so aqui no "
+                + "chat; nao foi para o meu perfil nem para o "
+                + "fundo.";
         adicionarMensagem(false, msg);
         falarResposta(msg);
     }
@@ -18313,6 +18591,7 @@ return "";
                         }
                         int numero = new JSONObject(resp.toString())
                                 .optInt("number", 0);
+                        registrarPedido140(numero, pedido);
                         prefs().edit()
                                 .putInt("pedido_codigo_issue_v66", numero)
                                 .putString("pedido_codigo_texto_v66", pedido)
