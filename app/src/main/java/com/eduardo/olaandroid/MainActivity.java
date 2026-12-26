@@ -959,6 +959,7 @@ public class MainActivity extends Activity {
     private static final String KEY_CENTRAL107 = "central_ias_v107";
     // 109.0: central 4 de verdade + audio opcional.
     private static final String KEY_CENTRAL109 = "central_4_v109";
+    private static final String KEY_CENTRAL116 = "central_4_v116";
     private static final String KEY_AVATAR111 = "avatar_futurista_v111";
     private static final String KEY_AUDIO_FALA112 = "audio_fala_v112";
     private static final String KEY_SEM_ECO113 = "sem_eco_v113";
@@ -1266,7 +1267,7 @@ public class MainActivity extends Activity {
                                     MainActivity.this))) {
                 ouvirChat();
             }
-            ouvirHandler.postDelayed(this, 250L);
+            ouvirHandler.postDelayed(this, 700L); // 117.0: vigia calmo, sem loop
         }
     };
     private String ultimaResposta = "";
@@ -1398,6 +1399,7 @@ public class MainActivity extends Activity {
         semearAvatar111();
         semearAudioFala112();
         semearSemEco113();
+        semearCentral116();
         // 99.0 enxuta: sem sincronizar codigo.
         Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
         if (false) {
@@ -5831,26 +5833,66 @@ public class MainActivity extends Activity {
                 + "falada curta, uma frase, uma vez so.");
     }
 
+    private void semearCentral116() {
+        if (prefs().getBoolean(KEY_CENTRAL116, false)) return;
+        prefs().edit().putBoolean(KEY_CENTRAL116, true).apply();
+        guardarNaMemoria("Central 4 conectada (116.0): as quatro "
+                + "vagas respondem sem chave por rotas gratis reais "
+                + "com reserva (ChatGPT, Gemini, DeepSeek e Claude "
+                + "alternativa gratis honesta, nunca fingindo ser "
+                + "Claude oficial sem chave). Com chave dele guardada "
+                + "so no celular, usa a oficial. Atualizar tudo "
+                + "atualiza Vivi, Anime e Editor, os tres.");
+    }
+
     private boolean audioOpcional109() {
         return prefs().getBoolean(KEY_AUDIO_OPCIONAL109, false);
     }
 
     private String estadoCentral109() {
-        return "Central 4 ligada, senhor: ChatGPT "
+        return "Central 4 conectada, senhor: ChatGPT "
                 + (chaveCentral107("chatgpt").isEmpty()
                         ? "grátis" : "com chave")
                 + ", Gemini "
                 + (chaveGemini().isEmpty() ? "grátis" : "com chave")
                 + ", Claude "
                 + (chaveCentral107("claude").isEmpty()
-                        ? "falta chave" : "com chave")
+                        ? "alternativa grátis" : "com chave")
                 + ", DeepSeek "
                 + (chaveCentral107("deepseek").isEmpty()
                         ? "grátis" : "com chave")
-                + ". Sem chave é rota grátis da família e pode "
-                + "limitar; servidor dela é reserva. Áudio: "
-                + (audioOpcional109() ? "ligado" : "desligado")
-                + ".";
+                + ". As quatro respondem; grátis pode limitar.";
+    }
+
+    /** 116.0: "atualizar tudo" atualiza os TRES de verdade:
+     *  Vivi, Anime e Editor. Antes o plano abria o Anime e o
+     *  corte de resposta escondia Editor/Vivi (print dele). */
+    private boolean executarAtualizarTudo116(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        boolean verbo = contemAlgum(t, "atualiza", "atualizar",
+                "atualize", "atualizacao", "atualizada",
+                "atualizado", "baixa a versao nova");
+        boolean tudo = contemAlgum(t, "tudo", "todos", "todas",
+                "os aplicativos", "os apps", "os dois", "os tres",
+                "mais atualizada", "mais atualizado");
+        if (!verbo || !tudo) return false;
+        if (contemAlgum(t, "nao atualiza", "nao atualizar",
+                "sem atualizar")) return false;
+        adicionarMensagem(true, txt);
+        String msg = "Atualizando os três, senhor: Vivi, Anime "
+                + "e Editor. Confirme instalar quando aparecer.";
+        adicionarMensagem(false, msg);
+        falarResposta(msg);
+        // Vivi confere ja (manual: sempre confere de verdade).
+        verificarAtualizacao(true);
+        Handler h116 = new Handler(Looper.getMainLooper());
+        h116.postDelayed(() -> atualizarAnime95(), 1500L);
+        h116.postDelayed(() -> abrirEditor97("atualizar",
+                "Pronto, senhor, abri a atualizacao do Editor. "
+                        + "So confirmar instalar se aparecer."), 4000L);
+        return true;
     }
 
     /** 109.0: central — estado, chave, audio opcional e
@@ -5950,12 +5992,8 @@ public class MainActivity extends Activity {
                     r = cortarResposta107(
                             chamarSlot109(q109, txt));
                 } catch (Exception e) {
-                    r = "claude".equals(q109)
-                            && chaveCentral107("claude").isEmpty()
-                            ? "Claude falta chave, senhor. Fala "
-                                    + "chave do Claude que eu ligo."
-                            : "Não respondeu agora, senhor. "
-                                    + "As outras da central seguem.";
+                    r = "Não respondeu agora, senhor. "
+                            + "As outras da central seguem.";
                 }
                 final String fr = r;
                 runOnUiThread(() -> {
@@ -5989,34 +6027,64 @@ public class MainActivity extends Activity {
             throws Exception {
         String ovh109 = "https://oai.endpoints.kepler.ai.cloud.ovh.net"
                 + "/v1/chat/completions";
+        String kilo116 = "https://ai-gateway.kilo.ai/api/v1"
+                + "/chat/completions";
+        String poll116 = "https://text.pollinations.ai/openai";
         boolean forte109 = tarefaComplexa(
                 classificarTarefa(pergunta, false));
+        // 116.0: cada vaga tem rota gratis REAL com reserva de
+        // outra empresa em corrida — OVH anonimo limitando (429
+        // em teste real) nao deixa vaga nenhuma muda. Claude
+        // sem chave = alternativa gratis honesta (Mistral/Beam),
+        // nunca fingindo ser Claude oficial.
+        String[][] rotas116;
         switch (qual) {
             case "chatgpt":
                 if (!chaveCentral107("chatgpt").isEmpty())
                     return chamarCentral107("chatgpt", pergunta);
-                return enviarOpenAiSemChave(ovh109,
-                        forte109 ? "gpt-oss-120b" : "gpt-oss-20b",
-                        pergunta, null);
+                rotas116 = new String[][]{
+                        {ovh109, forte109 ? "gpt-oss-120b"
+                                : "gpt-oss-20b"},
+                        {poll116, "openai-fast"},
+                        {kilo116, "upstage/solar-mini-4-5-free"}};
+                break;
             case "gemini":
                 if (cerebroLigado()) {
-                    String r = chamarGemini(pergunta, null);
-                    if (r != null && !r.trim().isEmpty())
-                        return r.trim();
-                    throw new Exception("VAZIO:gemini");
+                    try {
+                        String r = chamarGemini(pergunta, null);
+                        if (r != null && !r.trim().isEmpty())
+                            return r.trim();
+                    } catch (Exception ignored) {}
                 }
-                return enviarOpenAiSemChave(ovh109,
-                        "gemma-4-26b-a4b", pergunta, null);
+                rotas116 = new String[][]{
+                        {ovh109, "gemma-4-26b-a4b"},
+                        {kilo116, "nvidia/nemotron-3.5-lightning:free"},
+                        {poll116, "openai-fast"}};
+                break;
             case "claude":
                 if (!chaveCentral107("claude").isEmpty())
                     return chamarCentral107("claude", pergunta);
-                throw new Exception("sem chave claude");
+                rotas116 = new String[][]{
+                        {ovh109, "Mistral-Small-3.2-24B-Instruct-2506"},
+                        {kilo116, "reflection/beam-contributor"},
+                        {kilo116, "openrouter/free"}};
+                break;
             default: // deepseek
                 if (!chaveCentral107("deepseek").isEmpty())
                     return chamarCentral107("deepseek", pergunta);
-                return enviarOpenAiSemChave(ovh109,
-                        "DeepSeek-V4.1-Flash-1017", pergunta, null);
+                rotas116 = new String[][]{
+                        {ovh109, "DeepSeek-V4.1-Flash-1017"},
+                        {kilo116, "kilo-auto/free"},
+                        {poll116, "openai"}};
+                break;
         }
+        java.util.List<Tentativa<String>> tent116 = new ArrayList<>();
+        for (String[] rota116 : rotas116) {
+            final String[] r116 = rota116;
+            tent116.add(() -> enviarOpenAiSemChave(
+                    r116[0], r116[1], pergunta, null));
+        }
+        return corrida(tent116, forte109 ? 12000 : 9000);
     }
 
     /** 109.0: dificil/explicito — coleta das vagas e compara,
@@ -6033,8 +6101,6 @@ public class MainActivity extends Activity {
         java.util.List<java.util.concurrent.Future<String[]>> futs =
                 new ArrayList<>();
         for (String vaga : vagas) {
-            if ("claude".equals(vaga)
-                    && chaveCentral107("claude").isEmpty()) continue;
             final String v109 = vaga;
             futs.add(exec109.submit(() -> {
                 try {
@@ -6458,18 +6524,11 @@ public class MainActivity extends Activity {
     }
 
     private void confirmarLimparConversa() {
-        new AlertDialog.Builder(this)
-                .setTitle("Limpar conversa?")
-                .setMessage("Apaga o histórico desta conversa neste celular. "
-                        + "A memória e as instruções ficam.")
-                .setPositiveButton("Limpar", (d, w) -> {
-                    prefs().edit().remove(chaveHistorico()).apply();
-                    areaConversa.removeAllViews();
-                    ultimaResposta = "";
-                    adicionarMensagem(false, "Conversa limpa, senhor.", false);
-                })
-                .setNegativeButton("Cancelar", null)
-                .show();
+        // 117.0: direto, sem confirmacao (pedido dele).
+        prefs().edit().remove(chaveHistorico()).apply();
+        if (areaConversa != null) areaConversa.removeAllViews();
+        ultimaResposta = "";
+        adicionarMensagem(false, "Apaguei, senhor.", false);
     }
 
     private void enviarTexto() {
@@ -6483,8 +6542,28 @@ public class MainActivity extends Activity {
                 () -> responder(txt, false));
     }
 
+    private String ultimoPedido117 = "";
+    private long ultimoPedido117Ms;
     private void responder(String txt, boolean porVoz) {
+        // 117.0: mesmo pedido repetido em seguida (eco/reconhecedor)
+        // nao processa duas vezes.
+        if (porVoz && txt != null) {
+            String n117 = normalizar(txt).trim();
+            long agora117 = System.currentTimeMillis();
+            if (!n117.isEmpty() && n117.equals(ultimoPedido117)
+                    && agora117 - ultimoPedido117Ms < 5000L) return;
+            ultimoPedido117 = n117;
+            ultimoPedido117Ms = agora117;
+        }
         ultimaPorVoz = porVoz;
+        // 117.0: apagar chat e local direto, prioridade maxima,
+        // sem confirmacao e sem virar protegido (print 15816).
+        if (txt != null && ehApagarConversa88(normalizar(txt))) {
+            String r117 = apagarConversa88(normalizar(txt));
+            adicionarMensagem(false, r117, false);
+            falarResposta(r117);
+            return;
+        }
         // 103.0: ligar/desligar o microfone fixo por voz ou texto.
         String mic103 = executarMicrofoneFixo103(txt);
         if (mic103 != null) {
@@ -6492,6 +6571,7 @@ public class MainActivity extends Activity {
             adicionarMensagem(true, txt);
             return;
         }
+        if (executarAtualizarTudo116(txt)) return;
         if (executarCentral107(txt)) return;
         // 107.0: simples no celular, na hora, sem servidor.
         String local107 = localInstantaneo107(txt);
@@ -6517,6 +6597,37 @@ public class MainActivity extends Activity {
             adicionarMensagem(true, txt);
             adicionarMensagem(false, soAudio);
             falarResposta(soAudio);
+            return;
+        }
+        // 118.0 COMANDOS REINICIADOS — prioridade local clara:
+        // pedido = faz aquilo, no celular, antes de agente,
+        // protegido e enxuta. Nada de confirmacao indevida.
+        String desativar118 = executarDesativar84(normalizar(txt));
+        if (desativar118 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, desativar118);
+            falarResposta(desativar118);
+            return;
+        }
+        String direto118 = executarDireto92(normalizar(txt));
+        if (direto118 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, direto118);
+            falarResposta(direto118);
+            return;
+        }
+        String anime118 = executarAnime95(txt);
+        if (anime118 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, anime118);
+            falarResposta(anime118);
+            return;
+        }
+        String editor118 = executarEditor97(txt);
+        if (editor118 != null) {
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false, editor118);
+            falarResposta(editor118);
             return;
         }
         // 105.0: agente autonomo — objetivo/composto/protegido
@@ -11008,7 +11119,7 @@ public class MainActivity extends Activity {
                     }
                     @Override public void onDone(String id) {
                         ecoAteMs113 =
-                                System.currentTimeMillis() + 600L;
+                                System.currentTimeMillis() + 1500L;
                         proximaEscutaFixa103Ms = ecoAteMs113;
                         runOnUiThread(() -> pararAnimacaoBoca());
                         if (modoLigacaoAtivo && "ligacao".equals(telaAtual)) {
@@ -11016,7 +11127,11 @@ public class MainActivity extends Activity {
                         } else if (prefs().getBoolean(KEY_CONTINUA, false)
                                 && ultimaPorVoz && "chat".equals(telaAtual)
                                 && !ouvindoChat) {
-                            runOnUiThread(() -> ouvirChat());
+                            // 117.0: espera o eco passar antes de ouvir.
+                            runOnUiThread(() -> ouvirHandler.postDelayed(
+                                    () -> { if (!ouvindoChat
+                                            && !elaFalando113()) ouvirChat(); },
+                                    1600L));
                         }
                     }
                 });
@@ -14125,6 +14240,7 @@ return "";
     private String executarEnxuta99(String txt) {
         String t = normalizar(txt == null ? "" : txt).trim();
         if (t.isEmpty()) return null;
+        if (ehApagarConversa88(t)) return null;
         // 110.0: audio/central/voz nunca recusados pela enxuta.
         if (t.contains("audio") || t.contains("central")
                 || t.contains("chatgpt") || t.contains("claude")
@@ -16658,21 +16774,28 @@ return "";
     }
 
     private String nivelPermissao105() {
+        // 118.0: nivel protegido grudado confirmava tudo;
+        // volta para autonomo uma vez (ele pode mudar depois).
+        if (!prefs().getBoolean("nivel_reset_v118", false)) {
+            prefs().edit().putBoolean("nivel_reset_v118", true)
+                    .putString(KEY_NIVEL105, "autonomo").apply();
+        }
         String n = prefs().getString(KEY_NIVEL105, "autonomo");
         return n == null || n.isEmpty() ? "autonomo" : n;
     }
 
     /** Protegido: irreversivel, financeiro ou expoe dados. */
     private boolean ehProtegido105(String t) {
-        return contemAlgum(t, "apaga tudo", "apagar tudo",
-                "exclui", "excluir", "deleta", "deletar",
+        // 118.0: protegido SO no irreversivel/financeiro/dado
+        // exposto de verdade. Comando local claro (apagar chat,
+        // excluir/deletar daqui, mandar/ligar) nunca vira
+        // protegido: pedido = faz aquilo, pelo caminho local.
+        if (ehApagarConversa88(t)) return false;
+        return contemAlgum(t,
                 "compra", "comprar", "paga ", "pagar", "pagamento",
-                "cartao de credito", "manda mensagem",
-                "mandar mensagem", "manda no whatsapp",
-                "envia mensagem", "enviar mensagem",
-                "liga para", "ligar para", "compartilha publico",
+                "cartao de credito", "compartilha publico",
                 "publica ", "publicar", "senha", "codigo de verificacao",
-                "formata", "restaura de fabrica", "sem volta");
+                "formata", "restaura de fabrica");
     }
 
     /** Autonomo: criar, editar e corrigir recurso autorizado. */
@@ -16792,6 +16915,7 @@ return "";
      */
     private boolean executarAgente105(String txt, boolean porVoz) {
         if (txt == null || txt.trim().isEmpty()) return false;
+        if (ehApagarConversa88(normalizar(txt))) return false;
         String t = normalizar(txt).trim()
                 .replaceAll("[.!?]+$", "");
         // Nivel de permissao pelo comando dele.
@@ -16928,166 +17052,26 @@ return "";
     }
 
     private void perguntarCerebro(String pergunta, boolean porVoz) {
-        // 105.0 STREAMING_RESPONSE: palavra por palavra na tela
-        // e frase por frase na voz, sem aviso de status.
+        // 117.0 ESTAVEL: um pedido so, uma resposta so.
+        // Saiu a corrida stream+texto (dois pedidos ao servidor
+        // pela mesma pergunta, balao brigando e fala duplicada).
         rolarConversa();
-        final TextView[] balaoStream = new TextView[1];
-        final StringBuilder acumulado = new StringBuilder();
-        final int[] faladoAte = {0};
-        if (!soAudio93()) {
-            desenharBalao(false, "");
-            if (areaConversa != null
-                    && areaConversa.getChildCount() > 0) {
-                android.view.View ultimo = areaConversa.getChildAt(
-                        areaConversa.getChildCount() - 1);
-                if (ultimo instanceof TextView)
-                    balaoStream[0] = (TextView) ultimo;
-            }
-        }
-        // 106.0: CORRIDA de verdade — streaming do servidor
-        // dela e modelos rapidos ao mesmo tempo; primeiro
-        // pedaco/resposta vence, sem esperar um falhar para
-        // comecar o outro (antes: ate 15s + 20s em fila).
         new Thread(() -> {
-            java.util.concurrent.atomic.AtomicBoolean decidido106 =
-                    new java.util.concurrent.atomic.AtomicBoolean();
-            java.util.concurrent.atomic.AtomicReference<String>
-                    vencedor106 =
-                    new java.util.concurrent.atomic
-                            .AtomicReference<>();
-            java.util.concurrent.atomic.AtomicInteger restantes106 =
-                    new java.util.concurrent.atomic.AtomicInteger(2);
-            java.util.concurrent.CountDownLatch pronto106 =
-                    new java.util.concurrent.CountDownLatch(1);
-            Runnable terminou106 = () -> {
-                if (vencedor106.get() != null
-                        || restantes106.decrementAndGet() <= 0)
-                    pronto106.countDown();
-            };
-            Thread fioTexto106 = new Thread(() -> {
-                try {
-                    String r = chamarCerebroTexto(pergunta);
-                    if (r != null && !r.trim().isEmpty()
-                            && !r.startsWith("VAZIO:")
-                            && decidido106.compareAndSet(
-                                    false, true))
-                        vencedor106.set(r.trim());
-                    // 107.0: resposta pronta nao espera o stream.
-                    if (vencedor106.get() != null) pronto106.countDown();
-                } catch (Exception ignored) {}
-                terminou106.run();
-            });
-            fioTexto106.setDaemon(true);
-            fioTexto106.start();
-            Thread fioStream106 = new Thread(() -> {
-                String r = null;
-                try {
-                    r = chamarStream105(pergunta, delta -> {
-                        if (delta == null
-                                || delta.trim().isEmpty()) return;
-                        if (!decidido106.get()
-                                && !decidido106.compareAndSet(
-                                        false, true))
-                            return;
-                        if (vencedor106.get() != null) return;
-
-                    synchronized (acumulado) {
-                        acumulado.append(delta);
-                        String visivel = acumulado.toString();
-                        int etiqueta = visivel.indexOf("[[");
-                        if (etiqueta >= 0)
-                            visivel = visivel.substring(0, etiqueta);
-                        final String fVisivel = visivel;
-                        runOnUiThread(() -> {
-                            if (balaoStream[0] != null
-                                    && !ehAvisoStatus104(fVisivel))
-                                balaoStream[0].setText(fVisivel);
-                            rolarConversa();
-                        });
-                        // Voz frase por frase conforme chega.
-                        String resto = visivel.substring(
-                                Math.min(faladoAte[0],
-                                        visivel.length()));
-                        int corte = Math.max(resto.lastIndexOf(". "),
-                                Math.max(resto.lastIndexOf("! "),
-                                        resto.lastIndexOf("? ")));
-                        if (corte > 12) {
-                            String frase = resto.substring(0, corte + 1)
-                                    .trim();
-                            faladoAte[0] += corte + 2;
-                            if (!frase.isEmpty()
-                                    && !ehAvisoStatus104(frase))
-                                runOnUiThread(() ->
-                                        falarStream105(frase));
-                        }
-                    }
-                    });
-                } catch (Exception ignored) {}
-                if (r != null && !r.trim().isEmpty()
-                        && vencedor106.get() == null
-                        && (decidido106.get()
-                        || decidido106.compareAndSet(false, true)))
-                    vencedor106.set(r.trim());
-                terminou106.run();
-            });
-            fioStream106.setDaemon(true);
-            fioStream106.start();
+            String resposta;
             try {
-                pronto106.await(8,
-                        java.util.concurrent.TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+                resposta = chamarCerebroTexto(pergunta);
+            } catch (Exception e) {
+                resposta = mensagemCerebroSemResposta();
             }
-            String resposta = vencedor106.get();
             if (resposta == null || resposta.trim().isEmpty()
                     || resposta.startsWith("VAZIO:"))
                 resposta = mensagemCerebroSemResposta();
-            if (acumulado.length() == 0) {
-                // Reserva tambem sai palavra por palavra.
-                String[] palavras = resposta.trim().split(" ");
-                StringBuilder parcial = new StringBuilder();
-                for (String palavra : palavras) {
-                    if (parcial.length() > 0) parcial.append(" ");
-                    parcial.append(palavra);
-                    String visivel = parcial.toString();
-                    int etiqueta = visivel.indexOf("[[");
-                    if (etiqueta >= 0)
-                        visivel = visivel.substring(0, etiqueta);
-                    final String fVisivel = visivel;
-                    runOnUiThread(() -> {
-                        if (balaoStream[0] != null)
-                            balaoStream[0].setText(fVisivel);
-                        rolarConversa();
-                    });
-                    try { Thread.sleep(8); }
-                    catch (InterruptedException e) { break; }
-                }
-            }
             final String fBruta = resposta.trim();
             runOnUiThread(() -> {
                 removerPensando93();
                 String fResposta = executarAcaoDoCerebro(pergunta, fBruta);
-                boolean jaMostrou = balaoStream[0] != null
-                        && fResposta.equals(
-                                String.valueOf(balaoStream[0].getText())
-                                        .trim());
-                suprimirBalao105 = jaMostrou;
                 adicionarMensagem(false, fResposta);
-                suprimirBalao105 = false;
-                if (balaoStream[0] != null && !jaMostrou)
-                    balaoStream[0].setText(fResposta);
-                // Fala so o que ainda nao saiu no streaming.
-                String resto = fResposta;
-                synchronized (acumulado) {
-                    if (faladoAte[0] > 0
-                            && fResposta.length() > faladoAte[0]
-                            && acumulado.length() > 0)
-                        resto = fResposta.substring(
-                                Math.min(faladoAte[0],
-                                        fResposta.length())).trim();
-                    else if (faladoAte[0] > 0) resto = "";
-                }
-                if (!resto.isEmpty()) falarResposta(resto);
+                falarResposta(fResposta);
             });
         }).start();
     }
@@ -17326,78 +17310,39 @@ return "";
     }
 
     private String chamarCerebroTexto(String pergunta) throws Exception {
-        // 109.0 IA CENTRAL 4: cerebro central distribui.
-        // Simples = vagas rapidas em corrida; codigo/erro/
-        // raciocinio = vagas fortes; dificil ou pedido de
-        // comparar = coleta e compara. Reserva gratis
-        // (servidor dela/Kilo/Pollinations) entra junto para
-        // nunca ficar pior. Erro de uma vaga nao encerra:
-        // outra vaga corrige (verificacao/correcao).
-        String t109 = normalizar(pergunta);
-        boolean comparar109 = contemAlgum(t109, "compara",
+        // 117.0 ESTAVEL: conversa comum = UM caminho so.
+        // Antes (109/116) cada pergunta disparava as 4 vagas,
+        // cada vaga 3 rotas, mais servidor e sem-chave: ~20
+        // pedidos ao mesmo tempo na internet fraca dele =
+        // limite, demora e bug. Agora: servidor dela primeiro
+        // (testado ~1s), UMA reserva se falhar, e resposta
+        // curta honesta se os dois falharem. Central 4 continua
+        // no estado/pergunta direta/comparar explicito.
+        String t117 = normalizar(pergunta);
+        boolean comparar117 = contemAlgum(t117, "compara",
                 "pergunta pras quatro", "pergunta para as quatro",
-                "as quatro ia", "central de ia responde",
-                "pensa bem", "analisa bem");
-        if (comparar109) {
+                "as quatro ia", "central de ia responde");
+        if (comparar117) {
             try { return centralComparar109(pergunta); }
             catch (Exception ignored) {}
         }
-        boolean forte109 = tarefaComplexa(
-                classificarTarefa(pergunta, false));
-        String[] ordem109 = forte109
-                ? new String[]{"claude", "deepseek", "chatgpt",
-                        "gemini"}
-                : new String[]{"deepseek", "chatgpt", "gemini",
-                        "claude"};
-        java.util.List<Tentativa<String>> tentativas = new ArrayList<>();
-        for (String vaga : ordem109) {
-            if ("claude".equals(vaga)
-                    && chaveCentral107("claude").isEmpty()) continue;
-            final String v109 = vaga;
-            tentativas.add(() -> {
-                String r = chamarSlot109(v109, pergunta);
-                if (r == null || r.trim().isEmpty())
-                    throw new Exception("VAZIO:" + v109);
-                return r.trim();
-            });
-        }
-        // 110.0: servidor dela direto sempre na corrida
-        // (OVH anonimo limitando 429 em teste real); simples
-        // nao depende so das vagas OVH.
-        tentativas.add(() -> {
-            String srv110 = servidorDelaUrl();
-            if (srv110.isEmpty()) throw new Exception("VAZIO:srv");
-            String r = enviarOpenAiSemChave(
-                    srv110 + "/v1/chat/completions",
-                    "vivi-auto", pergunta, null);
-            if (r == null || r.trim().isEmpty())
-                throw new Exception("VAZIO:srv");
-            return r.trim();
-        });
-        if (cerebroSemChaveLigado()) {
-            tentativas.add(() -> {
-                String r = chamarSemChave(pergunta, null);
-                if (r == null || r.trim().isEmpty())
-                    throw new Exception("VAZIO:sem-chave");
-                return r.trim();
-            });
-        }
-        if (!tentativas.isEmpty()) {
+        Exception ultimo117 = null;
+        String srv117 = servidorDelaUrl();
+        if (!srv117.isEmpty()) {
             try {
-                return corrida(tentativas, forte109 ? 12000 : 8000);
-            } catch (Exception ultimo) {
-                String m = String.valueOf(ultimo.getMessage());
-                passarErroParaAndroid("central 4",
-                        "todas as vagas falharam: " + m, pergunta,
-                        "tentou ChatGPT/Gemini/Claude/DeepSeek e "
-                        + "reserva gratis em corrida; nenhum respondeu");
-                if (m.startsWith("VAZIO:") || m.startsWith("LIMITE:"))
-                    throw new Exception(mensagemCerebroSemResposta());
-                throw ultimo;
-            }
+                String r = enviarOpenAiSemChave(
+                        srv117 + "/v1/chat/completions",
+                        "vivi-auto", pergunta, null);
+                if (r != null && !r.trim().isEmpty()) return r.trim();
+            } catch (Exception e) { ultimo117 = e; }
         }
-        throw new Exception("Cérebro desligado, senhor. Ligue em Opções, "
-                + "Cérebro inteligente, ou peça um comando do celular.");
+        try {
+            String r = enviarOpenAiSemChave(
+                    "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+                    "kilo-auto/free", pergunta, null);
+            if (r != null && !r.trim().isEmpty()) return r.trim();
+        } catch (Exception e) { ultimo117 = e; }
+        throw new Exception(mensagemCerebroSemResposta());
     }
 
     /** Nunca repete só "respondeu vazio": gira mensagens úteis. */
@@ -17501,7 +17446,12 @@ return "";
         corpo.put("temperature", 0.7);
         corpo.put("max_tokens",
                 tarefaComplexa(classificarTarefa(pergunta, foto != null))
-                        ? 700 : 180);
+                        ? 700 : 300);
+        // 116.0: modelo gratis que raciocina gastava os tokens e
+        // voltava vazio; no Kilo, raciocinio desligado.
+        if (urlTexto.contains("kilo.ai"))
+            corpo.put("reasoning", new JSONObject()
+                    .put("enabled", false).put("effort", "none"));
         JSONArray mensagens = new JSONArray();
         // 107.0: simples usa instrucao curta; pesada so dificil/foto.
         boolean pesada107 = foto != null
