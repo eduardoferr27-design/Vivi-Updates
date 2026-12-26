@@ -953,7 +953,17 @@ public class MainActivity extends Activity {
             "silencio_status_v104";
     // 107.0: central de IAs, chave opcional de cada uma,
     // guardada so neste celular. Sem chave = rotas gratis.
+    // 108.0: resposta SO escrita no chat, sem audio/TTS.
+    private static final String KEY_SO_ESCRITA108 =
+            "resposta_so_escrita_v108";
     private static final String KEY_CENTRAL107 = "central_ias_v107";
+    // 109.0: central 4 de verdade + audio opcional.
+    private static final String KEY_CENTRAL109 = "central_4_v109";
+    private static final String KEY_AVATAR111 = "avatar_futurista_v111";
+    private static final String KEY_AUDIO_FALA112 = "audio_fala_v112";
+    private static final String KEY_SEM_ECO113 = "sem_eco_v113";
+    private static final String KEY_AUDIO_OPCIONAL109 =
+            "audio_opcional_v109";
     private static final String KEY_CHAVE_CHATGPT107 = "chave_chatgpt_v107";
     private static final String KEY_CHAVE_CLAUDE107 = "chave_claude_v107";
     private static final String KEY_CHAVE_DEEPSEEK107 = "chave_deepseek_v107";
@@ -1085,6 +1095,64 @@ public class MainActivity extends Activity {
     private int geracaoEscuta;
     private String ultimaFalaDela = "";
     private long ultimaFalaDelaMs;
+    // 113.0: sem eco/repeticao, ele tem prioridade de fala.
+    private long ecoAteMs113;
+    private String ultimaResposta113 = "";
+    private long ultimaRespostaMs113;
+    private String ultimaFalada113 = "";
+    private long ultimaFaladaMs113;
+    private boolean elaFalando113() {
+        if (falandoAgora) return true;
+        try { if (tts != null && tts.isSpeaking()) return true; }
+        catch (Exception ignored) {}
+        try {
+            if (tocadorAudio91 != null && tocadorAudio91.isPlaying())
+                return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+    private boolean eleFalando113() {
+        return ouvindoChat && !ultimaParcialChat.isEmpty()
+                && System.currentTimeMillis() - ultimaParcialMs < 3000L
+                && !ehEcoDela113(ultimaParcialChat);
+    }
+    private boolean ehEcoDela113(String txt) {
+        if (txt == null) return false;
+        String n = normalizar(txt).replaceAll("[^a-z0-9 ]", " ")
+                .replaceAll(" +", " ").trim();
+        if (n.length() < 4) return false;
+        long agora = System.currentTimeMillis();
+        String[] dela = {ultimaFalaDela, ultimaResposta};
+        for (String d : dela) {
+            if (d == null || d.isEmpty()) continue;
+            if (agora - ultimaFalaDelaMs > 45000L
+                    && !elaFalando113()
+                    && agora >= ecoAteMs113) continue;
+            String nd = normalizar(d).replaceAll("[^a-z0-9 ]", " ")
+                    .replaceAll(" +", " ").trim();
+            if (nd.isEmpty()) continue;
+            if (nd.contains(n) || n.contains(nd)) return true;
+            String[] palavras = n.split(" ");
+            int iguais = 0, uteis = 0;
+            for (String w : palavras) {
+                if (w.length() < 3) continue;
+                uteis++;
+                if ((" " + nd + " ").contains(" " + w + " ")) iguais++;
+            }
+            if (uteis >= 3 && iguais * 100 / uteis >= 60) return true;
+        }
+        return false;
+    }
+    private void pararFalaDela113() {
+        filaFala112.clear(); falaPendente = null;
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+        try {
+            if (tocadorAudio91 != null && tocadorAudio91.isPlaying())
+                tocadorAudio91.pause();
+        } catch (Exception ignored) {}
+        ecoAteMs113 = System.currentTimeMillis() + 700L;
+        pararAnimacaoBoca();
+    }
     private String ultimoOuvidoProcessado = "";
     private long ultimoOuvidoProcessadoMs;
     private final Handler ouvirHandler = new Handler(Looper.getMainLooper());
@@ -1092,7 +1160,7 @@ public class MainActivity extends Activity {
         // 66.0: se ele ainda está falando (parcial acabou de mudar),
         // espera mais — a mensagem é inteira, sem cortar no meio.
         long espera105 = intencaoCompleta105(ultimaParcialChat)
-                ? 700L : 1400L;
+                ? 1600L : 2600L;
         if (!ultimaParcialChat.isEmpty()
                 && System.currentTimeMillis() - ultimaParcialMs < espera105) {
             ouvirHandler.postDelayed(MainActivity.this.finalizarOuvido, espera105);
@@ -1159,6 +1227,12 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsPronto;
     private String falaPendente;
+    // 112.0: fila de falas enquanto o TTS carrega + retry.
+    private final java.util.ArrayDeque<String> filaFala112 =
+            new java.util.ArrayDeque<>();
+    private boolean ttsIniciando112;
+    private int tentativasTts112;
+    private long seqFala112;
     private SpeechRecognizer reconhecedor;
     // 106.0: reconhecedor travado e recriado, nao reutilizado.
     private void recriarReconhecedor106() {
@@ -1185,14 +1259,14 @@ public class MainActivity extends Activity {
                     && checkSelfPermission(
                             Manifest.permission.RECORD_AUDIO)
                             == PackageManager.PERMISSION_GRANTED
-                    && !falandoAgora
-                    && !(tts != null && tts.isSpeaking())
+                    && !elaFalando113()
+                    && System.currentTimeMillis() >= ecoAteMs113
                     && !AudioVivi.modoOcupado(
                             AudioVivi.manager(
                                     MainActivity.this))) {
                 ouvirChat();
             }
-            ouvirHandler.postDelayed(this, 900L);
+            ouvirHandler.postDelayed(this, 250L);
         }
     };
     private String ultimaResposta = "";
@@ -1236,6 +1310,8 @@ public class MainActivity extends Activity {
     // 101.0: mesma foto do perfil bem visivel no fundo do chat.
     private ImageView fundoChat101;
     private ImageView bolinhaPerfil102;
+    private AvatarSkinVivi bolinhaAvatar111;
+    private int expressaoAtual111 = AvatarSkinVivi.CALMA;
     private View avatarPalpebraEsq;
     private View avatarPalpebraDir;
     private boolean falandoAgora;
@@ -1317,6 +1393,11 @@ public class MainActivity extends Activity {
         semearSilencio104();
         semearAgente105();
         semearCentral107();
+        semearSoEscrita108();
+        semearCentral109();
+        semearAvatar111();
+        semearAudioFala112();
+        semearSemEco113();
         // 99.0 enxuta: sem sincronizar codigo.
         Config.cancelarRenovacaoDiaria(this); // 84.0: sem renovação automática
         if (false) {
@@ -1777,8 +1858,9 @@ public class MainActivity extends Activity {
     // ---------- 58.0: modo ligação ao vivo igual à Android ----------
     private void montarLigacao() {
         modoLigacaoAtivo = true;
-        // Na ligação ela sempre responde falando e ouve de novo sozinha.
-        prefs().edit().putBoolean(KEY_FALA_AUTO, true).apply();
+        // 108.0: mesmo na ligacao, resposta so escrita.
+        prefs().edit().putBoolean(KEY_FALA_AUTO, false)
+                .putBoolean(KEY_SO_AUDIO93, false).apply();
         FrameLayout moldura = new FrameLayout(this);
         moldura.setBackgroundColor(Color.BLACK);
         LinearLayout raiz = new LinearLayout(this);
@@ -1803,6 +1885,7 @@ public class MainActivity extends Activity {
         Bitmap fotoSalva = semFoto ? null : fotoAvatarSalva();
         personagem = new AvatarSkinVivi(this);
         personagem.setModoLigacao(true);
+        personagem.setExpressao(expressaoAtual111);
         if (!semFoto) {
             personagem.setFoto(fotoSalva != null ? fotoSalva
                     : BitmapFactory.decodeResource(getResources(),
@@ -2154,17 +2237,29 @@ public class MainActivity extends Activity {
         // rosto (foco no alto), sem recorte de personagem que
         // bugava a imagem no print dele.
         personagem = null;
-        bolinhaPerfil102 = new ImageView(this);
-        bolinhaPerfil102.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        bolinhaPerfil102 = null;
+        // 111.0: bolinha vira avatar futurista vivo sobre a
+        // MESMA foto do perfil (fundo do chat mantido): anel
+        // holografico, piscada e expressao conforme a conversa.
+        // Toque no rosto = sorriso/piscada; toque na lateral/
+        // braco = maos mexendo confiante. Toque longo = menu.
+        bolinhaAvatar111 = new AvatarSkinVivi(this);
+        bolinhaAvatar111.setBackgroundColor(Color.TRANSPARENT);
         Bitmap fotoBolinha102 = fotoSalvaAvatar != null
                 ? fotoSalvaAvatar
                 : (semFoto ? null : BitmapFactory.decodeResource(
                         getResources(), R.drawable.fundo_android));
         if (fotoBolinha102 != null)
-            bolinhaPerfil102.setImageBitmap(
-                    bolinhaRecortada102(fotoBolinha102));
-        bolinhaPerfil102.setClickable(false);
-        quadroPerfil.addView(bolinhaPerfil102,
+            bolinhaAvatar111.setFoto(fotoBolinha102);
+        bolinhaAvatar111.setExpressao(expressaoAtual111);
+        bolinhaAvatar111.setContentDescription(
+                "Avatar da Vivi: toque no rosto ou no braco");
+        bolinhaAvatar111.setOnLongClickListener(v -> {
+            vibrarLeve();
+            mostrarTela("menu");
+            return true;
+        });
+        quadroPerfil.addView(bolinhaAvatar111,
                 new FrameLayout.LayoutParams(
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
@@ -3394,7 +3489,7 @@ public class MainActivity extends Activity {
         balao.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Mensagem")
-                    .setItems(new String[]{"📋  Copiar", "🔊  Ouvir",
+                    .setItems(new String[]{"📋  Copiar",
                             "🧠  Guardar na memória"}, (d, qual) -> {
                         if (qual == 0) {
                             ClipboardManager cm = (ClipboardManager)
@@ -3406,8 +3501,6 @@ public class MainActivity extends Activity {
                                         "Copiado, senhor. É só colar.",
                                         Toast.LENGTH_SHORT).show();
                             }
-                        } else if (qual == 1) {
-                            falar(txt);
                         } else {
                             guardarNaMemoria(txt);
                             Toast.makeText(this,
@@ -5537,9 +5630,8 @@ public class MainActivity extends Activity {
             if (o == null) continue;
             boolean meu = o.optBoolean("meu");
             String txt = o.optString("texto");
-            // 93.0: so audio nao redesenha resposta dela ao abrir.
-            if (meu || !soAudio93() || ehTextoNecessario93(txt))
-                desenharBalao(meu, txt);
+            // 108.0: historico escrito redesenha ao abrir.
+            desenharBalao(meu, txt);
             if (!meu) ultimaResposta = txt;
         }
         rolarConversa();
@@ -5616,6 +5708,58 @@ public class MainActivity extends Activity {
 
 
 
+    /** 108.0: so escrita — forca prefs toda abertura,
+     *  limpa regra antiga so-audio da memoria/instrucoes. */
+    private void semearSoEscrita108() {
+        prefs().edit().putBoolean(KEY_SO_AUDIO93, false)
+                .putBoolean(KEY_FALA_AUTO, false).apply();
+        if (prefs().getBoolean(KEY_SO_ESCRITA108, false)) return;
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Resposta so escrita (108.0): ela responde "
+                    + "escrita no chat, igual a Android aqui. "
+                    + "Sem resposta em audio, sem so-audio. "
+                    + "Ele manda mensagem escrita, ela le e "
+                    + "responde escrita, direto e rapido.");
+            for (int i = 0; i < m.length(); i++) {
+                String item = m.optString(i);
+                String n = normalizar(item);
+                if (n.contains("so no audio")
+                        || n.contains("so audio")
+                        || n.contains("resposta so falada"))
+                    continue;
+                nova.put(item);
+            }
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String baseBruta = inst == null ? "" : inst.trim();
+            StringBuilder limpa108 = new StringBuilder();
+            for (String linha : baseBruta.split("\\n")) {
+                String nl = normalizar(linha);
+                if (nl.contains("so no audio")
+                        || nl.contains("resposta so falada"))
+                    continue;
+                if (limpa108.length() > 0) limpa108.append("\n");
+                limpa108.append(linha);
+            }
+            String base = limpa108.toString().trim();
+            String regra = "So escrita 108.0: responder escrita "
+                    + "no chat, nunca em audio nem so-audio; "
+                    + "ler a mensagem dele e responder direto.";
+            prefs().edit().putBoolean(KEY_SO_ESCRITA108, true)
+                    .putBoolean(KEY_SO_AUDIO93, false)
+                    .putBoolean(KEY_FALA_AUTO, false)
+                    .putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES, base.isEmpty()
+                            ? regra : base + "\n" + regra).apply();
+        } catch (Exception ignored) {
+            prefs().edit().putBoolean(KEY_SO_ESCRITA108, true)
+                    .putBoolean(KEY_SO_AUDIO93, false)
+                    .putBoolean(KEY_FALA_AUTO, false).apply();
+        }
+    }
+
     private void semearCentral107() {
         if (prefs().getBoolean(KEY_CENTRAL107, false)) return;
         prefs().edit().putBoolean(KEY_CENTRAL107, true).apply();
@@ -5637,19 +5781,138 @@ public class MainActivity extends Activity {
         return c == null ? "" : c.trim();
     }
 
-    /** 107.0: central — estado curto e chave opcional por comando. */
+    // 109.0: IA Central 4 de verdade. Quatro vagas:
+    // ChatGPT, Gemini, Claude e DeepSeek. Com chave dele
+    // (guardada so neste celular) chama a API oficial; sem
+    // chave usa rota gratis REAL da familia quando existe:
+    // ChatGPT=gpt-oss (OpenAI, OVH), Gemini=Gemma (Google,
+    // OVH), DeepSeek=DeepSeek (OVH). Claude nao tem rota
+    // gratis anonima: sem chave a vaga espera, sem fingir.
+    // Cerebro central distribui por tarefa, compara no
+    // dificil, memoria compartilhada local, execucao so
+    // autorizada, R$0 sem assinatura, nada ilimitado.
+    private void semearCentral109() {
+        if (prefs().getBoolean(KEY_CENTRAL109, false)) return;
+        prefs().edit().putBoolean(KEY_CENTRAL109, true)
+                .putBoolean(KEY_AUDIO_OPCIONAL109, false).apply();
+        guardarNaMemoria("IA Central 4 (109.0): ChatGPT, Gemini, "
+                + "Claude e DeepSeek num sistema so, chamando o "
+                + "Eduardo de senhor, nunca de mestre. Com chave "
+                + "dele guardada so no celular chama a oficial; "
+                + "sem chave rota gratis real da familia (gpt-oss, "
+                + "Gemma, DeepSeek); Claude sem chave espera, nao "
+                + "finge. Distribuir por tarefa, comparar no "
+                + "dificil, memoria compartilhada, corrigir erro "
+                + "tentando outra vaga, execucao so autorizada. "
+                + "Audio opcional: padrao so escrita; ele liga por "
+                + "comando, com chave OpenAI voz dela, sem chave "
+                + "voz gratis do celular.");
+    }
+
+    private void semearAudioFala112() {
+        if (prefs().getBoolean(KEY_AUDIO_FALA112, false)) return;
+        prefs().edit().putBoolean(KEY_AUDIO_FALA112, true).apply();
+        guardarNaMemoria("Audio que fala (112.0): com o audio "
+                + "ligado por ele, a Vivi responde escrita E "
+                + "falada de verdade (voz do celular pt-BR, "
+                + "volume de midia audivel, fila na ordem); "
+                + "desligado, so escrita. Nunca dizer audio "
+                + "ligado sem falar.");
+    }
+
+    private void semearSemEco113() {
+        if (prefs().getBoolean(KEY_SEM_ECO113, false)) return;
+        prefs().edit().putBoolean(KEY_SEM_ECO113, true).apply();
+        guardarNaMemoria("Sem eco nem repeticao (113.0): ela "
+                + "espera ele terminar de falar, nunca responde "
+                + "por cima nem fala mais que ele; se ele falar "
+                + "enquanto ela fala, ela para e ouve. A voz "
+                + "dela nao vira comando dela mesma. Resposta "
+                + "falada curta, uma frase, uma vez so.");
+    }
+
+    private boolean audioOpcional109() {
+        return prefs().getBoolean(KEY_AUDIO_OPCIONAL109, false);
+    }
+
+    private String estadoCentral109() {
+        return "Central 4 ligada, senhor: ChatGPT "
+                + (chaveCentral107("chatgpt").isEmpty()
+                        ? "grátis" : "com chave")
+                + ", Gemini "
+                + (chaveGemini().isEmpty() ? "grátis" : "com chave")
+                + ", Claude "
+                + (chaveCentral107("claude").isEmpty()
+                        ? "falta chave" : "com chave")
+                + ", DeepSeek "
+                + (chaveCentral107("deepseek").isEmpty()
+                        ? "grátis" : "com chave")
+                + ". Sem chave é rota grátis da família e pode "
+                + "limitar; servidor dela é reserva. Áudio: "
+                + (audioOpcional109() ? "ligado" : "desligado")
+                + ".";
+    }
+
+    /** 109.0: central — estado, chave, audio opcional e
+     *  pergunta direta para uma das quatro. */
     private boolean executarCentral107(String txt) {
         if (txt == null) return false;
         String t = normalizar(txt);
+        // Audio opcional (ouvir_e_responder_audio.py adaptado):
+        // ouvir pelo microfone dela, responder pela central,
+        // audio so se ele ligar. Padrao: so escrita.
+        // 110.0: print dele — "responda com audio" e
+        // "Ativar audio" recusaram. Qualquer pedido de audio
+        // liga de verdade, antes de enxuta/cerebro.
+        boolean querAudio110 = (t.contains("audio")
+                || t.contains("em voz") || t.contains("falando"))
+                && contemAlgum(t, "responda", "responder",
+                        "responde", "ativar", "ativa", "ligar",
+                        "liga", "quero", "fala", "falar", "voz",
+                        "audio")
+                && !contemAlgum(t, "desliga", "desligar",
+                        "sem audio", "so escrita", "tira o audio",
+                        "tirar o audio", "para de falar");
+        if (querAudio110 || contemAlgum(t, "responde em audio",
+                "responder em audio", "audio opcional",
+                "liga o audio", "ligar o audio",
+                "fala a resposta", "resposta em audio",
+                "ouvir e responder")) {
+            prefs().edit().putBoolean(KEY_AUDIO_OPCIONAL109, true)
+                    .apply();
+            iniciarTts();
+            adicionarMensagem(true, txt);
+            String msg = "Áudio ligado, senhor. Respondo escrita "
+                    + "e em áudio.";
+            adicionarMensagem(false, msg);
+            falarResposta(msg);
+            return true;
+        }
+        if (contemAlgum(t, "desliga o audio", "desligar o audio",
+                "sem audio", "so escrita", "só escrita")) {
+            prefs().edit().putBoolean(KEY_AUDIO_OPCIONAL109, false)
+                    .apply();
+            filaFala112.clear();
+            falaPendente = null;
+            if (tts != null) tts.stop();
+            adicionarMensagem(true, txt);
+            adicionarMensagem(false,
+                    "Áudio desligado, senhor. Só escrita.");
+            return true;
+        }
         String qual = t.contains("chatgpt") || t.contains("openai")
                 ? "chatgpt" : t.contains("claude") ? "claude"
-                : t.contains("deepseek") ? "deepseek" : null;
-        if (qual != null && (t.contains("chave") || t.contains("conectar")
-                || t.contains("ligar"))) {
+                : t.contains("deepseek") ? "deepseek"
+                : t.contains("gemini") ? "gemini" : null;
+        if (qual != null && (t.contains("chave")
+                || t.contains("conectar") || t.contains("ligar a")
+                || t.contains("ligar o"))) {
             String nome = "chatgpt".equals(qual) ? "ChatGPT"
-                    : "claude".equals(qual) ? "Claude" : "DeepSeek";
+                    : "claude".equals(qual) ? "Claude"
+                    : "gemini".equals(qual) ? "Gemini" : "DeepSeek";
             String k = "chatgpt".equals(qual) ? KEY_CHAVE_CHATGPT107
                     : "claude".equals(qual) ? KEY_CHAVE_CLAUDE107
+                    : "gemini".equals(qual) ? KEY_GEMINI_CHAVE
                     : KEY_CHAVE_DEEPSEEK107;
             EditText campo = new EditText(this);
             campo.setHint("Cole a chave do " + nome + " (opcional)");
@@ -5661,8 +5924,12 @@ public class MainActivity extends Activity {
                             + "celular. Sem chave, uso as rotas grátis.")
                     .setView(campo)
                     .setPositiveButton("Salvar", (d, w) -> {
-                        prefs().edit().putString(k,
-                                campo.getText().toString().trim()).apply();
+                        String valor = campo.getText().toString().trim();
+                        SharedPreferences.Editor ed = prefs().edit()
+                                .putString(k, valor);
+                        if ("gemini".equals(qual) && !valor.isEmpty())
+                            ed.putBoolean(KEY_GEMINI_LIGADO, true);
+                        ed.apply();
                         String msg = nome + " ligado na central, senhor.";
                         adicionarMensagem(false, msg);
                         falarResposta(msg);
@@ -5671,23 +5938,147 @@ public class MainActivity extends Activity {
             adicionarMensagem(true, txt);
             return true;
         }
-        if (t.contains("central de ia") || t.contains("quais ia")
-                || t.contains("ias trabalhando")
-                || t.contains("chatgpt gemini claude")) {
+        // Pergunta direta: "pergunta pro DeepSeek: ..."
+        if (qual != null && contemAlgum(t, "pergunta pro",
+                "pergunta para o", "pergunta pra", "fala com o",
+                "usa o", "usar o", "responde pelo", "responde pela")) {
             adicionarMensagem(true, txt);
-            String msg = "Central ligada, senhor: Gemini"
-                    + (chaveGemini().isEmpty() ? " grátis" : " com chave")
-                    + ", ChatGPT" + (chaveCentral107("chatgpt").isEmpty()
-                            ? " grátis" : " com chave")
-                    + ", Claude" + (chaveCentral107("claude").isEmpty()
-                            ? " grátis" : " com chave")
-                    + ", DeepSeek" + (chaveCentral107("deepseek").isEmpty()
-                            ? " grátis" : " com chave") + ".";
+            final String q109 = qual;
+            new Thread(() -> {
+                String r;
+                try {
+                    r = cortarResposta107(
+                            chamarSlot109(q109, txt));
+                } catch (Exception e) {
+                    r = "claude".equals(q109)
+                            && chaveCentral107("claude").isEmpty()
+                            ? "Claude falta chave, senhor. Fala "
+                                    + "chave do Claude que eu ligo."
+                            : "Não respondeu agora, senhor. "
+                                    + "As outras da central seguem.";
+                }
+                final String fr = r;
+                runOnUiThread(() -> {
+                    adicionarMensagem(false, fr);
+                    falarResposta(fr);
+                });
+            }).start();
+            return true;
+        }
+        if (contemAlgum(t, "central de ia", "central 4",
+                "ia central", "sistema central", "central ligada",
+                "central funcionando", "central conectada")
+                || t.contains("quais ia")
+                || t.contains("ias trabalhando")
+                || t.contains("quatro ia") || t.contains("nas quatro")
+                || t.contains("as quatro")
+                || (t.contains("chatgpt") && t.contains("claude"))
+                || (t.contains("conectou") && qual != null)) {
+            adicionarMensagem(true, txt);
+            String msg = estadoCentral109();
             adicionarMensagem(false, msg);
             falarResposta(msg);
             return true;
         }
         return false;
+    }
+
+    /** 109.0: uma vaga da central. Com chave = oficial;
+     *  sem chave = rota gratis real da familia. */
+    private String chamarSlot109(String qual, String pergunta)
+            throws Exception {
+        String ovh109 = "https://oai.endpoints.kepler.ai.cloud.ovh.net"
+                + "/v1/chat/completions";
+        boolean forte109 = tarefaComplexa(
+                classificarTarefa(pergunta, false));
+        switch (qual) {
+            case "chatgpt":
+                if (!chaveCentral107("chatgpt").isEmpty())
+                    return chamarCentral107("chatgpt", pergunta);
+                return enviarOpenAiSemChave(ovh109,
+                        forte109 ? "gpt-oss-120b" : "gpt-oss-20b",
+                        pergunta, null);
+            case "gemini":
+                if (cerebroLigado()) {
+                    String r = chamarGemini(pergunta, null);
+                    if (r != null && !r.trim().isEmpty())
+                        return r.trim();
+                    throw new Exception("VAZIO:gemini");
+                }
+                return enviarOpenAiSemChave(ovh109,
+                        "gemma-4-26b-a4b", pergunta, null);
+            case "claude":
+                if (!chaveCentral107("claude").isEmpty())
+                    return chamarCentral107("claude", pergunta);
+                throw new Exception("sem chave claude");
+            default: // deepseek
+                if (!chaveCentral107("deepseek").isEmpty())
+                    return chamarCentral107("deepseek", pergunta);
+                return enviarOpenAiSemChave(ovh109,
+                        "DeepSeek-V4.1-Flash-1017", pergunta, null);
+        }
+    }
+
+    /** 109.0: dificil/explicito — coleta das vagas e compara,
+     *  devolve uma resposta final curta. */
+    private String centralComparar109(String pergunta)
+            throws Exception {
+        String[] vagas = {"deepseek", "chatgpt", "gemini", "claude"};
+        java.util.concurrent.ExecutorService exec109 =
+                java.util.concurrent.Executors.newCachedThreadPool(r -> {
+                    Thread th = new Thread(r);
+                    th.setDaemon(true);
+                    return th;
+                });
+        java.util.List<java.util.concurrent.Future<String[]>> futs =
+                new ArrayList<>();
+        for (String vaga : vagas) {
+            if ("claude".equals(vaga)
+                    && chaveCentral107("claude").isEmpty()) continue;
+            final String v109 = vaga;
+            futs.add(exec109.submit(() -> {
+                try {
+                    String r = chamarSlot109(v109, pergunta);
+                    return r == null || r.trim().isEmpty() ? null
+                            : new String[]{v109, r.trim()};
+                } catch (Exception e) { return null; }
+            }));
+        }
+        java.util.List<String[]> respostas = new ArrayList<>();
+        long fim109 = System.currentTimeMillis() + 9000;
+        for (java.util.concurrent.Future<String[]> f : futs) {
+            long resta = fim109 - System.currentTimeMillis();
+            if (resta <= 0) break;
+            try {
+                String[] r = f.get(resta,
+                        java.util.concurrent.TimeUnit.MILLISECONDS);
+                if (r != null) respostas.add(r);
+            } catch (Exception ignored) {}
+            if (respostas.size() >= 3) break;
+        }
+        exec109.shutdownNow();
+        if (respostas.isEmpty())
+            throw new Exception("VAZIO:central109");
+        if (respostas.size() == 1) return respostas.get(0)[1];
+        // Comparacao: a mais completa e direta vence; se o
+        // pedido e dificil, uma vaga funde as respostas.
+        StringBuilder juntas = new StringBuilder();
+        for (String[] r : respostas)
+            juntas.append(r[0]).append(": ").append(r[1]).append("\n");
+        try {
+            String fundida = chamarSlot109(respostas.get(0)[0],
+                    "Compare estas respostas e devolva UMA resposta "
+                    + "final curta e direta, chamando o Eduardo de "
+                    + "senhor, sem citar as IAs:\n" + juntas
+                    + "\nPergunta: " + pergunta);
+            if (fundida != null && !fundida.trim().isEmpty())
+                return fundida.trim();
+        } catch (Exception ignored) {}
+        String melhor = respostas.get(0)[1];
+        for (String[] r : respostas)
+            if (r[1].length() > melhor.length()
+                    && r[1].length() <= 600) melhor = r[1];
+        return melhor;
     }
 
     /** 107.0: IA da central com chave dele (opcional). */
@@ -5840,6 +6231,15 @@ public class MainActivity extends Activity {
         m.put("boa tarde", "Boa tarde, senhor. À disposição.");
         m.put("boa noite", "Boa noite, senhor. À disposição.");
         if (m.containsKey(t)) return m.get(t);
+        // 115.0: "voce esta conectada" local, curto e
+        // verdadeiro (confere a internet do celular).
+        if ((t.contains("conectada") || t.contains("conectado"))
+                && !contemAlgum(t, "anime", "editor", "whatsapp",
+                        "instagram", "facebook", "wifi", "wi fi"))
+            return temInternet86()
+                    ? "Estou conectada, senhor."
+                    : "Sem internet agora, senhor. "
+                            + "No celular eu respondo.";
         if (t.contains("demorando") || t.contains("demora demais")
                 || t.contains("muito lento") || t.contains("muito lenta")
                 || t.contains("mais rapido") || t.contains("responde rapido"))
@@ -5864,7 +6264,89 @@ public class MainActivity extends Activity {
                     .format(new Date()) + ", senhor.";
         if (t.contains("bateria") && t.length() < 40)
             return nivelBateria();
+        // 110.0: conta simples local garantida, sem servidor.
+        java.util.regex.Matcher mc110 = java.util.regex.Pattern
+                .compile("(\\d+)\\s*([+\\-x*/])\\s*(\\d+)")
+                .matcher(t);
+        if (mc110.find()) {
+            long a110 = Long.parseLong(mc110.group(1));
+            long b110 = Long.parseLong(mc110.group(3));
+            String op110 = mc110.group(2);
+            if ("/".equals(op110) && b110 == 0)
+                return "Não divide por zero, senhor.";
+            long r110 = "+".equals(op110) ? a110 + b110
+                    : "-".equals(op110) ? a110 - b110
+                    : "/".equals(op110) ? a110 / b110 : a110 * b110;
+            return r110 + ", senhor.";
+        }
         return null;
+    }
+
+
+    // ---------- 111.0: avatar futurista com expressoes ----------
+    private void semearAvatar111() {
+        if (prefs().getBoolean(KEY_AVATAR111, false)) return;
+        prefs().edit().putBoolean(KEY_AVATAR111, true).apply();
+        try {
+            JSONArray m = lerArray(KEY_MEMORIA);
+            JSONArray nova = new JSONArray();
+            nova.put("Avatar futurista (111.0): a bolinha do topo "
+                    + "direito e a personagem mostram emocao sem "
+                    + "falar, conforme a conversa: calma (azul, "
+                    + "movimento lento), inteligente (violeta, "
+                    + "holograma, pergunta dificil), divertida "
+                    + "(rosa, sorriso e piscada, brincadeira) e "
+                    + "confiante (verde, olhar firme, missao/"
+                    + "comando). Tocar no rosto dela reage com "
+                    + "sorriso/piscada; tocar no braco/lateral "
+                    + "reage mexendo as maos confiante. A foto do "
+                    + "perfil e a mesma foto clara no fundo do "
+                    + "chat continuam, conversa por cima; so "
+                    + "troca pela foto botada no chat. Animacao "
+                    + "sobre a foto dela, nao pessoa 3D de verdade.");
+            for (int i = 0; i < m.length(); i++) nova.put(m.optString(i));
+            while (nova.length() > 145) nova.remove(nova.length() - 1);
+            String inst = prefs().getString(KEY_INSTRUCOES, "");
+            String regra = "Avatar 111.0: expressao calma/"
+                    + "inteligente/divertida/confiante conforme a "
+                    + "conversa, holograma na bolinha, toque no "
+                    + "rosto sorri/pisca e no braco mexe as maos; "
+                    + "foto do perfil e fundo do chat mantidos.";
+            prefs().edit().putString(KEY_MEMORIA, nova.toString())
+                    .putString(KEY_INSTRUCOES,
+                            inst == null || inst.trim().isEmpty()
+                                    ? regra : inst.trim() + "\n" + regra)
+                    .apply();
+        } catch (Exception ignored) {}
+    }
+
+    /** Expressao conforme a conversa (111.0), sem aviso nenhum. */
+    private void aplicarExpressao111(String txt) {
+        if (txt == null) return;
+        String t = normalizar(txt);
+        int e = AvatarSkinVivi.CALMA;
+        if (t.contains("haha") || t.contains("kkk")
+                || t.contains("piada") || t.contains("brinca")
+                || t.contains("engracad") || t.contains("feliz")
+                || t.contains("legal") || t.contains("gostei")
+                || t.contains("perfeito") || t.contains("obrigado"))
+            e = AvatarSkinVivi.DIVERTIDA;
+        else if (t.contains("por que") || t.contains("porque")
+                || t.contains("como funciona") || t.contains("explica")
+                || t.contains("codigo") || t.contains("erro")
+                || t.contains("programa") || t.contains("calcula")
+                || t.contains("pesquisa") || t.contains("o que e")
+                || t.contains("qual ") || t.contains("dificil"))
+            e = AvatarSkinVivi.INTELIGENTE;
+        else if (t.contains("faz ") || t.contains("faca")
+                || t.contains("atualiza") || t.contains("abre ")
+                || t.contains("missao") || t.contains("resolve")
+                || t.contains("executa") || t.contains("comando")
+                || t.contains("pronto") || t.contains("feito"))
+            e = AvatarSkinVivi.CONFIANTE;
+        expressaoAtual111 = e;
+        if (bolinhaAvatar111 != null) bolinhaAvatar111.setExpressao(e);
+        if (personagem != null) personagem.setExpressao(e);
     }
 
     private void adicionarMensagem(boolean meu, String txt) {
@@ -5872,10 +6354,18 @@ public class MainActivity extends Activity {
     }
 
     private void adicionarMensagem(boolean meu, String txt, boolean salvar) {
+        aplicarExpressao111(txt);
         // 107.0: corte central — status fora, resposta curta.
         if (!meu) {
             txt = cortarResposta107(txt);
             if (txt == null || txt.trim().isEmpty()) return;
+            // 113.0: mesma resposta em seguida = uma so.
+            String n113 = normalizar(txt);
+            if (n113.equals(ultimaResposta113)
+                    && System.currentTimeMillis()
+                            - ultimaRespostaMs113 < 20000L) return;
+            ultimaResposta113 = n113;
+            ultimaRespostaMs113 = System.currentTimeMillis();
         }
         if (modoLigacaoAtivo && legendaLigacao != null) {
             legendaLigacao.setText((meu ? "Senhor: " : nomeAtiva() + ": ") + txt);
@@ -5885,9 +6375,9 @@ public class MainActivity extends Activity {
         // transcricao do que ele falou tambem nao. Texto necessario
         // (link/copiar/codigo) e o que ele digitar continuam visiveis.
         esconderInicio98();
-        boolean esconder93 = (soAudio93() && !ehTextoNecessario93(txt)
-                && (!meu || ultimaPorVoz))
-                || (!meu && suprimirBalao105);
+        // 108.0: balao escrito sempre aparece (dele e dela);
+        // so esconde duplicado do streaming.
+        boolean esconder93 = (!meu && suprimirBalao105);
         if (!esconder93) desenharBalao(meu, txt);
         if (!meu) ultimaResposta = txt;
         if (salvar) {
@@ -5933,7 +6423,7 @@ public class MainActivity extends Activity {
         balao.setOnLongClickListener(v -> {
             new AlertDialog.Builder(this)
                     .setTitle("Mensagem")
-                    .setItems(new String[]{"📋  Copiar", "🔊  Ouvir",
+                    .setItems(new String[]{"📋  Copiar",
                             "🧠  Guardar na memória"}, (d, qual) -> {
                         if (qual == 0) {
                             ClipboardManager cm = (ClipboardManager)
@@ -5945,8 +6435,6 @@ public class MainActivity extends Activity {
                                         "Copiado, senhor. É só colar.",
                                         Toast.LENGTH_SHORT).show();
                             }
-                        } else if (qual == 1) {
-                            falar(txt);
                         } else {
                             guardarNaMemoria(txt);
                             Toast.makeText(this,
@@ -5988,7 +6476,11 @@ public class MainActivity extends Activity {
         String txt = campoTexto.getText().toString().trim();
         if (txt.isEmpty() && anexoFoto == null && anexoVideoUri == null) return;
         campoTexto.setText("");
-        responder(txt, false);
+        // 108.0: leitura da mensagem escrita nao trava:
+        // solta o toque e processa no proximo ciclo da tela,
+        // sem TTS disputando audio/microfone.
+        new Handler(Looper.getMainLooper()).post(
+                () -> responder(txt, false));
     }
 
     private void responder(String txt, boolean porVoz) {
@@ -6459,15 +6951,17 @@ public class MainActivity extends Activity {
         if (t.contains("para de falar") || t.contains("pare de falar")
                 || t.contains("fica quieta") || t.equals("silencio")
                 || t.contains("nao fala mais")) {
-            prefs().edit().putBoolean(KEY_FALA_AUTO, false).apply();
+            prefs().edit().putBoolean(KEY_FALA_AUTO, false)
+                    .putBoolean(KEY_AUDIO_OPCIONAL109, false).apply();
             if (tts != null) tts.stop();
             pararAnimacaoBoca();
-            return "Tá bom, senhor. Paro de falar. Para voltar, diga: volta a falar.";
+            return "Tá bom, senhor. Respondo só escrita no chat.";
         }
         if (t.contains("volta a falar") || t.contains("pode falar")
                 || t.contains("fala de novo") || t.contains("responde falando")) {
-            prefs().edit().putBoolean(KEY_FALA_AUTO, true).apply();
-            return "Voltei a falar, senhor. À disposição.";
+            prefs().edit().putBoolean(KEY_AUDIO_OPCIONAL109, true)
+                    .putBoolean(KEY_SO_AUDIO93, false).apply();
+            return "Áudio ligado, senhor. Escrita e áudio.";
         }
         // 64.0: mexer na voz dela do jeito que ele quiser, por comando.
         String vozCmd = executarVozDela(t);
@@ -10436,19 +10930,43 @@ public class MainActivity extends Activity {
 
     // ---------- Voz do chat ----------
     private void iniciarTts() {
+        // 112.0: print dele — "Audio ligado" mas nao falava.
+        // Causa: o desligamento da 108.0 (if(true) return)
+        // ficou e o TTS NUNCA iniciava; fala virava pendente
+        // para sempre. Agora: audio ligado = TTS inicia de
+        // verdade (na abertura se ja estava ligado, ou na
+        // hora que ele ligar). Desligado = so escrita.
+        if (!audioOpcional109()) {
+            ttsPronto = false;
+            return;
+        }
+        if (tts != null && (ttsPronto || ttsIniciando112)) return;
+        ttsIniciando112 = true;
         tts = new TextToSpeech(this, status -> {
+            ttsIniciando112 = false;
             if (status == TextToSpeech.SUCCESS) {
-                int r = tts.setLanguage(Locale.forLanguageTag("pt-BR"));
-                ttsPronto = r != TextToSpeech.LANG_MISSING_DATA
-                        && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                // Idioma com reserva: pt-BR, pt, padrao do
+                // celular. Sem voz pt ela fala mesmo assim,
+                // nunca fica muda esperando idioma perfeito.
+                int r = tts.setLanguage(
+                        Locale.forLanguageTag("pt-BR"));
+                if (r == TextToSpeech.LANG_MISSING_DATA
+                        || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    r = tts.setLanguage(new Locale("pt"));
+                }
+                if (r == TextToSpeech.LANG_MISSING_DATA
+                        || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    r = tts.setLanguage(Locale.getDefault());
+                }
+                ttsPronto = true;
+                tentativasTts112 = 0;
                 escolherVozParecidaAndroid();
                 try {
-                    // 42.0: voz de assistente, para a escuta ativa
-                    // pausar enquanto ela fala e não ouvir a si mesma.
+                    // 112.0: USAGE_MEDIA (volume de midia, alto
+                    // e audivel). USAGE_ASSISTANT saia baixo/
+                    // mudo no aparelho dele.
                     tts.setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(Build.VERSION.SDK_INT >= 28
-                                    ? AudioAttributes.USAGE_ASSISTANT
-                                    : AudioAttributes.USAGE_MEDIA)
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                             .build());
                 } catch (Exception ignored) {
@@ -10467,10 +10985,31 @@ public class MainActivity extends Activity {
                     @Override public void onError(String id) {
                         runOnUiThread(() -> {
                             pararAnimacaoBoca();
+                            // 112.0: erro de fala recria o TTS
+                            // uma vez e repete a ultima fala.
+                            if (audioOpcional109()
+                                    && tentativasTts112 < 1
+                                    && ultimaFalaDela != null
+                                    && !ultimaFalaDela.isEmpty()) {
+                                tentativasTts112++;
+                                String repetir = ultimaFalaDela;
+                                try {
+                                    if (tts != null) {
+                                        tts.stop(); tts.shutdown();
+                                    }
+                                } catch (Exception ignored) {}
+                                tts = null; ttsPronto = false;
+                                filaFala112.addFirst(repetir);
+                                iniciarTts();
+                                return;
+                            }
                             ouvirDeNovoNaLigacao();
                         });
                     }
                     @Override public void onDone(String id) {
+                        ecoAteMs113 =
+                                System.currentTimeMillis() + 600L;
+                        proximaEscutaFixa103Ms = ecoAteMs113;
                         runOnUiThread(() -> pararAnimacaoBoca());
                         if (modoLigacaoAtivo && "ligacao".equals(telaAtual)) {
                             runOnUiThread(() -> ouvirDeNovoNaLigacao());
@@ -10481,13 +11020,88 @@ public class MainActivity extends Activity {
                         }
                     }
                 });
-                if (ttsPronto && falaPendente != null) {
-                    String pendente = falaPendente;
-                    falaPendente = null;
-                    runOnUiThread(() -> falar(pendente));
+                if (ttsPronto) {
+                    // 112.0: esvazia a fila na ordem.
+                    runOnUiThread(() -> {
+                        String pendente;
+                        boolean primeira = true;
+                        while ((pendente = filaFala112.poll())
+                                != null) {
+                            falar112(pendente, primeira);
+                            primeira = false;
+                        }
+                        if (falaPendente != null) {
+                            String antiga = falaPendente;
+                            falaPendente = null;
+                            falar112(antiga, primeira);
+                        }
+                    });
                 }
+            } else if (audioOpcional109()
+                    && tentativasTts112 < 2) {
+                // Motor falhou ao iniciar: tenta de novo.
+                tentativasTts112++;
+                try { if (tts != null) tts.shutdown(); }
+                catch (Exception ignored) {}
+                tts = null; ttsPronto = false;
+                new Handler(Looper.getMainLooper())
+                        .postDelayed(this::iniciarTts, 600);
             }
         });
+    }
+
+    /** 112.0: fala de verdade — volume maximo do parametro,
+     *  fila certa e id unico por fala. */
+    private void falar112(String txt, boolean limparFila) {
+        if (txt == null || txt.trim().isEmpty()) return;
+        ultimaFalaDela = txt;
+        ultimaFalaDelaMs = System.currentTimeMillis();
+        if (tts == null || !ttsPronto) {
+            filaFala112.add(txt);
+            iniciarTts();
+            return;
+        }
+        // Volume de midia zerado = ela "fala" muda. Sobe
+        // para um nivel audivel so quando estiver em zero.
+        try {
+            android.media.AudioManager am =
+                    (android.media.AudioManager) getSystemService(
+                            AUDIO_SERVICE);
+            if (am != null && am.getStreamVolume(
+                    android.media.AudioManager.STREAM_MUSIC) == 0) {
+                int max = am.getStreamMaxVolume(
+                        android.media.AudioManager.STREAM_MUSIC);
+                am.setStreamVolume(
+                        android.media.AudioManager.STREAM_MUSIC,
+                        Math.max(1, max * 3 / 5), 0);
+            }
+        } catch (Exception ignored) {}
+        falandoAgora = true;
+        if (personagem != null) personagem.setFalando(true);
+        if (avatarBoca != null) {
+            avatarBoca.setVisibility(View.VISIBLE);
+            avatarHandler.removeCallbacks(animarBoca);
+            avatarHandler.post(animarBoca);
+        }
+        Bundle params = new Bundle();
+        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM,
+                android.media.AudioManager.STREAM_MUSIC);
+        int resultado = tts.speak(txt,
+                limparFila ? TextToSpeech.QUEUE_FLUSH
+                        : TextToSpeech.QUEUE_ADD,
+                params, "vivi112-" + (++seqFala112));
+        if (resultado == TextToSpeech.ERROR) {
+            pararAnimacaoBoca();
+            if (tentativasTts112 < 1) {
+                tentativasTts112++;
+                try { tts.stop(); tts.shutdown(); }
+                catch (Exception ignored) {}
+                tts = null; ttsPronto = false;
+                filaFala112.addFirst(txt);
+                iniciarTts();
+            }
+        }
     }
 
     /**
@@ -10659,12 +11273,30 @@ public class MainActivity extends Activity {
     }
 
     private void falarResposta(String txt) {
+        // 109.0: audio OPCIONAL. Padrao (108.0) so escrita;
+        // ele liga por comando. Com chave OpenAI dele, voz
+        // da OpenAI (ouvir_e_responder_audio.py adaptado);
+        // sem chave, voz gratis do celular.
+        if (!audioOpcional109()) return;
+        // 113.0: ele falando tem prioridade — ela espera ele
+        // terminar, nao responde por cima (resposta escrita fica).
+        if (eleFalando113()) return;
         // 107.0: fala so a resposta cortada, sem status.
         txt = cortarResposta107(txt);
+        if (txt != null) {
+            // Falada: 1 frase curta so. Ela nao fala mais que ele.
+            String[] f113 = txt.split("(?<=[.!?])\\s+");
+            if (f113.length > 0) txt = f113[0].trim();
+            String n113 = normalizar(txt);
+            if (n113.equals(ultimaFalada113)
+                    && System.currentTimeMillis()
+                            - ultimaFaladaMs113 < 30000L) return;
+            ultimaFalada113 = n113;
+            ultimaFaladaMs113 = System.currentTimeMillis();
+        }
         if (txt == null || txt.trim().isEmpty()) return;
         // 93.0: so audio = ela fala sempre, mesmo se a fala
         // automatica antiga estiver desligada.
-        if (!soAudio93() && !prefs().getBoolean(KEY_FALA_AUTO, true)) return;
         if (txt == null) return;
         txt = txt.replaceAll("https?://\\S+", "o link aqui no chat")
                 .replace("**", "").replace("##", "").trim();
@@ -10686,7 +11318,70 @@ public class MainActivity extends Activity {
                 return;
             }
         }
-        falar(txt);
+        if (!chaveCentral107("chatgpt").isEmpty()) {
+            falarOpenAi109(txt);
+        } else {
+            falar(txt);
+        }
+    }
+
+    /** 109.0: voz OpenAI com a chave dele, so neste celular.
+     *  Falhou = voz gratis do celular. */
+    private void falarOpenAi109(String txt) {
+        final String texto109 = txt;
+        new Thread(() -> {
+            try {
+                JSONObject corpo = new JSONObject();
+                corpo.put("model", "tts-1");
+                corpo.put("voice", "nova");
+                corpo.put("input", texto109);
+                HttpURLConnection con = (HttpURLConnection) new URL(
+                        "https://api.openai.com/v1/audio/speech")
+                        .openConnection();
+                con.setRequestMethod("POST");
+                con.setConnectTimeout(3000);
+                con.setReadTimeout(15000);
+                con.setRequestProperty("Content-Type",
+                        "application/json");
+                con.setRequestProperty("Authorization", "Bearer "
+                        + chaveCentral107("chatgpt"));
+                con.setDoOutput(true);
+                try (OutputStream os = con.getOutputStream()) {
+                    os.write(corpo.toString()
+                            .getBytes(StandardCharsets.UTF_8));
+                }
+                if (con.getResponseCode() < 200
+                        || con.getResponseCode() >= 300)
+                    throw new Exception("tts erro");
+                java.io.File arq = new java.io.File(
+                        getCacheDir(), "resposta109.mp3");
+                try (java.io.InputStream in = con.getInputStream();
+                     java.io.FileOutputStream out =
+                             new java.io.FileOutputStream(arq)) {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                }
+                con.disconnect();
+                runOnUiThread(() -> {
+                    try {
+                        if (tocadorAudio91 != null) {
+                            tocadorAudio91.release();
+                        }
+                        tocadorAudio91 = new MediaPlayer();
+                        tocadorAudio91.setDataSource(
+                                arq.getAbsolutePath());
+                        tocadorAudio91.prepare();
+                        ultimaFalaDela = texto109;
+                        ultimaFalaDelaMs =
+                                System.currentTimeMillis();
+                        tocadorAudio91.start();
+                    } catch (Exception e) { falar(texto109); }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> falar(texto109));
+            }
+        }).start();
     }
 
     private void pararAnimacaoBoca() {
@@ -10701,27 +11396,18 @@ public class MainActivity extends Activity {
     }
 
     private void falar(String txt) {
-        ultimaFalaDela = txt;
-        ultimaFalaDelaMs = System.currentTimeMillis();
+        // 112.0: audio ligado = fala de verdade. Se o TTS
+        // ainda nao carregou, entra na fila e o motor inicia
+        // na hora (antes ficava pendente para sempre).
+        if (!audioOpcional109()) {
+            falandoAgora = false;
+            filaFala112.clear();
+            falaPendente = null;
+            return;
+        }
         if (modoLigacaoAtivo && statusLigacao != null)
             statusLigacao.setText("");
-        if (tts != null && ttsPronto) {
-            falandoAgora = true;
-            if (personagem != null) personagem.setFalando(true);
-            if (avatarBoca != null) {
-                avatarBoca.setVisibility(View.VISIBLE);
-                avatarHandler.removeCallbacks(animarBoca);
-                avatarHandler.post(animarBoca);
-            }
-            int resultadoFala = tts.speak(txt,
-                    TextToSpeech.QUEUE_FLUSH, null, "chat");
-            if (resultadoFala == TextToSpeech.ERROR) pararAnimacaoBoca();
-        } else {
-            // 46.0: guarda e fala assim que a voz ficar pronta,
-            // em vez de perder a resposta.
-            falaPendente = txt;
-            pararAnimacaoBoca();
-        }
+        falar112(txt, true);
     }
 
     private void ouvirChat() {
@@ -10744,7 +11430,7 @@ public class MainActivity extends Activity {
         if (falandoEla) {
             try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
             pararAnimacaoBoca();
-            ouvirHandler.postDelayed(this::ouvirChat, 450);
+            ouvirHandler.postDelayed(this::ouvirChat, 200);
             return;
         }
         if (AudioVivi.modoOcupado(AudioVivi.manager(this))) {
@@ -10815,7 +11501,7 @@ public class MainActivity extends Activity {
                         .ERROR_NO_MATCH
                         || erro == SpeechRecognizer
                                 .ERROR_SPEECH_TIMEOUT)
-                        ? 180L : 450L;
+                        ? 120L : 250L;
                 ouvirHandler.postDelayed(() -> {
                     if (ouvindoChat) iniciarEscutaChat();
                 }, atraso106);
@@ -10826,6 +11512,7 @@ public class MainActivity extends Activity {
                         SpeechRecognizer.RESULTS_RECOGNITION);
                 String texto = lista == null || lista.isEmpty() ? "" : lista.get(0).trim();
                 ultimaParcialChat = "";
+                if (ehEcoDela113(texto)) return;
                 if (texto.isEmpty()) {
                     if (textoOuvidoAcumulado.isEmpty()) fimOuvirChat(null);
                     return;
@@ -10840,6 +11527,10 @@ public class MainActivity extends Activity {
                         SpeechRecognizer.RESULTS_RECOGNITION);
                 if (lista == null || lista.isEmpty()) return;
                 String parcial = lista.get(0).trim();
+                if (ehEcoDela113(parcial)) return;
+                if (!parcial.isEmpty() && elaFalando113()
+                        && parcial.length() >= 4)
+                    pararFalaDela113();
                 if (!parcial.isEmpty() && !parcial.equals(ultimaParcialChat)) {
                     ultimaParcialChat = parcial;
                     ultimaParcialMs = System.currentTimeMillis();
@@ -10896,11 +11587,9 @@ public class MainActivity extends Activity {
         adiarFimOuvido();
         // Volta a escutar para pegar o resto, com uma pausa curta
         // para o reconhecedor não voltar ocupado e cortar a fala.
-        try { if (reconhecedor != null) reconhecedor.cancel(); }
-        catch (Exception ignored) {}
         ouvirHandler.postDelayed(() -> {
             if (ouvindoChat) iniciarEscutaChat();
-        }, 400L);
+        }, 150L);
     }
 
     private void adiarFimOuvido() {
@@ -10909,8 +11598,8 @@ public class MainActivity extends Activity {
         String ouvido105 = textoOuvidoAcumulado.isEmpty()
                 ? ultimaParcialChat : textoOuvidoAcumulado;
         ouvirHandler.postDelayed(finalizarOuvido,
-                intencaoCompleta105(ouvido105) ? 800L
-                : modoLigacaoAtivo ? 2500L : 1800L);
+                intencaoCompleta105(ouvido105) ? 1600L
+                : modoLigacaoAtivo ? 3000L : 2600L);
     }
 
     private void fimOuvirChat(String ouvido) {
@@ -10932,7 +11621,7 @@ public class MainActivity extends Activity {
         // da resposta dela (vigia espera a voz dela terminar).
         if (microfoneFixo103())
             proximaEscutaFixa103Ms =
-                    System.currentTimeMillis() + 600L;
+                    System.currentTimeMillis() + 300L;
         // Volta a escuta ativa com atraso, para não ouvir a própria resposta.
         if (Config.ligado(this) && !modoLigacaoAtivo
                 && !microfoneFixo103()) {
@@ -10942,22 +11631,25 @@ public class MainActivity extends Activity {
         }
         if (ouvido != null && !ouvido.trim().isEmpty()) {
             String limpo = ouvido.trim();
-            if (modoLigacaoAtivo && "ligacao".equals(telaAtual)) {
+            {
+                // 113.0: eco dela nunca vira pedido, em nenhum
+                // modo (antes so na ligacao: no chat com mic
+                // fixo ela ouvia a si mesma e repetia em loop,
+                // falando mais que ele e parando de responder).
                 String n = normalizar(limpo);
                 long agora = System.currentTimeMillis();
-                // 66.0: eco da própria voz dela não vira pedido novo.
-                String falaDela = normalizar(ultimaFalaDela);
-                boolean eco = n.length() > 15 && !falaDela.isEmpty()
-                        && agora - ultimaFalaDelaMs < 30000L
-                        && (falaDela.contains(n) || n.contains(falaDela));
-                // Mesmo pedido ouvido duas vezes seguidas: uma vez só.
-                boolean repetido = n.length() > 12
+                boolean repetido = n.length() > 8
                         && n.equals(ultimoOuvidoProcessado)
-                        && agora - ultimoOuvidoProcessadoMs < 25000L;
-                if (eco || repetido) {
+                        && agora - ultimoOuvidoProcessadoMs < 15000L;
+                if (ehEcoDela113(limpo) || repetido) {
                     if (statusLigacao != null)
                         statusLigacao.setText("");
-                    ouvirHandler.postDelayed(this::ouvirChat, 700);
+                    if (microfoneFixo103()
+                            || (modoLigacaoAtivo
+                            && "ligacao".equals(telaAtual))) {
+                        proximaEscutaFixa103Ms = agora + 500L;
+                        ouvirHandler.postDelayed(this::ouvirChat, 500);
+                    }
                     return;
                 }
                 ultimoOuvidoProcessado = n;
@@ -11031,7 +11723,7 @@ public class MainActivity extends Activity {
     private void iniciarVigiaMicrofone103() {
         ouvirHandler.removeCallbacks(vigiaMicrofoneFixo103);
         if (microfoneFixo103())
-            ouvirHandler.postDelayed(vigiaMicrofoneFixo103, 600L);
+            ouvirHandler.postDelayed(vigiaMicrofoneFixo103, 100L);
     }
 
     private void atualizarBotaoMicrofone103() {
@@ -13130,7 +13822,9 @@ return "";
 
     // ---------- 93.0: so no audio, sem resposta no chat ----------
     private boolean soAudio93() {
-        return prefs().getBoolean(KEY_SO_AUDIO93, true);
+        // 108.0: modo so-audio desligado para sempre;
+        // resposta dela aparece escrita no chat.
+        return false;
     }
     private boolean ehTextoNecessario93(String txt) {
         if (txt == null) return false;
@@ -13163,7 +13857,7 @@ return "";
                 "desliga so audio", "desativa so audio",
                 "sem ser so audio", "resposta escrita tambem")) {
             prefs().edit().putBoolean(KEY_SO_AUDIO93, false).apply();
-            return "Pronto, senhor. Voltei a responder no chat tambem.";
+            return "Pronto, senhor. Respondo escrita no chat.";
         }
         if (contemAlgum(t, "so no audio", "so audio",
                 "responde so falando", "responder so falando",
@@ -13172,9 +13866,9 @@ return "";
                 "para de responder no chat",
                 "resposta so falada", "so resposta falada",
                 "mais rapido so no audio")) {
-            prefs().edit().putBoolean(KEY_SO_AUDIO93, true)
-                    .putBoolean(KEY_FALA_AUTO, true).apply();
-            return "Pronto, senhor. Agora so no audio, sem resposta no chat.";
+            prefs().edit().putBoolean(KEY_SO_AUDIO93, false)
+                    .putBoolean(KEY_AUDIO_OPCIONAL109, true).apply();
+            return "Áudio ligado, senhor. Escrita e áudio no chat.";
         }
         return null;
     }
@@ -13431,6 +14125,11 @@ return "";
     private String executarEnxuta99(String txt) {
         String t = normalizar(txt == null ? "" : txt).trim();
         if (t.isEmpty()) return null;
+        // 110.0: audio/central/voz nunca recusados pela enxuta.
+        if (t.contains("audio") || t.contains("central")
+                || t.contains("chatgpt") || t.contains("claude")
+                || t.contains("deepseek") || t.contains("gemini"))
+            return null;
         boolean pergunta = t.contains("?") || contemAlgum(t,
                 "o que e", "o que significa", "como funciona",
                 "por que", "porque", "qual ", "quais ",
@@ -13790,8 +14489,8 @@ return "";
                         : base + "\n" + INSTRUCOES_SO_AUDIO93);
         prefs().edit().putString(KEY_MEMORIA, nova.toString())
                 .putString(KEY_INSTRUCOES, novasInst)
-                .putBoolean(KEY_SO_AUDIO93, true)
-                .putBoolean(KEY_FALA_AUTO, true)
+                .putBoolean(KEY_SO_AUDIO93, false)
+                .putBoolean(KEY_FALA_AUTO, false)
                 .putBoolean(KEY_SO_AUDIO93_SEMEADO, true).apply();
     }
 
@@ -15121,6 +15820,7 @@ return "";
         if (personagem != null) personagem.setFoto(inteira);
         if (bolinhaPerfil102 != null)
             bolinhaPerfil102.setImageBitmap(bolinhaRecortada102(inteira));
+        if (bolinhaAvatar111 != null) bolinhaAvatar111.setFoto(inteira);
         if (avatarFoto != null) {
             avatarFoto.setImageBitmap(inteira);
         }
@@ -16393,22 +17093,17 @@ return "";
     }
 
     private void falarStream105(String frase) {
+        // 113.0: fragmento do streaming NAO fala mais — ela
+        // falava os pedacos e depois a resposta de novo.
+        // Escrito continua palavra por palavra; voz sai uma
+        // vez so, curta, no final (falarResposta).
+        if (true) return;
+        if (!audioOpcional109()) return;
         if (ehAvisoStatus104(frase)) return;
-        if (!soAudio93() && !prefs().getBoolean(KEY_FALA_AUTO, true))
-            return;
         String limpa = frase.replaceAll("https?://\\S+",
                 "o link aqui no chat").replace("**", "").trim();
         if (limpa.isEmpty()) return;
-        ultimaFalaDela = limpa;
-        ultimaFalaDelaMs = System.currentTimeMillis();
-        if (tts != null && ttsPronto) {
-            falandoAgora = true;
-            if (personagem != null) personagem.setFalando(true);
-            tts.speak(limpa, TextToSpeech.QUEUE_ADD, null,
-                    "stream105");
-        } else {
-            falaPendente = limpa;
-        }
+        falar112(limpa, false);
     }
 
     // 106.0: instrucao curta para a rota rapida — a instrucao
@@ -16631,26 +17326,54 @@ return "";
     }
 
     private String chamarCerebroTexto(String pergunta) throws Exception {
-        // 72.0: Gemini dele e cérebro sem chave em CORRIDA — quem
-        // responder primeiro vence. Antes era fila: um lento segurava
-        // o outro por até minutos.
+        // 109.0 IA CENTRAL 4: cerebro central distribui.
+        // Simples = vagas rapidas em corrida; codigo/erro/
+        // raciocinio = vagas fortes; dificil ou pedido de
+        // comparar = coleta e compara. Reserva gratis
+        // (servidor dela/Kilo/Pollinations) entra junto para
+        // nunca ficar pior. Erro de uma vaga nao encerra:
+        // outra vaga corrige (verificacao/correcao).
+        String t109 = normalizar(pergunta);
+        boolean comparar109 = contemAlgum(t109, "compara",
+                "pergunta pras quatro", "pergunta para as quatro",
+                "as quatro ia", "central de ia responde",
+                "pensa bem", "analisa bem");
+        if (comparar109) {
+            try { return centralComparar109(pergunta); }
+            catch (Exception ignored) {}
+        }
+        boolean forte109 = tarefaComplexa(
+                classificarTarefa(pergunta, false));
+        String[] ordem109 = forte109
+                ? new String[]{"claude", "deepseek", "chatgpt",
+                        "gemini"}
+                : new String[]{"deepseek", "chatgpt", "gemini",
+                        "claude"};
         java.util.List<Tentativa<String>> tentativas = new ArrayList<>();
-        if (cerebroLigado()) {
+        for (String vaga : ordem109) {
+            if ("claude".equals(vaga)
+                    && chaveCentral107("claude").isEmpty()) continue;
+            final String v109 = vaga;
             tentativas.add(() -> {
-                String r = chamarGemini(pergunta, null);
+                String r = chamarSlot109(v109, pergunta);
                 if (r == null || r.trim().isEmpty())
-                    throw new Exception("VAZIO:gemini");
+                    throw new Exception("VAZIO:" + v109);
                 return r.trim();
             });
         }
-        // 107.0: central com chave opcional entra na mesma
-        // corrida; sem chave, rotas gratis equivalentes.
-        for (String qual : new String[]{"chatgpt", "claude", "deepseek"}) {
-            if (!chaveCentral107(qual).isEmpty()) {
-                final String q107 = qual;
-                tentativas.add(() -> chamarCentral107(q107, pergunta));
-            }
-        }
+        // 110.0: servidor dela direto sempre na corrida
+        // (OVH anonimo limitando 429 em teste real); simples
+        // nao depende so das vagas OVH.
+        tentativas.add(() -> {
+            String srv110 = servidorDelaUrl();
+            if (srv110.isEmpty()) throw new Exception("VAZIO:srv");
+            String r = enviarOpenAiSemChave(
+                    srv110 + "/v1/chat/completions",
+                    "vivi-auto", pergunta, null);
+            if (r == null || r.trim().isEmpty())
+                throw new Exception("VAZIO:srv");
+            return r.trim();
+        });
         if (cerebroSemChaveLigado()) {
             tentativas.add(() -> {
                 String r = chamarSemChave(pergunta, null);
@@ -16661,27 +17384,13 @@ return "";
         }
         if (!tentativas.isEmpty()) {
             try {
-                return corrida(tentativas, 8000);
+                return corrida(tentativas, forte109 ? 12000 : 8000);
             } catch (Exception ultimo) {
-                JSONArray licoes = lerArray(KEY_LICOES);
-                String licaoFalha = "Se um cérebro falhar/limitar, tentar o "
-                        + "próximo modelo/servidor grátis antes de desistir.";
-                boolean jaTem = false;
-                for (int i = 0; i < licoes.length(); i++)
-                    if (licaoFalha.equals(licoes.optString(i))) jaTem = true;
-                if (!jaTem) {
-                    licoes.put(licaoFalha);
-                    while (licoes.length() > 30) licoes.remove(0);
-                    prefs().edit().putString(KEY_LICOES, licoes.toString()).apply();
-                }
                 String m = String.valueOf(ultimo.getMessage());
-                // 78.0: já tentou todas as reservas sozinha; se
-                // falhou de vez, passa para a Android (uma vez).
-                passarErroParaAndroid("cérebro/servidor",
-                        "todos os cérebros falharam: " + m, pergunta,
-                        "tentou Gemini dela (se ligado), servidor "
-                        + "dela e reservas grátis em corrida; "
-                        + "nenhum respondeu");
+                passarErroParaAndroid("central 4",
+                        "todas as vagas falharam: " + m, pergunta,
+                        "tentou ChatGPT/Gemini/Claude/DeepSeek e "
+                        + "reserva gratis em corrida; nenhum respondeu");
                 if (m.startsWith("VAZIO:") || m.startsWith("LIMITE:"))
                     throw new Exception(mensagemCerebroSemResposta());
                 throw ultimo;

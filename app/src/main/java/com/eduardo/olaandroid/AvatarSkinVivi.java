@@ -8,6 +8,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.view.MotionEvent;
 import android.view.View;
 
 /**
@@ -28,6 +29,33 @@ final class AvatarSkinVivi extends View {
     private boolean recorteUtil;
     private int geracaoFoto;
     private boolean falando;
+    // 111.0: avatar futurista — expressoes conforme a conversa.
+    static final int CALMA=0, INTELIGENTE=1, DIVERTIDA=2, CONFIANTE=3;
+    private int expressao=CALMA;
+    private long reacaoAteMs;
+    private boolean reacaoRosto=true;
+    void setExpressao(int e){ expressao=Math.max(0,Math.min(3,e)); invalidate(); }
+    int getExpressao(){ return expressao; }
+    void reagirToque(boolean rosto){
+        reacaoRosto=rosto;
+        reacaoAteMs=SystemClock.uptimeMillis()+1400;
+        if(rosto) expressao=DIVERTIDA; else expressao=CONFIANTE;
+        removeCallbacks(quadro); if(isAttachedToWindow()) post(quadro);
+        invalidate();
+    }
+    @Override public boolean onTouchEvent(MotionEvent ev){
+        if(ev.getAction()==MotionEvent.ACTION_DOWN){
+            float nx=getWidth()>0?ev.getX()/getWidth():0.5f;
+            float ny=getHeight()>0?ev.getY()/getHeight():0.5f;
+            boolean rosto=ny<0.48f && nx>0.22f && nx<0.78f;
+            reagirToque(rosto);
+            performClick();
+            return true;
+        }
+        return super.onTouchEvent(ev);
+    }
+    @Override public boolean performClick(){ return super.performClick(); }
+
     // 58.0: modo ligação — personagem grande, mãos/cabeça mexendo.
     private boolean modoLigacao;
     private long inicioFalaMs;
@@ -35,8 +63,9 @@ final class AvatarSkinVivi extends View {
     private final Runnable quadro = new Runnable() {
         @Override public void run() {
             if (!isAttachedToWindow() || getVisibility() != VISIBLE) return;
-            if (foto != null && falando) invalidate();
-            if (falando) postDelayed(this, 33);
+            if (foto != null) invalidate();
+            // 111.0: vida continua suave (piscada/respiracao/holograma).
+            postDelayed(this, falando ? 33 : 66);
         }
     };
 
@@ -297,6 +326,35 @@ final class AvatarSkinVivi extends View {
             for (int ix = 0; ix <= malhaX; ix++) {
                 float nx = (float) ix / malhaX;
                 double dx = 0, dy = 0;
+                {
+                    double tv=(SystemClock.uptimeMillis()-inicioMs)/1000.0;
+                    boolean reagindo=SystemClock.uptimeMillis()<reacaoAteMs;
+                    float cabecaV=peso(nx,ny,0.50f,cabecaY,0.24f,0.16f);
+                    float maoEV=peso(nx,ny,0.10f,maoY,0.12f,0.20f);
+                    float maoDV=peso(nx,ny,0.90f,maoY,0.12f,0.20f);
+                    if(expressao==CALMA){
+                        dy+=altura*cabecaV*Math.sin(tv*1.1)*0.003;
+                    }else if(expressao==INTELIGENTE){
+                        dx+=largura*cabecaV*Math.sin(tv*0.9)*0.006;
+                        dy+=altura*cabecaV*0.004;
+                    }else if(expressao==DIVERTIDA){
+                        dy+=altura*cabecaV*Math.abs(Math.sin(tv*3.2))*-0.008;
+                        dy+=altura*(maoEV+maoDV)*Math.abs(Math.sin(tv*3.2))*-0.012;
+                    }else{
+                        dy+=altura*cabecaV*-0.005;
+                        dx+=largura*(maoDV-maoEV)*0.006;
+                    }
+                    if(reagindo){
+                        double pulso=Math.sin((reacaoAteMs-SystemClock.uptimeMillis())/1400.0*Math.PI);
+                        if(reacaoRosto){
+                            dy+=altura*cabecaV*pulso*-0.012;
+                            dx+=largura*cabecaV*Math.sin(tv*10)*0.006*pulso;
+                        }else{
+                            dy+=altura*(maoEV+maoDV)*pulso*-0.035;
+                            dx+=largura*(maoEV*Math.sin(tv*9)+maoDV*Math.sin(tv*9+1.5))*0.018*pulso;
+                        }
+                    }
+                }
                 if (falando) {
                     float cabeca = peso(nx, ny, 0.50f, cabecaY, 0.24f, 0.16f);
                     float boca = peso(nx, ny, 0.50f, bocaY, 0.13f, 0.07f);
@@ -379,6 +437,7 @@ final class AvatarSkinVivi extends View {
             }
         }
         cv.restore();
+        desenharFuturista111(cv,w,h,raio);
         if (falando) {
             // Aro fixo ao falar: sem pulsar, para nada parecer
             // balancar junto com a foto.
@@ -394,5 +453,111 @@ final class AvatarSkinVivi extends View {
             }
             p.setStyle(Paint.Style.FILL);
         }
+    }
+
+    /** 111.0: holograma futurista sobre a foto (sem trocar a foto):
+     * anel de luz, arcos orbitais, piscada e selo da expressao.
+     * Calma=azul lento, Inteligente=violeta/ciano com circuito,
+     * Divertida=rosa com sorriso/piscada, Confiante=verde firme. */
+    private void desenharFuturista111(Canvas cv,float w,float h,float raio){
+        long agora=SystemClock.uptimeMillis();
+        double t=(agora-inicioMs)/1000.0;
+        boolean reagindo=agora<reacaoAteMs;
+        int cor;
+        switch(expressao){
+            case INTELIGENTE: cor=Color.rgb(167,139,250); break;
+            case DIVERTIDA: cor=Color.rgb(244,114,182); break;
+            case CONFIANTE: cor=Color.rgb(52,255,170); break;
+            default: cor=Color.rgb(56,189,248);
+        }
+        float cx=w/2f, cy=h/2f;
+        float rBase=modoLigacao?Math.min(w,h)/2f-6f:raio-3f;
+        float pulso=reagindo?(float)Math.sin((reacaoAteMs-agora)/1400.0*Math.PI):0f;
+        float respiro=expressao==CALMA?(float)Math.sin(t*1.1)*1.5f:0f;
+        // anel principal
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(Math.max(2.5f,rBase*0.045f)*(1f+pulso*0.8f));
+        p.setColor(Color.argb(reagindo?255:210,Color.red(cor),Color.green(cor),Color.blue(cor)));
+        if(modoLigacao){
+            float m=p.getStrokeWidth()/2f+3f;
+            cv.drawRoundRect(new RectF(m,m,w-m,h-m),36f,36f,p);
+        }else{
+            cv.drawCircle(cx,cy,rBase+respiro,p);
+        }
+        // arcos orbitais girando (velocidade por expressao)
+        double vel=expressao==DIVERTIDA?90:expressao==INTELIGENTE?55:expressao==CONFIANTE?35:18;
+        float ini=(float)((t*vel)%360);
+        p.setStrokeWidth(Math.max(2f,rBase*0.03f));
+        p.setColor(Color.argb(170,Color.red(cor),Color.green(cor),Color.blue(cor)));
+        RectF arco=new RectF(cx-rBase*0.92f,cy-rBase*0.92f,cx+rBase*0.92f,cy+rBase*0.92f);
+        cv.drawArc(arco,ini,70,false,p);
+        cv.drawArc(arco,ini+180,45,false,p);
+        if(expressao==INTELIGENTE){
+            // circuito/holograma: pontinhos ligados no topo
+            p.setStyle(Paint.Style.FILL);
+            for(int i=0;i<4;i++){
+                double a=Math.toRadians(ini+i*90);
+                float px=cx+(float)Math.cos(a)*rBase*0.92f;
+                float py=cy+(float)Math.sin(a)*rBase*0.92f;
+                p.setColor(Color.argb(230,103,232,249));
+                cv.drawCircle(px,py,Math.max(2f,rBase*0.035f),p);
+            }
+        }
+        // piscada suave (e piscada divertida de um olho)
+        long ciclo=agora%3400;
+        boolean piscando=ciclo<130 || (expressao==DIVERTIDA && ciclo>1700 && ciclo<1850);
+        if(foto!=null && !modoLigacao){
+            float olhoY=cy-rBase*0.18f, olhoDX=rBase*0.30f, olhoW=rBase*0.16f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1.8f,rBase*0.028f));
+            p.setColor(Color.argb(piscando?220:90,255,255,255));
+            if(piscando){
+                cv.drawLine(cx-olhoDX-olhoW,olhoY,cx-olhoDX+olhoW,olhoY,p);
+                if(expressao!=DIVERTIDA || ciclo<130)
+                    cv.drawLine(cx+olhoDX-olhoW,olhoY,cx+olhoDX+olhoW,olhoY,p);
+            }
+        }
+        // selo da expressao no canto inferior direito
+        float sr=Math.max(9f,rBase*0.24f)*(1f+pulso*0.25f);
+        float sx=cx+rBase*0.68f, sy=cy+rBase*0.68f;
+        if(modoLigacao){ sx=w-sr-10f; sy=h-sr-10f; }
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Color.argb(225,10,12,20));
+        cv.drawCircle(sx,sy,sr,p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(2f,sr*0.14f));
+        p.setColor(cor);
+        cv.drawCircle(sx,sy,sr-p.getStrokeWidth()/2f,p);
+        p.setStrokeWidth(Math.max(2f,sr*0.16f));
+        if(expressao==CALMA){
+            // onda calma
+            Path onda=new Path();
+            onda.moveTo(sx-sr*0.5f,sy);
+            onda.quadTo(sx-sr*0.25f,sy-sr*0.35f,sx,sy);
+            onda.quadTo(sx+sr*0.25f,sy+sr*0.35f,sx+sr*0.5f,sy);
+            cv.drawPath(onda,p);
+        }else if(expressao==INTELIGENTE){
+            // losango/circuito
+            Path d=new Path();
+            d.moveTo(sx,sy-sr*0.5f); d.lineTo(sx+sr*0.42f,sy);
+            d.lineTo(sx,sy+sr*0.5f); d.lineTo(sx-sr*0.42f,sy); d.close();
+            cv.drawPath(d,p);
+            p.setStyle(Paint.Style.FILL); cv.drawCircle(sx,sy,sr*0.14f,p);
+        }else if(expressao==DIVERTIDA){
+            // sorriso + olhos
+            cv.drawArc(new RectF(sx-sr*0.45f,sy-sr*0.35f,sx+sr*0.45f,sy+sr*0.55f),15,150,false,p);
+            p.setStyle(Paint.Style.FILL);
+            cv.drawCircle(sx-sr*0.28f,sy-sr*0.22f,sr*0.10f,p);
+            cv.drawCircle(sx+sr*0.28f,sy-sr*0.22f,sr*0.10f,p);
+        }else{
+            // chevron confiante para cima
+            Path c=new Path();
+            c.moveTo(sx-sr*0.45f,sy+sr*0.25f);
+            c.lineTo(sx,sy-sr*0.35f);
+            c.lineTo(sx+sr*0.45f,sy+sr*0.25f);
+            cv.drawPath(c,p);
+        }
+        p.setStyle(Paint.Style.FILL);
     }
 }
