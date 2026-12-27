@@ -6,6 +6,9 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.PropertyValuesHolder;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebView;
 import android.app.AlarmManager;
 import android.app.DownloadManager;
 import android.app.PendingIntent;
@@ -1473,6 +1476,8 @@ public class MainActivity extends Activity {
         semearV133();
         semearV134();
         semearV145();
+        semearV147();
+        semearV148();
         retomarFilaCodigo134();
         autonomiaPeriodica127();
         // 128.0 AUDITORIA: a 99.0 desligou a sincronizacao de
@@ -7351,12 +7356,20 @@ public class MainActivity extends Activity {
         // 110.0: print dele — "responda com audio" e
         // "Ativar audio" recusaram. Qualquer pedido de audio
         // liga de verdade, antes de enxuta/cerebro.
+        // 147.0 (print 15920): "eu to falando no seu perfil
+        // no canto" virava "Audio ligado" so pelo "falando".
+        // Audio so com pedido de audio/voz de verdade; falar
+        // de perfil, canto, bolinha ou foto nunca e audio.
         boolean querAudio110 = (t.contains("audio")
-                || t.contains("em voz") || t.contains("falando"))
+                || t.contains("em voz")
+                || t.contains("responde falando")
+                || t.contains("responder falando")
+                || t.contains("responda falando"))
                 && contemAlgum(t, "responda", "responder",
                         "responde", "ativar", "ativa", "ligar",
-                        "liga", "quero", "fala", "falar", "voz",
-                        "audio")
+                        "liga", "quero", "voz", "audio")
+                && !contemAlgum(t, "perfil", "canto", "bolinha",
+                        "foto", "avatar")
                 && !contemAlgum(t, "desliga", "desligar",
                         "sem audio", "so escrita", "tira o audio",
                         "tirar o audio", "para de falar");
@@ -8071,6 +8084,8 @@ public class MainActivity extends Activity {
         // 145.0 (print 15914): foto no chat volta a virar
         // perfil/fundo e modo direto, antes de enxuta/cerebro.
         if (executarFotoPerfilModoDireto145(txt)) return;
+        // 148.0: interface HTML dele, integrada e sem chave.
+        if (executarInterfaceHtml148(txt)) return;
         // 140.0: pergunta sobre pedido/fila/numero e local e
         // verdadeira, antes do cerebro (print 15910: ela chamou
         // o pedido 76 de "versao 76" e nao sabia a fila).
@@ -18088,6 +18103,78 @@ return "";
     }
 
     // ---------- 145.0: foto no chat vira perfil/fundo ----------
+    /** 148.0: HTML trazido por ele, otimizado e integrado
+     *  aos sistemas atuais: assets/vivi.html, tema preto,
+     *  pt-BR, sem CDN e SEM chave embutida — usa o mesmo
+     *  servidor que ela ja usa (gratis, pode limitar).
+     *  Comando local: "abre a interface html". */
+    private boolean executarInterfaceHtml148(String txt) {
+        if (txt == null) return false;
+        String t = normalizar(txt).trim();
+        boolean quer = contemAlgum(t,
+                "interface html", "abre o html", "abrir o html",
+                "abre a interface", "abrir a interface",
+                "tela html", "chat html", "vivi html");
+        if (!quer) return false;
+        adicionarMensagem(true, txt);
+        try {
+            WebView wv = new WebView(this);
+            wv.getSettings().setJavaScriptEnabled(true);
+            wv.getSettings().setDomStorageEnabled(true);
+            wv.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(
+                        PermissionRequest req) {
+                    // Voz da pagina: so microfone, se ele ja
+                    // permitiu no aplicativo.
+                    for (String r : req.getResources())
+                        if (PermissionRequest
+                                .RESOURCE_AUDIO_CAPTURE.equals(r)
+                                && checkSelfPermission(
+                                    Manifest.permission.RECORD_AUDIO)
+                                    == PackageManager
+                                        .PERMISSION_GRANTED) {
+                            req.grant(new String[]{r});
+                            return;
+                        }
+                    req.deny();
+                }
+            });
+            wv.loadUrl("file:///android_asset/vivi.html");
+            new AlertDialog.Builder(this)
+                    .setView(wv)
+                    .setNegativeButton("Fechar", (d, w) -> {
+                        try { wv.destroy(); } catch (Exception e) {}
+                    })
+                    .show();
+            String r = "Interface aberta, senhor. Sem chave "
+                    + "embutida: usa meu servidor de sempre.";
+            adicionarMensagem(false, r);
+            falarResposta(r);
+        } catch (Exception e) {
+            String r = "Nao consegui abrir a interface, "
+                    + "senhor.";
+            adicionarMensagem(false, r);
+            falarResposta(r);
+        }
+        return true;
+    }
+
+    private void semearV148() {
+        if (prefs().getBoolean("semeado_v148", false)) return;
+        prefs().edit().putBoolean("semeado_v148", true)
+                .putBoolean("interface_html_v148", true).apply();
+        guardarNaMemoria("Interface HTML (148.0): o HTML "
+                + "que o senhor trouxe entrou otimizado "
+                + "dentro de mim, tema preto, portugues do "
+                + "Brasil, voz e audio, nova conversa e "
+                + "historico curto. Sem chave embutida e sem "
+                + "biblioteca de fora: usa o mesmo servidor "
+                + "gratis que eu ja uso, que pode limitar. "
+                + "Abre falando: abre a interface html. O "
+                + "chat principal e os sistemas atuais "
+                + "continuam os mesmos.");
+    }
+
     // Print 15914: ele pediu voltar o sistema de botar foto no
     // chat e ela ja ficar no perfil; a foto ficou so no chat
     // (regra da 140.0) e "desativa essa opcao de ficar so no
@@ -18135,6 +18222,27 @@ return "";
                         base.isEmpty() ? regra
                                 : base + "\n" + regra).apply();
         } catch (Exception ignored) {}
+    }
+
+    /** 147.0: quem ja tinha foto salva com a bolinha oculta
+     *  (140.0) volta a ver a foto no canto ao atualizar, sem
+     *  precisar botar foto de novo. Uma vez so: "tira o
+     *  avatar" depois continua valendo. */
+    private void semearV147() {
+        if (prefs().getBoolean("semeado_v147", false)) return;
+        prefs().edit().putBoolean("semeado_v147", true).apply();
+        if (fotoAvatarSalva() != null
+                || ultimaFotoChat145() != null) {
+            prefs().edit()
+                    .putBoolean("avatar_volta_v140", true)
+                    .apply();
+        }
+        guardarNaMemoria("Bolinha do perfil (147.0): foto "
+                + "botada no chat troca TUDO, bolinha do "
+                + "canto la em cima e fundo do chat. Falar "
+                + "do perfil/canto nunca vira comando de "
+                + "audio. So fica a letra V se ele mandar "
+                + "tirar o avatar depois da foto.");
     }
 
     private void guardarUltimaFotoChat145(Bitmap foto) {
@@ -18199,6 +18307,43 @@ return "";
                 "modo inteligencia execucao direta",
                 "execucao direta", "entendimento rapido",
                 "entende o que eu falo", "entenda o que eu falo");
+        // 147.0 (print 15920): "voce nao trocou tudo" e "eu
+        // to falando no seu perfil no canto da tela la em
+        // cima voce nao trocou" — comando local do perfil do
+        // canto, antes de audio/central/cerebro: aplica a
+        // ultima foto na bolinha E no fundo, trocando tudo.
+        boolean perfilCanto147 = contemAlgum(t,
+                "nao trocou tudo", "troca tudo", "trocar tudo",
+                "perfil no canto", "perfil do canto",
+                "bolinha do canto", "foto no canto",
+                "canto da tela")
+                || (contemAlgum(t, "perfil", "bolinha")
+                    && contemAlgum(t, "nao trocou", "troca",
+                            "trocar", "trocou", "canto",
+                            "la em cima"));
+        if (perfilCanto147
+                && !contemAlgum(t, "tira o avatar",
+                        "tira seu avatar", "tire o avatar",
+                        "tire seu avatar", "sem foto",
+                        "tira a foto", "tirar a foto")) {
+            adicionarMensagem(true, txt);
+            Bitmap foto147 = ultimaFotoChat145();
+            if (foto147 == null) foto147 = fotoAvatarSalva();
+            String msg147;
+            if (foto147 != null) {
+                salvarFotoAvatar(foto147);
+                msg147 = "Troquei tudo, senhor: a foto esta "
+                        + "na bolinha do perfil no canto e "
+                        + "no fundo do chat, so na Vivi.";
+            } else {
+                msg147 = "Bote a foto aqui no chat, senhor, "
+                        + "que ela troca a bolinha do canto "
+                        + "e o fundo na hora.";
+            }
+            adicionarMensagem(false, msg147);
+            falarResposta(msg147);
+            return true;
+        }
         if (!desativarSoChat && !voltarSistema && !modoDireto)
             return false;
         prefs().edit().putBoolean("foto_chat_perfil_v145", true)
@@ -18283,7 +18428,14 @@ return "";
             boolean gravarCompartilhado) {
         if (foto == null) return;
         // Foto nova escolhida: sai do modo sem foto (27.0).
-        prefs().edit().putBoolean(KEY_SEM_FOTO, false).apply();
+        // 147.0 (print 15920): foto nova tambem mostra a
+        // bolinha do canto. A 140.0 escondeu o avatar (so a
+        // letra V) e salvar a foto nao mostrava de volta:
+        // fundo trocava, bolinha nao. Ultima escolha vence.
+        prefs().edit().putBoolean(KEY_SEM_FOTO, false)
+                .putBoolean("avatar_volta_v140", true).apply();
+        if (bolinhaAvatar111 != null)
+            bolinhaAvatar111.setVisibility(View.VISIBLE);
         // 38.0: a foto trocada vira o avatar NA HORA, do jeito que ela
         // é, sem esperar remontar a tela — e fica gravada conferida,
         // para continuar a mesma ao fechar e abrir. Antes a gravação

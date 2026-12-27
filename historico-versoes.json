@@ -97,5 +97,80 @@
    "tests/test_source_contracts.py"
   ],
   "validado": true
+ },
+ {
+  "versionCode": 146,
+  "versionName": "146.0",
+  "quando": 1798317418,
+  "apk_sha256": "c63f693ac60b64e3c4ee8d084aeee41008cc5b1518d5e036aedbd8de8922557c",
+  "apk_tamanho": 2126557,
+  "validacao": "assinatura verificada",
+  "componentes_alterados": [
+   "docs",
+   "java",
+   "outros",
+   "scripts",
+   "testes",
+   "versao"
+  ],
+  "arquivos_alterados": [
+   "LEIA-ME.md",
+   "app/src/main/java/com/eduardo/olaandroid/Config.java",
+   "app/src/main/java/com/eduardo/olaandroid/MainActivity.java",
+   "build.sh",
+   "historico-versoes.json",
+   "ola-android-version.json",
+   "tests/test_134_permissao_codigo.py",
+   "tests/test_135_pacote_r31.py",
+   "tests/test_136_texto_longo.py",
+   "tests/test_137_auditoria.py",
+   "tests/test_140_info_pedidos.py",
+   "tests/test_141_microfone_continuo.py",
+   "tests/test_142_criador_rapido.py",
+   "tests/test_143_aviso_uma_vez_foto_chat.py",
+   "tests/test_144_criador_otimizado.py",
+   "tests/test_145_foto_perfil_modo_direto.py",
+   "tests/test_146_atualizacao_troca_versao.py",
+   "tests/test_source_contracts.py"
+  ],
+  "validado": true
+ },
+ {
+  "versionCode": 147,
+  "versionName": "147.0",
+  "quando": 1798317748,
+  "apk_sha256": "8bccb456a26ce1a8ad0a7d68149454c0f1a89ec0c5c2729ba8e5ca9bb3f74aea",
+  "apk_tamanho": 2130653,
+  "validacao": "assinatura verificada",
+  "componentes_alterados": [
+   "docs",
+   "java",
+   "outros",
+   "scripts",
+   "testes",
+   "versao"
+  ],
+  "arquivos_alterados": [
+   "LEIA-ME.md",
+   "app/src/main/java/com/eduardo/olaandroid/Config.java",
+   "app/src/main/java/com/eduardo/olaandroid/MainActivity.java",
+   "build.sh",
+   "historico-versoes.json",
+   "ola-android-version.json",
+   "tests/test_134_permissao_codigo.py",
+   "tests/test_135_pacote_r31.py",
+   "tests/test_136_texto_longo.py",
+   "tests/test_137_auditoria.py",
+   "tests/test_140_info_pedidos.py",
+   "tests/test_141_microfone_continuo.py",
+   "tests/test_142_criador_rapido.py",
+   "tests/test_143_aviso_uma_vez_foto_chat.py",
+   "tests/test_144_criador_otimizado.py",
+   "tests/test_145_foto_perfil_modo_direto.py",
+   "tests/test_146_atualizacao_troca_versao.py",
+   "tests/test_147_bolinha_perfil_canto.py",
+   "tests/test_source_contracts.py"
+  ],
+  "validado": true
  }
 ]
