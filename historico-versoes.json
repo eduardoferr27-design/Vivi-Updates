@@ -172,5 +172,44 @@
    "tests/test_source_contracts.py"
   ],
   "validado": true
+ },
+ {
+  "versionCode": 148,
+  "versionName": "148.0",
+  "quando": 1798329683,
+  "apk_sha256": "f89249917d6dc5e45068aa8af49930f02dbaf2411cb3539ce99aaa7f1b9acf83",
+  "apk_tamanho": 2134811,
+  "validacao": "assinatura verificada",
+  "componentes_alterados": [
+   "docs",
+   "java",
+   "outros",
+   "scripts",
+   "testes",
+   "versao"
+  ],
+  "arquivos_alterados": [
+   "LEIA-ME.md",
+   "app/src/main/java/com/eduardo/olaandroid/Config.java",
+   "app/src/main/java/com/eduardo/olaandroid/MainActivity.java",
+   "build.sh",
+   "historico-versoes.json",
+   "ola-android-version.json",
+   "tests/test_134_permissao_codigo.py",
+   "tests/test_135_pacote_r31.py",
+   "tests/test_136_texto_longo.py",
+   "tests/test_137_auditoria.py",
+   "tests/test_140_info_pedidos.py",
+   "tests/test_141_microfone_continuo.py",
+   "tests/test_142_criador_rapido.py",
+   "tests/test_143_aviso_uma_vez_foto_chat.py",
+   "tests/test_144_criador_otimizado.py",
+   "tests/test_145_foto_perfil_modo_direto.py",
+   "tests/test_146_atualizacao_troca_versao.py",
+   "tests/test_147_bolinha_perfil_canto.py",
+   "tests/test_148_interface_html.py",
+   "tests/test_source_contracts.py"
+  ],
+  "validado": true
  }
 ]

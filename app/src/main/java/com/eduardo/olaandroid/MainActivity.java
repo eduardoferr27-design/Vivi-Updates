@@ -1193,6 +1193,10 @@ public class MainActivity extends Activity {
             verificarAtualizacao(false);
             conferirPedidoCodigo();
             retomarFilaCodigo134();
+        // 149.0: pedido que ficou preso sem chegar e retomado
+        // ao abrir, sem ele precisar pedir de novo.
+        new Handler(Looper.getMainLooper()).postDelayed(
+                () -> despacharPedidoPendente149(false), 2500);
             // 67.0: pedido aprovado esperando montar: confere rápido.
             ouvirHandler.postDelayed(this,
                     prefs().getInt("pedido_codigo_issue_v66", 0) > 0
@@ -9251,22 +9255,38 @@ public class MainActivity extends Activity {
     // e comando local prioritario, e pedido do mesmo assunto ja
     // pendente/avizado nao cria pedido novo nem repete o aviso.
     private boolean pedidoMesmoAssuntoPendente143(String pedido) {
+        // 149.0: pedido dele nao chegava. A deduplicacao por
+        // ASSUNTO amplo (ex.: "sistema/codigo") engolia pedido
+        // novo e diferente por 30 min, calado, sem criar issue
+        // nenhuma. Avisar uma vez e sobre nao repetir mensagem,
+        // nunca sobre descartar pedido distinto. So texto
+        // exatamente igual ja aceito dedup.
         if (pedido == null || pedido.trim().isEmpty()) return false;
-        String assunto = nomeAtualizacao139(pedido);
         long agora = System.currentTimeMillis();
         int numero = prefs().getInt("pedido_codigo_issue_v66", 0);
         String texto = prefs().getString(
                 "pedido_codigo_texto_v66", "");
         long ms = prefs().getLong("pedido_codigo_ms_v66", 0L);
-        if (numero > 0 && texto != null && !texto.trim().isEmpty()
-                && nomeAtualizacao139(texto).equals(assunto)
-                && agora - ms < 30L * 60L * 1000L) return true;
-        String avisoAssunto = prefs().getString(
-                "aviso_uma_vez_assunto_v143", "");
-        long avisoMs = prefs().getLong(
-                "aviso_uma_vez_ms_v143", 0L);
-        return assunto.equals(avisoAssunto)
-                && agora - avisoMs < 30L * 60L * 1000L;
+        return numero > 0 && texto != null
+                && normalizar(texto).equals(normalizar(pedido))
+                && agora - ms < 30L * 60L * 1000L;
+    }
+
+    /** 149.0: pedido pendente nunca fica preso nem e apagado
+     *  sem prova. Despacha o envio real; o pendente so sai
+     *  quando o GitHub aceitar (numero) em enviarPedidoCodigo. */
+    private boolean despacharPedidoPendente149(boolean manual) {
+        String pendente = prefs().getString(
+                "pedido_codigo_pendente_v128", "");
+        if (pendente == null || pendente.trim().isEmpty())
+            return false;
+        if (tokenGithub().isEmpty() && !manual) return false;
+        String r = enviarCodigoDoChat(pendente.trim());
+        if (r != null && !r.trim().isEmpty()) {
+            adicionarMensagem(false, r);
+            falarResposta(r);
+        }
+        return true;
     }
 
     private void registrarAvisoUmaVez143(String pedido) {
@@ -14151,8 +14171,17 @@ return "";
                         pendenteNome139 = prefs().getString(
                                 "pedido_codigo_texto_v66", "");
                     final String nomePronta139 = pendenteNome139;
-                    prefs().edit().remove(
-                            "pedido_codigo_pendente_v128").apply();
+                    // 149.0: versao nova pronta NAO prova que o
+                    // pedido pendente entrou nela. Nao apagar o
+                    // pendente: despachar o envio real dele.
+                    boolean temPendente149 = pendenteNome139 != null
+                            && !pendenteNome139.trim().isEmpty()
+                            && pendenteNome139.equals(prefs()
+                                    .getString(
+                                    "pedido_codigo_pendente_v128",
+                                    ""));
+                    if (temPendente149)
+                        despacharPedidoPendente149(comando124);
                     versaoRemota = finalRemota;
                     nomeVersaoRemota = finalNome;
                     urlApkRemota = finalUrlApk;
@@ -14164,8 +14193,7 @@ return "";
                         String msg124 = (nomePronta139 == null
                                 || nomePronta139.trim().isEmpty()
                                 ? "Achei a versao "
-                                : nomeAtualizacao139(nomePronta139)
-                                        + " ficou pronta na versao ")
+                                : "Achei a versao ")
                                 + (finalNome == null
                                         || finalNome.isEmpty()
                                         ? finalRemota + ".0"
@@ -14201,31 +14229,24 @@ return "";
                         botaoAtualizar.setEnabled(true);
                         botaoAtualizar.setVisibility(View.VISIBLE);
                     }
-                    if (comando124) {
-                        String pendente128 = prefs().getString(
-                                "pedido_codigo_pendente_v128", "");
-                        if (pendente128 != null
-                                && !pendente128.trim().isEmpty()) {
-                            // 128: nao ha versao nova pronta e ele
-                            // pediu sistema/codigo: ela mesma faz
-                            // — sincroniza e envia o pedido real.
-                            prefs().edit().remove(
-                                    "pedido_codigo_pendente_v128")
-                                    .apply();
-                            registrarEvolucao126(
-                                    "pedido de codigo enviado por ela: "
-                                    + pendente128.substring(0,
-                                            Math.min(100,
-                                                    pendente128.length())));
-                            String r128 = enviarCodigoDoChat(
-                                    pendente128.trim());
-                            // 143.0: duplicado ja avisado = silencio,
-                            // sem mensagem repetida nem "certo".
-                            if (r128 != null
-                                    && !r128.trim().isEmpty()) {
-                                adicionarMensagem(false, r128);
-                                falarResposta(r128);
-                            }
+                    String pendente128 = prefs().getString(
+                            "pedido_codigo_pendente_v128", "");
+                    if (pendente128 != null
+                            && !pendente128.trim().isEmpty()
+                            && (comando124
+                                    || !tokenGithub().isEmpty())) {
+                        // 149.0: sem versao nova, pendente e
+                        // enviado de verdade mesmo se o comando
+                        // se perdeu numa conferencia em andamento;
+                        // nao apagar antes da prova (numero).
+                        registrarEvolucao126(
+                                "pedido de codigo enviado por ela: "
+                                + pendente128.substring(0,
+                                        Math.min(100,
+                                                pendente128.length())));
+                        despacharPedidoPendente149(comando124);
+                    } else if (comando124) {
+                        if (false) {
                         } else {
                             if (finalRemota == null)
                                 registrarErro126(
@@ -18920,11 +18941,11 @@ return "";
                         "pedido_codigo_ms_v66", 0L);
                 // 143.0: mesmo assunto (nao so texto igual) ja
                 // montando = nao cria pedido novo nem avisa de novo.
+                // 149.0: so texto exatamente igual dedup;
+                // assunto parecido nunca engole pedido novo.
                 if (pendente > 0 && pendenteTexto != null
-                        && (normalizar(pendenteTexto)
+                        && normalizar(pendenteTexto)
                                 .equals(normalizar(pedido))
-                            || nomeAtualizacao139(pendenteTexto)
-                                .equals(nomeAtualizacao139(pedido)))
                         && System.currentTimeMillis() - pendenteMs
                                 < 30L * 60L * 1000L) {
                     final String jaMsg = esperando139(pedido)
@@ -19051,11 +19072,19 @@ return "";
                     prefs().edit().remove("fila_codigo_v134")
                             .remove("fila_codigo_tentativas_v134")
                             .apply();
+                    // 149.0: pendente so sai com prova (201).
+                    String pend149 = prefs().getString(
+                            "pedido_codigo_pendente_v128", "");
+                    if (pend149 != null && normalizar(pend149)
+                            .equals(normalizar(pedido)))
+                        prefs().edit().remove(
+                                "pedido_codigo_pendente_v128")
+                                .apply();
                     int numero138 = prefs().getInt(
                             "pedido_codigo_issue_v66", 0);
                     // 143.0: prova com numero avisa uma vez so por
                     // assunto; rodada de autocorrecao nao repete.
-                    String assunto143 = nomeAtualizacao139(pedido);
+                    String assunto143 = normalizar(pedido);
                     boolean provaJa143 = assunto143.equals(
                             prefs().getString(
                                     "aviso_prova_assunto_v143", ""))
